@@ -1,0 +1,54 @@
+'use server';
+
+/**
+ * @fileOverview AI flow to refine a user-provided prompt for generating character art.
+ *
+ * - improvePrompt - The function to call to refine the prompt.
+ * - ImprovePromptInput - The input type for the improvePrompt function.
+ * - ImprovePromptOutput - The output type for the improvePrompt function.
+ */
+
+import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
+
+const ImprovePromptInputSchema = z.object({
+  prompt: z
+    .string()
+    .describe('The prompt to be improved for generating character art.'),
+});
+export type ImprovePromptInput = z.infer<typeof ImprovePromptInputSchema>;
+
+const ImprovePromptOutputSchema = z.object({
+  refinedPrompt: z.string().describe('The refined prompt for generating character art.'),
+});
+export type ImprovePromptOutput = z.infer<typeof ImprovePromptOutputSchema>;
+
+export async function improvePrompt(input: ImprovePromptInput): Promise<ImprovePromptOutput> {
+  return improvePromptFlow(input);
+}
+
+const prompt = ai.definePrompt({
+  name: 'improvePromptPrompt',
+  input: {schema: ImprovePromptInputSchema},
+  output: {schema: ImprovePromptOutputSchema},
+  prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
+
+  Your goal is to take the user-provided prompt and enhance it to produce the best possible image.
+  Consider adding details about lighting, composition, style, and specific descriptive keywords that will guide the AI model.
+
+  Original Prompt: {{{prompt}}}
+
+  Refined Prompt:`, // The refined prompt should be a complete sentence, not a fragment.
+});
+
+const improvePromptFlow = ai.defineFlow(
+  {
+    name: 'improvePromptFlow',
+    inputSchema: ImprovePromptInputSchema,
+    outputSchema: ImprovePromptOutputSchema,
+  },
+  async input => {
+    const {output} = await prompt(input);
+    return output!;
+  }
+);
