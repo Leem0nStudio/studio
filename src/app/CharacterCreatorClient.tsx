@@ -124,17 +124,18 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
   
   const handleRandomize = () => {
     const randomConfig: CharacterConfiguration = {};
-    const optionsToUse = currentCharacterOptions;
+    const optionsToUse = currentCharacterOptions; // Use the memoized options
     for (const category in optionsToUse) {
-      const options = optionsToUse[category];
-      if (options && Array.isArray(options) && options.length > 0) {
-        const randomIndex = Math.floor(Math.random() * options.length);
-        randomConfig[category] = options[randomIndex];
-      }
+        const options = optionsToUse[category];
+        if (options && Array.isArray(options) && options.length > 0) {
+            const randomIndex = Math.floor(Math.random() * options.length);
+            randomConfig[category] = options[randomIndex];
+        }
     }
     setConfig(randomConfig);
     toast({ title: 'Character Randomized!' });
   };
+
 
   return (
     <main className="bg-accent min-h-screen p-4 font-body" style={{paddingBottom: '100px'}}>
