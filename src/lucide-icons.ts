@@ -7,5 +7,6 @@ export {
     Loader, 
     Trash2,
     Settings,
-    Upload
+    Upload,
+    Sparkles
 } from 'lucide-react';

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings } from 'lucide-react';
+import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings, Sparkles } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useCharacterCreator } from '@/hooks/useCharacterCreator';
+import { useState } from 'react';
+import { generateStory } from '@/ai/flows/generate-story-flow';
 
 export default function CharacterCreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
   const {
@@ -46,6 +48,23 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     handleCopy,
     handleRandomize,
   } = useCharacterCreator({ baseCharacterOptions });
+
+  const [story, setStory] = useState('');
+  const [isGeneratingStory, setIsGeneratingStory] = useState(false);
+
+  const handleGenerateStory = async () => {
+    setIsGeneratingStory(true);
+    setStory('');
+    try {
+      const result = await generateStory({ prompt: generatedPrompt });
+      setStory(result.story);
+    } catch (error) {
+      console.error('Failed to generate story:', error);
+      setStory('Sorry, I was unable to write a story for this character.');
+    } finally {
+      setIsGeneratingStory(false);
+    }
+  };
 
   return (
     <main className="bg-accent min-h-screen p-4 font-body" style={{paddingBottom: '100px'}}>
@@ -152,18 +171,32 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
             <DialogTrigger asChild>
               <Button className="w-full h-14 text-base">VIEW & COPY PROMPT</Button>
             </DialogTrigger>
-            <DialogContent className="font-body">
+            <DialogContent className="font-body max-w-2xl">
               <DialogHeader>
-                <DialogTitle>Generated Prompt</DialogTitle>
+                <DialogTitle>Generated Prompt & Story</DialogTitle>
                 <DialogDescription>
-                  Here is the prompt generated from your selections.
+                  Here is the prompt and the generated story for your character.
                 </DialogDescription>
               </DialogHeader>
-              <div className="relative">
-                <Textarea readOnly value={generatedPrompt} rows={6} className="pixel-borders-inverted !text-xs" />
-                <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(generatedPrompt)}>
-                  <Copy className="h-4 w-4" />
+              <div className="space-y-4">
+                <div className="relative">
+                  <Textarea readOnly value={generatedPrompt} rows={4} className="pixel-borders-inverted !text-xs" />
+                  <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(generatedPrompt)}>
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                </div>
+                <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full">
+                  {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                  {isGeneratingStory ? 'Generating Story...' : 'Generate Story'}
                 </Button>
+                {story && (
+                  <div className="relative p-4 border-4 border-black bg-white rounded-none">
+                     <p className="text-xs whitespace-pre-wrap">{story}</p>
+                     <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(story)}>
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
               </div>
               <DialogFooter>
                 <DialogClose asChild>
