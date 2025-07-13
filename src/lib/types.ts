@@ -1,22 +1,22 @@
-export type Category = 'gender' | 'character-class' | 'skin'; // Add other categories here
+export type OptionValue = string | { [key: string]: OptionValue[] };
 
 export interface Option {
   label: string;
-  value: string;
+  value: OptionValue;
 }
+
+export type Category = string;
 
 export interface CategoryData {
-  title: string;
-  type: 'buttons' | 'select';
-  options: Option[];
+  [key: string]: OptionValue[];
 }
 
-export type CharacterData = {
-  [key in Category]: CategoryData;
-};
+export interface CharacterData {
+  [key: string]: CategoryData;
+}
 
 export type CharacterConfiguration = {
-  [key in Category]?: string;
+  [key: string]: string | CharacterConfiguration;
 };
 
 export interface Preset {
