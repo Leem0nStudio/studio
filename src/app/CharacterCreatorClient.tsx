@@ -73,7 +73,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
       setStory(result.story);
     } catch (error) {
       console.error('Failed to generate story:', error);
-      setStory('Sorry, I was unable to write a story for this character.');
+      toast({ title: 'Error', description: 'Could not write a story for this character.', variant: 'destructive'});
     } finally {
       setIsGeneratingStory(false);
     }
@@ -226,7 +226,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                 </DialogDescription>
               </DialogHeader>
               <div className="flex-1 min-h-0">
-                <ScrollArea className="h-full pr-4">
+                <ScrollArea className="h-full pr-4 -mr-4">
                   <div className="flex flex-col gap-4 py-4">
                     
                     {/* Prompt Editor */}
@@ -235,14 +235,14 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                           value={editablePrompt} 
                           onChange={(e) => setEditablePrompt(e.target.value)}
                           rows={4} 
-                          className="pixel-borders-inverted !text-xs" 
+                          className="!text-sm" 
                         />
                         <div className="flex gap-2">
-                          <Button size="sm" variant="ghost" onClick={() => handleCopy(editablePrompt)} className="flex-1">
-                            <Copy className="h-4 w-4" /> Copy
+                          <Button size="sm" variant="outline" onClick={() => handleCopy(editablePrompt)} className="flex-1">
+                            <Copy className="h-4 w-4 mr-1" /> Copy
                           </Button>
-                          <Button size="sm" variant="ghost" onClick={handleImprovePrompt} disabled={isImprovingPrompt} className="flex-1">
-                            {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4" /> : <Sparkles className="h-4 w-4" />} Improve
+                          <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt} className="flex-1">
+                            {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} Improve
                           </Button>
                         </div>
                     </div>
@@ -254,24 +254,28 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                     </Button>
                     
                     {/* Story & Translation Results */}
-                    {story && (
+                    {(isGeneratingStory || story) && (
                       <div className="space-y-4">
-                        <div className="relative p-4 border-4 border-black bg-white rounded-none space-y-2">
-                            <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
-                            <div className="flex justify-end gap-2 mt-2">
-                              <Button size="icon" variant="ghost" className="shrink-0 h-8 w-8" onClick={() => handleCopy(story)}>
-                                <Copy className="h-4 w-4" />
-                              </Button>
-                              <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" className="flex-1">
-                                {isTranslating ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Languages className="mr-2 h-4 w-4" />}
-                                {isTranslating ? 'Translating...' : 'Translate'}
-                              </Button>
+                         {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
+                        {story && (
+                            <div className="relative p-4 border-4 border-black bg-white rounded-none space-y-2">
+                                <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
+                                <div className="flex justify-end gap-2 mt-2">
+                                  <Button size="icon" variant="ghost" className="shrink-0 h-8 w-8" onClick={() => handleCopy(story)}>
+                                    <Copy className="h-4 w-4" />
+                                  </Button>
+                                  <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" variant="outline" className="flex-1">
+                                    {isTranslating ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Languages className="mr-2 h-4 w-4" />}
+                                    {isTranslating ? 'Translating...' : 'Translate'}
+                                  </Button>
+                                </div>
                             </div>
-                        </div>
+                        )}
 
-                        {translatedStory && (
+                        {(isTranslating || translatedStory) && (
                           <div className="relative p-4 border-4 border-black bg-white rounded-none">
-                            <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>
+                            {isTranslating && !translatedStory && <p className="text-sm text-center animate-pulse">Translating...</p>}
+                            {translatedStory && <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>}
                             <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
                               <Copy className="h-4 w-4" />
                             </Button>
@@ -282,7 +286,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                   </div>
                 </ScrollArea>
               </div>
-              <DialogFooter className="!mt-auto pt-4">
+              <DialogFooter className="!mt-auto pt-4 border-t border-border">
                 <DialogClose asChild>
                   <Button variant="outline" className="w-full">Close</Button>
                 </DialogClose>
