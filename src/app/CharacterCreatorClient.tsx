@@ -10,7 +10,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings } from 'lucide-react';
@@ -24,7 +24,7 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogClose,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { resolvePrompt } from '@/lib/prompt-resolver';
@@ -60,6 +60,13 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     }
   }, [toast]);
 
+  const handleOptionSelect = (category: string, value: string) => {
+    setConfig((prev) => ({
+      ...prev,
+      [category]: value,
+    }));
+  };
+
   const handleSavePreset = () => {
     if (!presetName.trim()) {
       toast({ title: 'Error', description: 'Please enter a name for the preset.', variant: 'destructive' });
@@ -83,13 +90,6 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
     toast({ title: 'Preset Deleted!', description: `"${presetToDelete.name}" has been deleted.` });
-  };
-
-  const handleOptionSelect = (category: string, value: string) => {
-    setConfig((prev) => ({
-      ...prev,
-      [category]: value,
-    }));
   };
 
   const currentCharacterOptions = useMemo(() => {
