@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Dices, Save, Copy, Loader, Trash2 } from 'lucide-react';
+import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   Dialog,
@@ -27,6 +27,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { resolvePrompt } from '@/lib/prompt-resolver';
+import Link from 'next/link';
 
 const PRESETS_STORAGE_KEY = 'character_presets';
 
@@ -81,8 +82,8 @@ export default function CharacterCreatorClient({ characterOptions }: { character
   };
 
   const generatedPrompt = useMemo(() => {
-    return resolvePrompt(config);
-  }, [config]);
+    return resolvePrompt(config, characterOptions);
+  }, [config, characterOptions]);
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -109,6 +110,9 @@ export default function CharacterCreatorClient({ characterOptions }: { character
           <Button variant="ghost" size="icon"><ArrowLeft/></Button>
           <h1 className="text-lg uppercase">New Char.</h1>
           <div className="flex items-center gap-2">
+            <Link href="/settings">
+              <Button variant="ghost" size="icon"><Settings /></Button>
+            </Link>
             <Button variant="ghost" size="icon" onClick={handleRandomize}><Dices /></Button>
             <Dialog>
               <DialogTrigger asChild>
@@ -177,7 +181,7 @@ export default function CharacterCreatorClient({ characterOptions }: { character
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value=" ">None</SelectItem>
-                    {options.map((option, index) => (
+                    {(options as string[]).map((option, index) => (
                       <SelectItem key={`${category}-${index}`} value={option}>
                         {option}
                       </SelectItem>

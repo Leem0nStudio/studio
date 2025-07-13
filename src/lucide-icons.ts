@@ -5,5 +5,6 @@ export {
     Save, 
     Copy, 
     Loader, 
-    Trash2 
+    Trash2,
+    Settings
 } from 'lucide-react';
