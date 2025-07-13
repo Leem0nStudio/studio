@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import type { CharacterConfiguration, OptionValue } from '@/lib/types';
 import { characterOptions } from '@/lib/character-options';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,10 @@ import {
 } from "@/components/ui/dialog"
 import { Textarea } from '@/components/ui/textarea';
 
+const isObject = (val: OptionValue): val is { [key: string]: OptionValue[] } => {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+};
+
 const OptionSelector = ({
   options,
   category,
@@ -39,27 +43,26 @@ const OptionSelector = ({
   onSelect: (category: string, value: string) => void;
   currentValue?: string;
 }) => {
-  const isObject = (val: OptionValue): val is { [key: string]: OptionValue[] } => {
-    return typeof val === 'object' && val !== null && !Array.isArray(val);
-  };
-  
   const hasSubCategories = options.some(isObject);
 
   if (hasSubCategories) {
-    const allSubOptions = options.flatMap(opt => isObject(opt) ? Object.entries(opt) : []) as [string, OptionValue[]][];
+    const allSubOptions = options.flatMap(opt => isObject(opt) ? Object.entries(opt).flatMap(([subCat, subOpts]) => subOpts.map(o => ({subCat, opt: o}))) : []) ;
+    
+    // Find which value is selected to show it in the trigger
+    const selectedOption = allSubOptions.find(subOpt => String(subOpt.opt) === currentValue);
     
     return (
       <Select onValueChange={(value) => onSelect(category, value)} value={currentValue}>
         <SelectTrigger className="w-full">
-          <SelectValue placeholder={`Select ${category}`} />
+           <SelectValue placeholder={`Select ${category.split('.').pop()?.replace(/-/g, ' ')}`}>
+             {selectedOption ? String(selectedOption.opt) : `Select ${category.split('.').pop()?.replace(/-/g, ' ')}`}
+           </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          {allSubOptions.map(([subCat, subOpts]) => (
-            subOpts.map((opt, index) => (
-              <SelectItem key={`${subCat}-${index}`} value={String(opt)}>
-                {String(opt)}
-              </SelectItem>
-            ))
+          {allSubOptions.map(({subCat, opt}, index) => (
+             <SelectItem key={`${subCat}-${index}`} value={String(opt)}>
+               {String(opt)}
+             </SelectItem>
           ))}
         </SelectContent>
       </Select>
@@ -96,6 +99,7 @@ export default function CharacterCreatorPage() {
       const newConfig = JSON.parse(JSON.stringify(prev));
       const pathParts = categoryPath.split('.');
       let currentLevel = newConfig;
+      let configRef = config;
 
       for (let i = 0; i < pathParts.length - 1; i++) {
         const part = pathParts[i];
@@ -103,6 +107,11 @@ export default function CharacterCreatorPage() {
           currentLevel[part] = {};
         }
         currentLevel = currentLevel[part] as CharacterConfiguration;
+        
+        const configPathPart = (configRef?.[part] as CharacterConfiguration);
+        if(configPathPart) {
+          configRef = configPathPart
+        }
       }
 
       currentLevel[pathParts[pathParts.length - 1]] = value;
@@ -134,50 +143,18 @@ export default function CharacterCreatorPage() {
     toast({ title: 'Prompt Copied!' });
   };
 
-
-  const renderCategory = (categoryData: OptionValue[], path: string) => {
-     const isObject = (val: OptionValue): val is { [key: string]: OptionValue[] } => {
-        return typeof val === 'object' && val !== null && !Array.isArray(val);
-     };
-
+  const renderCategory = (categoryData: OptionValue, path: string): JSX.Element[] => {
     return Object.entries(categoryData).map(([key, value]) => {
-      const currentPath = `${path}.${key}`;
-      if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-        return (
-          <Card key={currentPath} className="bg-transparent border-4 border-black mb-6">
-            <CardHeader className="p-2 border-b-4 border-black">
-              <CardTitle className="text-sm">{key.replace(/-/g, ' ')}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4">
-              {renderCategory(value as any, currentPath)}
-            </CardContent>
-          </Card>
-        )
-      } else if (Array.isArray(value)) {
-         const firstItemIsObject = value.length > 0 && isObject(value[0]);
+      const currentPath = path ? `${path}.${key}` : key;
+      
+      const pathParts = currentPath.split('.');
+      let currentConfigLevel: any = config;
+      for(const part of pathParts) {
+        currentConfigLevel = currentConfigLevel?.[part];
+      }
+      const currentValue = typeof currentConfigLevel === 'string' ? currentConfigLevel : undefined;
 
-         if(firstItemIsObject){
-            return value.map((item, index) => {
-               if(isObject(item)){
-                  return Object.entries(item).map(([subKey, subValue]) => (
-                     <Card key={`${currentPath}-${subKey}-${index}`} className="bg-transparent border-4 border-black mb-6">
-                       <CardHeader className="p-2 border-b-4 border-black">
-                         <CardTitle className="text-sm">{subKey.replace(/-/g, ' ')}</CardTitle>
-                       </CardHeader>
-                       <CardContent className="p-4">
-                         <OptionSelector
-                           category={`${currentPath}.${subKey}`}
-                           options={subValue}
-                           onSelect={handleOptionSelect}
-                         />
-                       </CardContent>
-                     </Card>
-                  ))
-               }
-               return null;
-            })
-         }
-         
+      if (Array.isArray(value)) {
         return (
           <Card key={currentPath} className="bg-transparent border-4 border-black mb-6">
             <CardHeader className="p-2 border-b-4 border-black">
@@ -188,19 +165,32 @@ export default function CharacterCreatorPage() {
                 category={currentPath}
                 options={value}
                 onSelect={handleOptionSelect}
+                currentValue={currentValue}
               />
             </CardContent>
           </Card>
         );
+      } else if (isObject(value)) {
+         return (
+          <Card key={currentPath} className="bg-transparent border-4 border-black mb-6">
+            <CardHeader className="p-2 border-b-4 border-black">
+              <CardTitle className="text-sm">{key.replace(/-/g, ' ')}</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4">
+              {renderCategory(value, currentPath)}
+            </CardContent>
+          </Card>
+        )
       }
-      return null;
-    });
+      return null as any; // Should not happen with current data structure
+    }).filter(Boolean);
   }
 
   const baseModelOptions = characterOptions['cof-basemodel'] || {};
+  const locationOptions = characterOptions['cof-location'] || {};
 
   return (
-    <main className="bg-accent min-h-screen p-4 font-body">
+    <main className="bg-accent min-h-screen p-4 font-body" style={{paddingBottom: '100px'}}>
       <div className="container mx-auto max-w-4xl">
         <header className="flex items-center justify-between mb-4">
           <Button variant="ghost" size="icon"><ArrowLeft/></Button>
@@ -217,10 +207,10 @@ export default function CharacterCreatorPage() {
             <TabsTrigger value="location">Location</TabsTrigger>
           </TabsList>
           <TabsContent value="character" className="pt-4">
-            {renderCategory(baseModelOptions as any, 'cof-basemodel')}
+            {renderCategory(baseModelOptions, 'cof-basemodel')}
           </TabsContent>
           <TabsContent value="location" className="pt-4">
-            {renderCategory(characterOptions['cof-location'] as any, 'cof-location')}
+            {renderCategory(locationOptions, 'cof-location')}
           </TabsContent>
         </Tabs>
 
