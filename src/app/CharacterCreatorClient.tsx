@@ -111,7 +111,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
       }
     }
     return baseCharacterOptions;
-  }, [activeTab, dataPacks, baseCharacterOptions, toast]);
+  }, [activeTab, dataPacks, baseCharacterOptions, toast])
 
   const generatedPrompt = useMemo(() => {
     return resolvePrompt(config);
