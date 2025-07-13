@@ -27,8 +27,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useCharacterCreator } from '@/hooks/useCharacterCreator';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { generateStory } from '@/ai/flows/generate-story-flow';
+import { improvePrompt } from '@/ai/flows/improve-prompt';
+import { useToast } from '@/hooks/use-toast';
 
 export default function CharacterCreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
   const {
@@ -45,18 +47,25 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     handleDeletePreset,
     currentCharacterOptions,
     generatedPrompt,
-    handleCopy,
+    handleCopy: baseHandleCopy,
     handleRandomize,
   } = useCharacterCreator({ baseCharacterOptions });
 
   const [story, setStory] = useState('');
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
+  const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
+  const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    setEditablePrompt(generatedPrompt);
+  }, [generatedPrompt]);
 
   const handleGenerateStory = async () => {
     setIsGeneratingStory(true);
     setStory('');
     try {
-      const result = await generateStory({ prompt: generatedPrompt });
+      const result = await generateStory({ prompt: editablePrompt });
       setStory(result.story);
     } catch (error) {
       console.error('Failed to generate story:', error);
@@ -64,6 +73,25 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     } finally {
       setIsGeneratingStory(false);
     }
+  };
+
+  const handleImprovePrompt = async () => {
+    setIsImprovingPrompt(true);
+    try {
+      const result = await improvePrompt({ prompt: editablePrompt });
+      setEditablePrompt(result.refinedPrompt);
+      toast({ title: 'Prompt Improved!', description: 'The AI has refined your prompt.'});
+    } catch (error) {
+      console.error('Failed to improve prompt:', error);
+      toast({ title: 'Error', description: 'Could not improve the prompt at this time.', variant: 'destructive'});
+    } finally {
+      setIsImprovingPrompt(false);
+    }
+  };
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: 'Copied to clipboard!' });
   };
 
   return (
@@ -169,21 +197,31 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
           <Dialog>
             <DialogTrigger asChild>
-              <Button className="w-full h-14 text-base">VIEW & COPY PROMPT</Button>
+              <Button className="w-full h-14 text-base">VIEW & GENERATE</Button>
             </DialogTrigger>
             <DialogContent className="font-body max-w-2xl">
               <DialogHeader>
-                <DialogTitle>Generated Prompt & Story</DialogTitle>
+                <DialogTitle>Refine Prompt & Generate Story</DialogTitle>
                 <DialogDescription>
-                  Here is the prompt and the generated story for your character.
+                  Edit the prompt below or use the AI to improve it. Then, generate a story for your character.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div className="relative">
-                  <Textarea readOnly value={generatedPrompt} rows={4} className="pixel-borders-inverted !text-xs" />
-                  <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(generatedPrompt)}>
-                    <Copy className="h-4 w-4" />
-                  </Button>
+                  <Textarea 
+                    value={editablePrompt} 
+                    onChange={(e) => setEditablePrompt(e.target.value)}
+                    rows={4} 
+                    className="pixel-borders-inverted !text-xs pr-20" 
+                  />
+                  <div className="absolute top-2 right-2 flex flex-col gap-2">
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleCopy(editablePrompt)}>
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleImprovePrompt} disabled={isImprovingPrompt}>
+                      {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                    </Button>
+                  </div>
                 </div>
                 <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full">
                   {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Sparkles className="mr-2 h-4 w-4" />}

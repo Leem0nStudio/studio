@@ -34,11 +34,11 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
 
   Your goal is to take the user-provided prompt and enhance it to produce the best possible image.
-  Consider adding details about lighting, composition, style, and specific descriptive keywords that will guide the AI model.
+  Consider adding details about lighting, composition, art style (e.g., "digital painting", "cinematic", "concept art"), and more specific descriptive keywords. Make the prompt more vivid and detailed.
 
   Original Prompt: {{{prompt}}}
 
-  Refined Prompt:`, // The refined prompt should be a complete sentence, not a fragment.
+  Refined Prompt:`,
 });
 
 const improvePromptFlow = ai.defineFlow(
