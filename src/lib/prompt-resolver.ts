@@ -9,53 +9,55 @@ const isObject = (val: OptionValue): val is { [key: string]: OptionValue[] } => 
     return typeof val === 'object' && val !== null && !Array.isArray(val);
 };
 
-function resolveValue(value: string, allOptions: CategoryData): string {
-  // Handle placeholder resolution, e.g., __cof-basemodel/gender-female__
-  if (value.startsWith('__') && value.endsWith('__')) {
-    let path = value.substring(2, value.length - 2);
-
-    // Handle wildcard resolution, e.g., __cof-basemodel/build-female/*__
-    const isWildcard = path.endsWith('/*');
-    if (isWildcard) {
-        path = path.slice(0, -2);
-    }
-    
+function findPath(path: string, allOptions: CategoryData) {
     const pathParts = path.split('/');
     let currentLevel: any = allOptions;
     for (const part of pathParts) {
-       if (currentLevel && typeof currentLevel === 'object' && part in currentLevel) {
-        currentLevel = currentLevel[part];
-      } else {
-        return value; // Path not found, return original placeholder
-      }
+        if (currentLevel && typeof currentLevel === 'object' && part in currentLevel) {
+            currentLevel = currentLevel[part];
+        } else {
+            return undefined; // Path not found
+        }
     }
-    
-    if (isWildcard && isObject(currentLevel)) {
-        const subCategories = Object.values(currentLevel).flat();
-        const allItems = subCategories.flat() as string[];
-        const chosenItem = getRandomElement(allItems);
-        return resolveValue(chosenItem, allOptions);
-    }
-    
-    if (Array.isArray(currentLevel)) {
-      const chosenValue = getRandomElement(currentLevel as string[]);
-      return resolveValue(chosenValue, allOptions);
-    }
-  }
+    return currentLevel;
+}
 
-  // Handle choice syntax, e.g., {option1|option2}
-  const choiceRegex = /\{([^}]+)\}/g;
-  let resolvedString = value;
-  let match;
-  // Use a loop to handle multiple choice groups in one string
-  while ((match = choiceRegex.exec(value)) !== null) {
-      const options = match[1].split('|').map(s => s.trim());
-      const choice = getRandomElement(options);
-      // Recursively resolve the chosen part
-      resolvedString = resolvedString.replace(match[0], resolveValue(choice, allOptions));
-  }
+function resolveValue(value: string, allOptions: CategoryData): string {
+    let result = value;
 
-  return resolvedString;
+    // Handle placeholder resolution, e.g., __cof-basemodel/gender-female__
+    const placeholderRegex = /__([a-zA-Z0-9\-\/]+)(\/\*)?__/g;
+    let placeholderMatch;
+    while ((placeholderMatch = placeholderRegex.exec(result)) !== null) {
+        let path = placeholderMatch[1];
+        const isWildcard = placeholderMatch[2] === '/*';
+        
+        let targetValue = findPath(path, allOptions);
+
+        if (targetValue) {
+            if (isWildcard && isObject(targetValue)) {
+                const subCategories = Object.values(targetValue).flat();
+                const allItems = subCategories.flat() as string[];
+                const chosenItem = getRandomElement(allItems);
+                result = result.replace(placeholderMatch[0], resolveValue(chosenItem, allOptions));
+
+            } else if(Array.isArray(targetValue)) {
+                const chosenValue = getRandomElement(targetValue as string[]);
+                result = result.replace(placeholderMatch[0], resolveValue(chosenValue, allOptions));
+            }
+        }
+    }
+
+    // Handle choice syntax, e.g., {option1|option2}
+    const choiceRegex = /\{([^}]+)\}/g;
+    let choiceMatch;
+    while ((choiceMatch = choiceRegex.exec(result)) !== null) {
+        const options = choiceMatch[1].split('|').map(s => s.trim());
+        const choice = getRandomElement(options);
+        result = result.replace(choiceMatch[0], resolveValue(choice, allOptions));
+    }
+
+    return result;
 }
 
 
@@ -63,18 +65,12 @@ export function resolvePrompt(
   config: CharacterConfiguration,
   allOptions: CategoryData
 ): string {
-    const resolveConfig = (currentConfig: CharacterConfiguration): string[] => {
-        return Object.values(currentConfig).flatMap(value => {
-            if (typeof value === 'string') {
-              // Start the resolution from the selected value
-              return resolveValue(value, allOptions);
-            }
-            if (typeof value === 'object' && value !== null) {
-              // Recurse for nested configuration objects
-              return resolveConfig(value);
-            }
-            return []; // Ignore other types
-        });
+    const resolveConfig = (currentConfig: CharacterConfiguration | string): string[] => {
+        if (typeof currentConfig === 'string') {
+            return [resolveValue(currentConfig, allOptions)];
+        }
+        
+        return Object.values(currentConfig).flatMap(resolveConfig);
     }
 
     const parts = resolveConfig(config);

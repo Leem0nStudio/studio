@@ -99,7 +99,6 @@ export default function CharacterCreatorPage() {
       const newConfig = JSON.parse(JSON.stringify(prev));
       const pathParts = categoryPath.split('.');
       let currentLevel = newConfig;
-      let configRef = config;
 
       for (let i = 0; i < pathParts.length - 1; i++) {
         const part = pathParts[i];
@@ -107,11 +106,6 @@ export default function CharacterCreatorPage() {
           currentLevel[part] = {};
         }
         currentLevel = currentLevel[part] as CharacterConfiguration;
-        
-        const configPathPart = (configRef?.[part] as CharacterConfiguration);
-        if(configPathPart) {
-          configRef = configPathPart
-        }
       }
 
       currentLevel[pathParts[pathParts.length - 1]] = value;
@@ -130,6 +124,7 @@ export default function CharacterCreatorPage() {
   };
 
   const renderCategory = (categoryData: OptionValue, path: string): JSX.Element[] => {
+    if (!categoryData) return [];
     return Object.entries(categoryData).map(([key, value]) => {
       const currentPath = path ? `${path}.${key}` : key;
       
