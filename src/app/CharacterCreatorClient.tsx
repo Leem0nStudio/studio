@@ -58,7 +58,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
       setPresets([]);
       setDataPacks([]);
     }
-  }, [toast])
+  }, [toast]);
 
   const handleSavePreset = () => {
     if (!presetName.trim()) {
@@ -71,26 +71,26 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
     toast({ title: 'Preset Saved!', description: `"${presetName}" has been saved.` });
     setPresetName('');
-  }
+  };
   
   const handleLoadPreset = (presetToLoad: Preset) => {
     setConfig(presetToLoad.config);
     toast({ title: 'Preset Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
-  }
+  };
 
   const handleDeletePreset = (presetToDelete: Preset) => {
     const updatedPresets = presets.filter(p => p.name !== presetToDelete.name);
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
     toast({ title: 'Preset Deleted!', description: `"${presetToDelete.name}" has been deleted.` });
-  }
+  };
 
   const handleOptionSelect = (category: string, value: string) => {
     setConfig((prev) => ({
       ...prev,
       [category]: value,
     }));
-  }
+  };
 
   const currentCharacterOptions = useMemo(() => {
     if (activeTab === 'base') {
@@ -111,16 +111,16 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
       }
     }
     return baseCharacterOptions;
-  }, [activeTab, dataPacks, baseCharacterOptions, toast])
+  }, [activeTab, dataPacks, baseCharacterOptions, toast]);
 
   const generatedPrompt = useMemo(() => {
     return resolvePrompt(config);
-  }, [config])
+  }, [config]);
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
     toast({ title: 'Prompt Copied!' });
-  }
+  };
   
   const handleRandomize = () => {
     const randomConfig: CharacterConfiguration = {};
@@ -134,7 +134,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     }
     setConfig(randomConfig);
     toast({ title: 'Character Randomized!' });
-  }
+  };
 
   return (
     <main className="bg-accent min-h-screen p-4 font-body" style={{paddingBottom: '100px'}}>
