@@ -11,7 +11,7 @@ import { gearData, GEAR_SLOTS } from '@/lib/gear-data';
 import type { CharacterConfiguration, GearSlot, GearItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 interface CharacterDisplayProps {
   config: CharacterConfiguration;
@@ -32,54 +32,29 @@ const slotPositions: { [key in GearSlot]: { top?: string; left?: string; right?:
     Extra: { top: '20%', right: '10%' },
 };
 
-const mobileSlotPositions: { [key in GearSlot]: { top: string; left: string; } } = {
-  Headgear: { top: '5%', left: '50%' },
-  Hair: { top: '14%', left: '50%' },
-  Face: { top: '23%', left: '50%' },
-  Neck: { top: '35%', left: '50%' },
-  Chest: { top: '49%', left: '50%' },
-  Belt: { top: '64%', left: '50%' },
-  Legs: { top: '78%', left: '50%' },
-  Boots: { top: '95%', left: '50%' },
-  Arms: { top: '50%', left: '25%' },
-  Gloves: { top: '68%', left: '18%' },
-  Extra: { top: '25%', left: '85%' },
-};
-
-const GearSlotButton = ({ slot, onGearSelect, selectedItem, isMobile = false }: { slot: GearSlot, onGearSelect: (slot: GearSlot, item: GearItem | undefined) => void, selectedItem?: GearItem, isMobile?: boolean }) => {
+const GearSlotButton = ({ slot, onGearSelect, selectedItem }: { slot: GearSlot, onGearSelect: (slot: GearSlot, item: GearItem | undefined) => void, selectedItem?: GearItem }) => {
   const [isOpen, setIsOpen] = React.useState(false);
-  const { toast } = useToast();
 
   const handleSelect = (item: GearItem | undefined) => {
     onGearSelect(slot, item);
     setIsOpen(false);
-    if (isMobile) {
-      toast({
-        title: item ? `${slot}: ${item.name}` : `${slot} Cleared`,
-        description: item ? 'Selection updated.' : 'Slot has been cleared.',
-        duration: 2000,
-      });
-    }
   };
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant={isMobile ? 'ghost' : 'outline'}
-          size={isMobile ? 'icon' : 'default'}
+          variant='outline'
           className={cn(
-            isMobile
-              ? "rounded-full w-8 h-8 bg-card/60 backdrop-blur-sm border-2 border-primary/40 flex items-center justify-center text-primary"
-              : "w-28 text-xs transition-all duration-300 hover:bg-accent hover:shadow-glow hover:scale-105 border-2 border-primary/50 bg-card/80 backdrop-blur-sm",
-            selectedItem && (isMobile ? "border-primary bg-primary/80" : "bg-primary/80 text-primary-foreground border-primary")
+            "w-28 text-xs transition-all duration-300 hover:bg-accent hover:shadow-glow hover:scale-105 border-2 border-primary/50 bg-card/80 backdrop-blur-sm",
+            selectedItem && "bg-primary/80 text-primary-foreground border-primary"
           )}
           title={selectedItem?.name || `Select ${slot}`}
         >
-          {isMobile ? slot.charAt(0) : <span className="font-bold">{slot}</span>}
+          <span className="font-bold">{slot}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-2 bg-card border-primary/50" side={isMobile ? 'bottom' : 'right'} align="center">
+      <PopoverContent className="w-64 p-2 bg-card border-primary/50" side={'right'} align="center">
         <p className="px-2 py-1.5 text-sm font-semibold">{slot}</p>
         <ScrollArea className="h-72">
           <div className="space-y-1">
@@ -107,47 +82,79 @@ const GearSlotButton = ({ slot, onGearSelect, selectedItem, isMobile = false }: 
   );
 };
 
+const MobileGearSelector = ({ config, onGearSelect }: CharacterDisplayProps) => {
+  const { toast } = useToast();
+  
+  const handleSelect = (slot: GearSlot, item: GearItem | undefined) => {
+    onGearSelect(slot, item);
+    toast({
+        title: item ? `${slot}: ${item.name}` : `${slot} Cleared`,
+        description: item ? 'Selection updated.' : 'Slot has been cleared.',
+        duration: 2000,
+    });
+  };
+
+  return (
+    <div className='space-y-4'>
+       <div className="relative aspect-square max-w-[200px] mx-auto opacity-20">
+          <CharacterSilhouetteIcon className="w-full h-full text-black/30" />
+      </div>
+      <Accordion type="single" collapsible className="w-full">
+        {GEAR_SLOTS.map(slot => (
+          <AccordionItem value={slot} key={slot}>
+            <AccordionTrigger className='font-bold text-primary'>
+              <div className='flex items-center justify-between w-full pr-4'>
+                <span>{slot}</span>
+                <span className='text-sm font-normal text-muted-foreground truncate max-w-[150px]'>
+                  {config[slot]?.name || 'None'}
+                </span>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="flex flex-col gap-2">
+                <Button variant="ghost" className='w-full justify-start text-muted-foreground' onClick={() => handleSelect(slot, undefined)}>Clear Slot</Button>
+                {gearData[slot].map(item => (
+                  <Button 
+                    key={item.name} 
+                    variant="ghost" 
+                    className={cn('w-full justify-start', config[slot]?.name === item.name && "bg-accent")}
+                    onClick={() => handleSelect(slot, item)}>
+                      {item.name}
+                  </Button>
+                ))}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </div>
+  );
+};
+
+
 export default function CharacterDisplay({ config, onGearSelect }: CharacterDisplayProps) {
   return (
     <Card className="bg-card/50 border-primary/20 shadow-xl overflow-hidden">
       <CardContent className="p-4 md:p-6">
-        <div className="relative aspect-square max-w-md md:max-w-2xl mx-auto">
-          <CharacterSilhouetteIcon className="w-full h-full text-black/30" />
-          
-          {/* Desktop View */}
-          <div className="hidden md:block">
+        {/* Desktop View */}
+        <div className="hidden md:block">
+          <div className="relative aspect-square max-w-md md:max-w-2xl mx-auto">
+            <CharacterSilhouetteIcon className="w-full h-full text-black/30" />
             {GEAR_SLOTS.map((slot) => (
-              <div key={slot} className="absolute" style={slotPositions[slot]}>
-                <GearSlotButton
-                  slot={slot}
-                  onGearSelect={onGearSelect}
-                  selectedItem={config[slot]}
-                />
-              </div>
-            ))}
+                <div key={slot} className="absolute" style={slotPositions[slot]}>
+                  <GearSlotButton
+                    slot={slot}
+                    onGearSelect={onGearSelect}
+                    selectedItem={config[slot]}
+                  />
+                </div>
+              ))}
           </div>
+        </div>
 
-          {/* Mobile View */}
-          <div className="md:hidden">
-            {GEAR_SLOTS.map((slot) => (
-              <div
-                key={slot}
-                className="absolute"
-                style={{
-                  top: mobileSlotPositions[slot].top,
-                  left: mobileSlotPositions[slot].left,
-                  transform: 'translate(-50%, -50%)',
-                }}
-              >
-                <GearSlotButton
-                  slot={slot}
-                  onGearSelect={onGearSelect}
-                  selectedItem={config[slot]}
-                  isMobile={true}
-                />
-              </div>
-            ))}
-          </div>
+        {/* Mobile View */}
+        <div className="md:hidden">
+          <MobileGearSelector config={config} onGearSelect={onGearSelect}/>
         </div>
       </CardContent>
     </Card>

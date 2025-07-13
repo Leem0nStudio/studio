@@ -113,7 +113,7 @@ export default function GrimforgeAlchemistPage() {
   
   return (
     <main className="min-h-screen bg-background text-foreground font-body p-4 sm:p-6 md:p-8">
-      <div className="container mx-auto">
+      <div className="container mx-auto max-w-6xl">
         <header className="text-center mb-6 md:mb-8">
           <h1 className="text-3xl md:text-5xl font-bold font-headline text-primary tracking-wider">Grimforge Alchemist</h1>
           <p className="text-muted-foreground mt-2 text-sm md:text-base">Forge character concepts and bring them to life.</p>
