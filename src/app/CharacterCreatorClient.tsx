@@ -82,8 +82,8 @@ export default function CharacterCreatorClient({ characterOptions }: { character
   };
 
   const generatedPrompt = useMemo(() => {
-    return resolvePrompt(config, characterOptions);
-  }, [config, characterOptions]);
+    return resolvePrompt(config);
+  }, [config]);
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -94,7 +94,7 @@ export default function CharacterCreatorClient({ characterOptions }: { character
     const randomConfig: CharacterConfiguration = {};
     for (const category in characterOptions) {
       const options = characterOptions[category];
-      if (options.length > 0) {
+      if (options && options.length > 0) {
         const randomIndex = Math.floor(Math.random() * options.length);
         randomConfig[category] = options[randomIndex];
       }
@@ -181,7 +181,7 @@ export default function CharacterCreatorClient({ characterOptions }: { character
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value=" ">None</SelectItem>
-                    {(options as string[]).map((option, index) => (
+                    {Array.isArray(options) && options.map((option, index) => (
                       <SelectItem key={`${category}-${index}`} value={option}>
                         {option}
                       </SelectItem>
