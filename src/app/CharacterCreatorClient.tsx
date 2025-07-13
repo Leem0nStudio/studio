@@ -31,6 +31,7 @@ import { useState, useEffect } from 'react';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useToast } from '@/hooks/use-toast';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function CharacterCreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
   const {
@@ -199,43 +200,45 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
             <DialogTrigger asChild>
               <Button className="w-full h-14 text-base">VIEW & GENERATE</Button>
             </DialogTrigger>
-            <DialogContent className="font-body max-w-2xl">
+            <DialogContent className="font-body w-[95vw] max-w-lg max-h-[90vh] flex flex-col">
               <DialogHeader>
                 <DialogTitle>Refine Prompt & Generate Story</DialogTitle>
                 <DialogDescription>
                   Edit the prompt below or use the AI to improve it. Then, generate a story for your character.
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-4">
-                <div className="relative">
-                  <Textarea 
-                    value={editablePrompt} 
-                    onChange={(e) => setEditablePrompt(e.target.value)}
-                    rows={4} 
-                    className="pixel-borders-inverted !text-xs pr-20" 
-                  />
-                  <div className="absolute top-2 right-2 flex flex-col gap-2">
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleCopy(editablePrompt)}>
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleImprovePrompt} disabled={isImprovingPrompt}>
-                      {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-                    </Button>
+              <ScrollArea className="pr-4">
+                <div className="space-y-4 py-4">
+                  <div className="relative">
+                    <Textarea 
+                      value={editablePrompt} 
+                      onChange={(e) => setEditablePrompt(e.target.value)}
+                      rows={4} 
+                      className="pixel-borders-inverted !text-xs pr-20" 
+                    />
+                    <div className="absolute top-2 right-2 flex flex-col gap-2">
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleCopy(editablePrompt)}>
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleImprovePrompt} disabled={isImprovingPrompt}>
+                        {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                      </Button>
+                    </div>
                   </div>
+                  <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full">
+                    {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                    {isGeneratingStory ? 'Generating Story...' : 'Generate Story'}
+                  </Button>
+                  {story && (
+                    <div className="relative p-4 border-4 border-black bg-white rounded-none">
+                       <p className="text-xs whitespace-pre-wrap">{story}</p>
+                       <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(story)}>
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
-                <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full">
-                  {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                  {isGeneratingStory ? 'Generating Story...' : 'Generate Story'}
-                </Button>
-                {story && (
-                  <div className="relative p-4 border-4 border-black bg-white rounded-none">
-                     <p className="text-xs whitespace-pre-wrap">{story}</p>
-                     <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(story)}>
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                  </div>
-                )}
-              </div>
+              </ScrollArea>
               <DialogFooter>
                 <DialogClose asChild>
                   <Button variant="outline">Close</Button>
