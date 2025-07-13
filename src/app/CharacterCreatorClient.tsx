@@ -54,10 +54,11 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
       }
     } catch (error) {
       console.error("Failed to load data from localStorage", error);
+      toast({ title: 'Error', description: 'Could not load data from your browser. It might be corrupted.', variant: 'destructive'});
       setPresets([]);
       setDataPacks([]);
     }
-  }, []);
+  }, [toast]);
 
   const handleSavePreset = () => {
     if (!presetName.trim()) {
@@ -91,7 +92,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     }));
   };
 
-  const getActiveCharacterOptions = (): CharacterOptions => {
+  const currentCharacterOptions = useMemo(() => {
     if (activeTab === 'base') {
       return baseCharacterOptions;
     }
@@ -99,7 +100,6 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     if (activePack) {
       try {
         const options = yaml.load(activePack.yamlContent) as CharacterOptions;
-        // Check if the loaded content is a valid object
         if (typeof options !== 'object' || options === null) {
           throw new Error("YAML content is not a valid object.");
         }
@@ -111,13 +111,11 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
       }
     }
     return baseCharacterOptions;
-  }
-
-  const currentCharacterOptions = useMemo(getActiveCharacterOptions, [activeTab, dataPacks, baseCharacterOptions]);
+  }, [activeTab, dataPacks, baseCharacterOptions, toast]);
 
   const generatedPrompt = useMemo(() => {
     return resolvePrompt(config);
-  }, [config]);
+  }, [config])
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -126,7 +124,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
   
   const handleRandomize = () => {
     const randomConfig: CharacterConfiguration = {};
-    const optionsToUse = getActiveCharacterOptions();
+    const optionsToUse = currentCharacterOptions;
     for (const category in optionsToUse) {
         const options = optionsToUse[category];
       if (options && Array.isArray(options) && options.length > 0) {
@@ -136,7 +134,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     }
     setConfig(randomConfig);
     toast({ title: 'Character Randomized!' });
-  };
+  }
 
   return (
     <main className="bg-accent min-h-screen p-4 font-body" style={{paddingBottom: '100px'}}>
@@ -210,30 +208,32 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
               <TabsTrigger key={pack.name} value={pack.name}>{pack.name}</TabsTrigger>
             ))}
           </TabsList>
-          <TabsContent value={activeTab} className="pt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-             {Object.entries(currentCharacterOptions).map(([category, options]) => (
-              <Card key={`${activeTab}-${category}`} className="bg-transparent border-4 border-black">
-                <CardHeader className="p-2 border-b-4 border-black">
-                  <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4">
-                  <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category] || ''}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder={`Select ${category.replace(/-/g, ' ')}`} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value=" ">None</SelectItem>
-                      {Array.isArray(options) && options.map((option, index) => (
-                        <SelectItem key={`${category}-${index}`} value={option}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </CardContent>
-              </Card>
-            ))}
-          </TabsContent>
+          
+            <TabsContent value={activeTab} className="pt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {Object.entries(currentCharacterOptions).map(([category, options]) => (
+                <Card key={`${activeTab}-${category}`} className="bg-transparent border-4 border-black">
+                  <CardHeader className="p-2 border-b-4 border-black">
+                    <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4">
+                    <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category] || ''}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder={`Select ${category.replace(/-/g, ' ')}`} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value=" ">None</SelectItem>
+                        {Array.isArray(options) && options.map((option, index) => (
+                          <SelectItem key={`${category}-${index}`} value={option}>
+                            {option}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </CardContent>
+                </Card>
+              ))}
+            </TabsContent>
+          
         </Tabs>
         
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
