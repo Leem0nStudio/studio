@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import type { CharacterConfiguration, Preset, CharacterOptions } from '@/lib/types';
+import type { CharacterConfiguration, Preset, CharacterOptions, DataPack } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -28,12 +29,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import Link from 'next/link';
+import yaml from 'js-yaml';
 
 const PRESETS_STORAGE_KEY = 'character_presets';
+const DATAPACKS_STORAGE_KEY = 'character_datapacks';
 
-export default function CharacterCreatorClient({ characterOptions }: { characterOptions: CharacterOptions }) {
+export default function CharacterCreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
   const [config, setConfig] = useState<CharacterConfiguration>({});
   const [presets, setPresets] = useState<Preset[]>([]);
+  const [dataPacks, setDataPacks] = useState<DataPack[]>([]);
+  const [activeTab, setActiveTab] = useState('base');
   const [presetName, setPresetName] = useState('');
   const { toast } = useToast();
 
@@ -43,9 +48,14 @@ export default function CharacterCreatorClient({ characterOptions }: { character
       if (storedPresets) {
         setPresets(JSON.parse(storedPresets));
       }
+      const storedDataPacks = localStorage.getItem(DATAPACKS_STORAGE_KEY);
+      if (storedDataPacks) {
+        setDataPacks(JSON.parse(storedDataPacks));
+      }
     } catch (error) {
-      console.error("Failed to load presets from localStorage", error);
+      console.error("Failed to load data from localStorage", error);
       setPresets([]);
+      setDataPacks([]);
     }
   }, []);
 
@@ -81,6 +91,26 @@ export default function CharacterCreatorClient({ characterOptions }: { character
     }));
   };
 
+  const getActiveCharacterOptions = (): CharacterOptions => {
+    if (activeTab === 'base') {
+      return baseCharacterOptions;
+    }
+    const activePack = dataPacks.find(p => p.name === activeTab);
+    if (activePack) {
+      try {
+        const options = yaml.load(activePack.yamlContent) as CharacterOptions;
+        return options || {};
+      } catch (e) {
+        console.error("Error parsing YAML from data pack:", e);
+        toast({ title: 'Data Pack Error', description: `Could not load options for "${activeTab}". The YAML might be invalid.`, variant: 'destructive'});
+        return {};
+      }
+    }
+    return baseCharacterOptions;
+  }
+
+  const currentCharacterOptions = useMemo(getActiveCharacterOptions, [activeTab, dataPacks, baseCharacterOptions]);
+
   const generatedPrompt = useMemo(() => {
     return resolvePrompt(config);
   }, [config]);
@@ -92,8 +122,9 @@ export default function CharacterCreatorClient({ characterOptions }: { character
   
   const handleRandomize = () => {
     const randomConfig: CharacterConfiguration = {};
-    for (const category in characterOptions) {
-      const options = characterOptions[category];
+    const optionsToUse = getActiveCharacterOptions();
+    for (const category in optionsToUse) {
+      const options = optionsToUse[category];
       if (options && options.length > 0) {
         const randomIndex = Math.floor(Math.random() * options.length);
         randomConfig[category] = options[randomIndex];
@@ -167,32 +198,40 @@ export default function CharacterCreatorClient({ characterOptions }: { character
             </Dialog>
           </div>
         </header>
-        
-        <div className="pt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Object.entries(characterOptions).map(([category, options]) => (
-            <Card key={category} className="bg-transparent border-4 border-black">
-              <CardHeader className="p-2 border-b-4 border-black">
-                <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
-              </CardHeader>
-              <CardContent className="p-4">
-                <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category] || ''}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder={`Select ${category.replace(/-/g, ' ')}`} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value=" ">None</SelectItem>
-                    {Array.isArray(options) && options.map((option, index) => (
-                      <SelectItem key={`${category}-${index}`} value={option}>
-                        {option}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
 
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList>
+            <TabsTrigger value="base">Base</TabsTrigger>
+            {dataPacks.map(pack => (
+              <TabsTrigger key={pack.name} value={pack.name}>{pack.name}</TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value={activeTab} className="pt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+             {Object.entries(currentCharacterOptions).map(([category, options]) => (
+              <Card key={`${activeTab}-${category}`} className="bg-transparent border-4 border-black">
+                <CardHeader className="p-2 border-b-4 border-black">
+                  <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4">
+                  <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category] || ''}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder={`Select ${category.replace(/-/g, ' ')}`} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value=" ">None</SelectItem>
+                      {Array.isArray(options) && options.map((option, index) => (
+                        <SelectItem key={`${category}-${index}`} value={option}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </CardContent>
+              </Card>
+            ))}
+          </TabsContent>
+        </Tabs>
+        
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
           <Dialog>
             <DialogTrigger asChild>

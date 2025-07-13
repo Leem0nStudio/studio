@@ -11,3 +11,8 @@ export interface Preset {
   name: string;
   config: CharacterConfiguration;
 }
+
+export interface DataPack {
+    name: string;
+    yamlContent: string;
+}

@@ -1,60 +1,100 @@
 
 'use client';
 
-import { useState, useTransition, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Upload } from 'lucide-react';
+import { ArrowLeft, Upload, Trash2, Save } from 'lucide-react';
+import type { DataPack } from '@/lib/types';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog"
 
-interface SettingsClientProps {
-  initialContent: string;
-  saveAction: (content: string) => Promise<{ success: boolean; error?: string }>;
-}
+const DATAPACKS_STORAGE_KEY = 'character_datapacks';
 
-export default function SettingsClient({ initialContent, saveAction }: SettingsClientProps) {
+export default function SettingsClient() {
   const { toast } = useToast();
-  const [content, setContent] = useState(initialContent);
-  const [isPending, startTransition] = useTransition();
+  const [dataPacks, setDataPacks] = useState<DataPack[]>([]);
+  const [newPackContent, setNewPackContent] = useState('');
+  const [newPackName, setNewPackName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSave = () => {
-    startTransition(async () => {
-      const result = await saveAction(content);
-      if (result.success) {
-        toast({ title: 'Success!', description: 'Configuration saved successfully.' });
-      } else {
-        toast({
-          title: 'Error!',
-          description: `Failed to save configuration: ${result.error}`,
-          variant: 'destructive',
-        });
+  useEffect(() => {
+    try {
+      const storedPacks = localStorage.getItem(DATAPACKS_STORAGE_KEY);
+      if (storedPacks) {
+        setDataPacks(JSON.parse(storedPacks));
       }
-    });
+    } catch (error) {
+      console.error("Failed to load data packs from localStorage", error);
+      setDataPacks([]);
+    }
+  }, []);
+
+  const triggerFileSelect = () => {
+    fileInputRef.current?.click();
   };
 
   const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
+    if (!file) return;
 
     const reader = new FileReader();
     reader.onload = (e) => {
       const text = e.target?.result as string;
-      setContent(text);
-      toast({ title: 'File Loaded!', description: 'Content loaded into the editor. Review and save.' });
+      setNewPackContent(text);
+      setNewPackName(file.name.replace(/\.(yaml|txt)$/i, '')); // Suggest a name from filename
+      toast({ title: 'File Loaded!', description: 'Content loaded. Name your pack and save it.' });
     };
     reader.onerror = () => {
         toast({ title: 'Error!', description: 'Failed to read the file.', variant: 'destructive' });
     }
     reader.readAsText(file);
+    event.target.value = ''; // Reset file input
+  };
+  
+  const handleSaveDataPack = () => {
+    if (!newPackName.trim() || !newPackContent.trim()) {
+      toast({ title: 'Error', description: 'Pack name and content cannot be empty.', variant: 'destructive'});
+      return;
+    }
+    if (dataPacks.some(p => p.name === newPackName.trim())) {
+      toast({ title: 'Error', description: 'A data pack with this name already exists.', variant: 'destructive'});
+      return;
+    }
+
+    setIsSaving(true);
+    const newPack: DataPack = {
+      name: newPackName.trim(),
+      yamlContent: newPackContent,
+    };
+    const updatedPacks = [...dataPacks, newPack];
+    localStorage.setItem(DATAPACKS_STORAGE_KEY, JSON.stringify(updatedPacks));
+    setDataPacks(updatedPacks);
+    setIsSaving(false);
+    setNewPackName('');
+    setNewPackContent('');
+    toast({ title: 'Success!', description: `Data pack "${newPack.name}" was saved.`});
   };
 
-  const triggerFileSelect = () => {
-    fileInputRef.current?.click();
-  };
+  const handleDeleteDataPack = (packNameToDelete: string) => {
+    const updatedPacks = dataPacks.filter(p => p.name !== packNameToDelete);
+    localStorage.setItem(DATAPACKS_STORAGE_KEY, JSON.stringify(updatedPacks));
+    setDataPacks(updatedPacks);
+    toast({ title: 'Deleted!', description: `Data pack "${packNameToDelete}" was deleted.`});
+  }
 
   return (
     <div className="container mx-auto max-w-4xl p-4 font-body">
@@ -64,34 +104,85 @@ export default function SettingsClient({ initialContent, saveAction }: SettingsC
             <ArrowLeft />
           </Button>
         </Link>
-        <h1 className="text-2xl uppercase">App Configuration</h1>
+        <h1 className="text-2xl uppercase">Data Pack Management</h1>
       </div>
 
-      <p className="text-muted-foreground mb-4">
-        Edit the character options YAML file directly, or import a file to load its content. Changes will be reflected across the app after saving.
-      </p>
-      <Textarea
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-        rows={25}
-        className="!text-xs font-mono bg-background border-4 border-black p-4"
-        placeholder="YAML content..."
-      />
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleFileImport}
-        className="hidden"
-        accept=".yaml,.txt"
-      />
-      <div className="mt-4 flex justify-between">
-        <Button onClick={triggerFileSelect} variant="outline" disabled={isPending}>
-          <Upload className="mr-2 h-4 w-4" />
-          Import from File
-        </Button>
-        <Button onClick={handleSave} disabled={isPending}>
-          {isPending ? 'Saving...' : 'Save Configuration'}
-        </Button>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {/* Left Column: Create New Pack */}
+        <Card className="border-4 border-black">
+          <CardHeader>
+            <CardTitle>Create New Data Pack</CardTitle>
+            <CardDescription>
+              Import a YAML or TXT file to create a new data pack. It will be stored locally in your browser.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Button onClick={triggerFileSelect} variant="outline" className="w-full">
+              <Upload className="mr-2 h-4 w-4" />
+              Import from File
+            </Button>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileImport}
+              className="hidden"
+              accept=".yaml,.txt"
+            />
+            <Input 
+              placeholder="Enter pack name..."
+              value={newPackName}
+              onChange={e => setNewPackName(e.target.value)}
+            />
+            <Textarea
+              value={newPackContent}
+              onChange={(e) => setNewPackContent(e.target.value)}
+              rows={15}
+              className="!text-xs font-mono bg-background p-4"
+              placeholder="Or paste YAML content here..."
+            />
+          </CardContent>
+          <CardFooter>
+             <Button onClick={handleSaveDataPack} disabled={isSaving || !newPackName || !newPackContent} className="w-full">
+              <Save className="mr-2 h-4 w-4" />
+              {isSaving ? 'Saving...' : 'Save New Data Pack'}
+            </Button>
+          </CardFooter>
+        </Card>
+
+        {/* Right Column: Existing Packs */}
+        <Card className="border-4 border-black">
+          <CardHeader>
+            <CardTitle>Existing Data Packs</CardTitle>
+            <CardDescription>
+              Manage your locally stored data packs.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
+            {dataPacks.length > 0 ? (
+              dataPacks.map(pack => (
+                <div key={pack.name} className="flex items-center justify-between p-2 border rounded bg-background">
+                   <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
+                   <Dialog>
+                    <DialogTrigger asChild>
+                      <Button variant="ghost" size="sm">View</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Viewing: {pack.name}</DialogTitle>
+                      </DialogHeader>
+                      <Textarea readOnly value={pack.yamlContent} rows={15} className="!text-xs font-mono"/>
+                    </DialogContent>
+                   </Dialog>
+                   <Button variant="destructive" size="icon" onClick={() => handleDeleteDataPack(pack.name)}>
+                     <Trash2 className="h-4 w-4"/>
+                   </Button>
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-8">No data packs imported yet.</p>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
