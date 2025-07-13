@@ -1,27 +1,22 @@
-export type GearSlot =
-  | 'Headgear'
-  | 'Hair'
-  | 'Face'
-  | 'Neck'
-  | 'Chest'
-  | 'Arms'
-  | 'Gloves'
-  | 'Belt'
-  | 'Legs'
-  | 'Boots'
-  | 'Extra';
+export type Category = 'gender' | 'character-class' | 'skin'; // Add other categories here
 
-export interface GearItem {
-  name: string;
-  prompt: string;
+export interface Option {
+  label: string;
+  value: string;
 }
 
-export type GearData = {
-  [key in GearSlot]: GearItem[];
+export interface CategoryData {
+  title: string;
+  type: 'buttons' | 'select';
+  options: Option[];
+}
+
+export type CharacterData = {
+  [key in Category]: CategoryData;
 };
 
 export type CharacterConfiguration = {
-  [key in GearSlot]?: GearItem;
+  [key in Category]?: string;
 };
 
 export interface Preset {

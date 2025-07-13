@@ -1,141 +1,189 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { CharacterConfiguration, GearSlot, GearItem, Preset } from '@/lib/types';
-import { gearData, GEAR_SLOTS } from '@/lib/gear-data';
-import CharacterDisplay from '@/components/character-display';
-import PromptPanel from '@/components/prompt-panel';
-import ControlsPanel from '@/components/controls-panel';
+import { useState, useCallback, useMemo } from 'react';
+import { CharacterConfiguration, Category, Option } from '@/lib/types';
+import { characterData } from '@/lib/gear-data';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowLeft, Dices, Save } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog"
+import { Textarea } from '@/components/ui/textarea';
+import { Copy } from 'lucide-react';
 
-export default function GrimforgeAlchemistPage() {
-  const [config, setConfig] = useState<CharacterConfiguration>({});
-  const [presets, setPresets] = useState<Preset[]>([]);
+export default function CharacterCreatorPage() {
+  const [config, setConfig] = useState<CharacterConfiguration>({
+    gender: 'female',
+    'character-class': 'Priest',
+    skin: 'tan skin'
+  });
   const { toast } = useToast();
 
-  useEffect(() => {
-    try {
-      const savedPresets = localStorage.getItem('grimforge-presets');
-      if (savedPresets) {
-        setPresets(JSON.parse(savedPresets));
-      }
-    } catch (error) {
-      console.error('Failed to load presets from localStorage', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not load presets from your browser storage.',
-      });
-    }
-  }, [toast]);
-
-  const handleGearSelect = useCallback((slot: GearSlot, item: GearItem | undefined) => {
-    setConfig((prev) => {
-      const newConfig = { ...prev };
-      if (item) {
-        newConfig[slot] = item;
-      } else {
-        delete newConfig[slot];
-      }
-      return newConfig;
-    });
-  }, []);
+  const handleOptionSelect = (category: Category, value: string) => {
+    setConfig((prev) => ({
+      ...prev,
+      [category]: value,
+    }));
+  };
 
   const handleRandomize = useCallback(() => {
     const randomConfig: CharacterConfiguration = {};
-    GEAR_SLOTS.forEach((slot) => {
-      // Give a chance for a slot to be empty
-      if (Math.random() > 0.3) {
-        const items = gearData[slot];
-        if (items.length > 0) {
-          const randomIndex = Math.floor(Math.random() * items.length);
-          randomConfig[slot] = items[randomIndex];
-        }
+    Object.keys(characterData).forEach((cat) => {
+      const category = cat as Category;
+      const options = characterData[category].options;
+      if (options.length > 0) {
+        const randomIndex = Math.floor(Math.random() * options.length);
+        randomConfig[category] = options[randomIndex].value;
       }
     });
     setConfig(randomConfig);
     toast({
-      title: 'Character Randomized',
-      description: 'A new hero is born from the ether!',
+      title: 'Character Randomized!',
     });
   }, [toast]);
-
-  const handleSavePreset = (name: string) => {
-    if (!name.trim()) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Preset name cannot be empty.' });
-      return;
-    }
-    const newPreset: Preset = { name, config };
-    const updatedPresets = [...presets.filter(p => p.name !== name), newPreset];
-    setPresets(updatedPresets);
-    localStorage.setItem('grimforge-presets', JSON.stringify(updatedPresets));
-    toast({ title: 'Preset Saved', description: `'${name}' has been saved.` });
-  };
-
-  const handleLoadPreset = (preset: Preset) => {
-    setConfig(preset.config);
-    toast({ title: 'Preset Loaded', description: `Now crafting '${preset.name}'.` });
-  };
-
-  const handleDeletePreset = (name: string) => {
-    const updatedPresets = presets.filter(p => p.name !== name);
-    setPresets(updatedPresets);
-    localStorage.setItem('grimforge-presets', JSON.stringify(updatedPresets));
-    toast({ title: 'Preset Deleted', description: `'${name}' has been removed.` });
-  };
-
-  const handleExport = () => {
-    try {
-      const configString = btoa(JSON.stringify(config));
-      navigator.clipboard.writeText(configString);
-      toast({ title: 'Copied to Clipboard', description: 'Character wildcard string is ready to be shared.' });
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Could not export character.' });
-    }
-  };
-
-  const handleImport = (importString: string) => {
-    try {
-      const decodedString = atob(importString);
-      const importedConfig = JSON.parse(decodedString);
-      // Basic validation
-      if (typeof importedConfig === 'object' && importedConfig !== null) {
-        setConfig(importedConfig);
-        toast({ title: 'Import Successful', description: 'Character configuration has been loaded.' });
-      } else {
-        throw new Error('Invalid format');
-      }
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Import Failed', description: 'The provided string is not a valid character wildcard.' });
-    }
-  };
   
+  const generatedPrompt = useMemo(() => {
+    const parts = Object.entries(config)
+      .map(([key, value]) => {
+        const categoryKey = key as Category;
+        const categoryInfo = characterData[categoryKey];
+        if (categoryInfo.type === 'select') {
+          return value;
+        }
+        return value;
+      })
+      .filter(Boolean);
+      
+    return `A fantasy character, ${parts.join(', ')}.`;
+  }, [config]);
+
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: 'Prompt Copied!' });
+  };
+
+
+  const renderCategory = (category: Category) => {
+    const { title, type, options } = characterData[category];
+
+    return (
+      <Card key={category} className="bg-transparent border-4 border-black mb-6">
+        <CardHeader className="p-2 border-b-4 border-black">
+          <CardTitle className="text-sm">{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="p-4">
+          {type === 'select' ? (
+             <Select
+              value={config[category]}
+              onValueChange={(value) => handleOptionSelect(category, value)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={`Select ${title}`} />
+              </SelectTrigger>
+              <SelectContent>
+                {options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {options.map((option) => (
+                <Button
+                  key={option.value}
+                  onClick={() => handleOptionSelect(category, option.value)}
+                  className={cn(
+                    'flex-grow sm:flex-grow-0',
+                    config[category] === option.value && 'bg-primary text-primary-foreground hover:bg-primary/90'
+                  )}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    );
+  };
+
   return (
-    <main className="min-h-screen bg-background text-foreground font-body p-4 sm:p-6 md:p-8">
-      <div className="container mx-auto max-w-6xl">
-        <header className="text-center mb-6 md:mb-8">
-          <h1 className="text-3xl md:text-5xl font-bold font-headline text-primary tracking-wider">Grimforge Alchemist</h1>
-          <p className="text-muted-foreground mt-2 text-sm md:text-base">Forge character concepts and bring them to life.</p>
+    <main className="bg-accent min-h-screen p-4 font-body">
+      <div className="container mx-auto max-w-2xl">
+        <header className="flex items-center justify-between mb-4">
+          <Button variant="ghost" size="icon"><ArrowLeft/></Button>
+          <h1 className="text-2xl uppercase">New Ch...</h1>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={handleRandomize}><Dices /></Button>
+            <Button variant="ghost" size="icon"><Save /></Button>
+          </div>
         </header>
+        
+        <Tabs defaultValue="identity" className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="identity">Identity</TabsTrigger>
+            <TabsTrigger value="appearance">Appearance</TabsTrigger>
+            <TabsTrigger value="outfit">Outfit</TabsTrigger>
+          </TabsList>
+          <TabsContent value="identity" className="pt-4">
+            {renderCategory('gender')}
+            {renderCategory('character-class')}
+          </TabsContent>
+          <TabsContent value="appearance" className="pt-4">
+             {renderCategory('skin')}
+          </TabsContent>
+          <TabsContent value="outfit" className="pt-4">
+            <p className='text-center p-8'>Outfit options coming soon!</p>
+          </TabsContent>
+        </Tabs>
 
-        <div className="grid lg:grid-cols-5 gap-6 md:gap-8">
-          <div className="lg:col-span-3">
-            <CharacterDisplay config={config} onGearSelect={handleGearSelect} />
-          </div>
-
-          <div className="lg:col-span-2 space-y-6 md:space-y-8">
-            <PromptPanel config={config} />
-            <ControlsPanel
-              onRandomize={handleRandomize}
-              onSave={handleSavePreset}
-              onLoad={handleLoadPreset}
-              onDelete={handleDeletePreset}
-              onImport={handleImport}
-              onExport={handleExport}
-              presets={presets}
-            />
-          </div>
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button className="w-full h-14 text-lg">VIEW & COPY PROMPT</Button>
+            </DialogTrigger>
+            <DialogContent className="font-body">
+              <DialogHeader>
+                <DialogTitle>Generated Prompt</DialogTitle>
+                <DialogDescription>
+                  Here is the prompt generated from your selections.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="relative">
+                <Textarea readOnly value={generatedPrompt} rows={6} className="pixel-borders-inverted !text-sm" />
+                <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(generatedPrompt)}>
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button>Close</Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
     </main>
