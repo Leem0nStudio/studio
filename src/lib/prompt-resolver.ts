@@ -1,63 +1,83 @@
 
 import type { CategoryData, CharacterConfiguration, OptionValue } from './types';
 
-function getRandomElement<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-
 const isObject = (val: OptionValue): val is { [key: string]: OptionValue[] } => {
     return typeof val === 'object' && val !== null && !Array.isArray(val);
 };
 
-function findPath(path: string, allOptions: CategoryData) {
+function getRandomElement<T>(arr: T[]): T {
+  if (!arr || arr.length === 0) {
+    return '' as T;
+  }
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+
+function findPathValue(path: string, allOptions: CategoryData): OptionValue | undefined {
     const pathParts = path.split('/');
     let currentLevel: any = allOptions;
     for (const part of pathParts) {
         if (currentLevel && typeof currentLevel === 'object' && part in currentLevel) {
             currentLevel = currentLevel[part];
         } else {
-            return undefined; // Path not found
+            return undefined;
         }
     }
     return currentLevel;
 }
 
-function resolveValue(value: string, allOptions: CategoryData): string {
+
+function processValue(value: string, allOptions: CategoryData): string {
     let result = value;
 
-    // Handle placeholder resolution, e.g., __cof-basemodel/gender-female__
     const placeholderRegex = /__([a-zA-Z0-9\-\/]+)(\/\*)?__/g;
     let placeholderMatch;
     while ((placeholderMatch = placeholderRegex.exec(result)) !== null) {
-        let path = placeholderMatch[1];
+        const path = placeholderMatch[1];
         const isWildcard = placeholderMatch[2] === '/*';
-        
-        let targetValue = findPath(path, allOptions);
+        const foundValue = findPathValue(path, allOptions);
 
-        if (targetValue) {
-            if (isWildcard && isObject(targetValue)) {
-                const subCategories = Object.values(targetValue).flat();
-                const allItems = subCategories.flat() as string[];
-                const chosenItem = getRandomElement(allItems);
-                result = result.replace(placeholderMatch[0], resolveValue(chosenItem, allOptions));
-
-            } else if(Array.isArray(targetValue)) {
-                const chosenValue = getRandomElement(targetValue as string[]);
-                result = result.replace(placeholderMatch[0], resolveValue(chosenValue, allOptions));
-            }
+        if (!foundValue) {
+            result = result.replace(placeholderMatch[0], `[path not found: ${path}]`);
+            continue;
         }
+
+        let replacement = '';
+        if (isWildcard && isObject(foundValue)) {
+            const allSubOptions = Object.values(foundValue).flat().map(v => String(v));
+            replacement = getRandomElement(allSubOptions);
+        } else if (Array.isArray(foundValue)) {
+            replacement = getRandomElement(foundValue.map(v => String(v)));
+        } else if (typeof foundValue === 'string') {
+            replacement = foundValue;
+        }
+        
+        result = result.replace(placeholderMatch[0], replacement);
     }
 
-    // Handle choice syntax, e.g., {option1|option2}
     const choiceRegex = /\{([^}]+)\}/g;
     let choiceMatch;
     while ((choiceMatch = choiceRegex.exec(result)) !== null) {
         const options = choiceMatch[1].split('|').map(s => s.trim());
         const choice = getRandomElement(options);
-        result = result.replace(choiceMatch[0], resolveValue(choice, allOptions));
+        result = result.replace(choiceMatch[0], choice);
     }
 
     return result;
+}
+
+function resolveRecursively(value: string, allOptions: CategoryData, depth = 0): string {
+    if (depth > 20) { // Safety break for deep recursion
+        return value;
+    }
+
+    let processed = processValue(value, allOptions);
+    
+    if (processed.includes('__')) {
+       processed = resolveRecursively(processed, allOptions, depth + 1);
+    }
+    
+    return processed;
 }
 
 
@@ -65,9 +85,10 @@ export function resolvePrompt(
   config: CharacterConfiguration,
   allOptions: CategoryData
 ): string {
+    
     const resolveConfig = (currentConfig: CharacterConfiguration | string): string[] => {
         if (typeof currentConfig === 'string') {
-            return [resolveValue(currentConfig, allOptions)];
+            return [resolveRecursively(currentConfig, allOptions)];
         }
         
         return Object.values(currentConfig).flatMap(resolveConfig);
@@ -75,13 +96,14 @@ export function resolvePrompt(
 
     const parts = resolveConfig(config);
     
-    // Clean up the final prompt string
     const cleanedParts = parts
       .join(', ')
-      .replace(/, ,/g, ',') // Remove empty segments
-      .replace(/,\s*$/,'') // Remove trailing comma
-      .replace(/,+/g, ',') // Collapse multiple commas
-      .replace(/,\s/g, ', '); // Ensure consistent spacing
+      .replace(/, ,/g, ',')
+      .replace(/,\s*$/,'')
+      .replace(/,+/g, ',') 
+      .replace(/\s,/g, ',')
+      .replace(/,\s/g, ', ')
+      .trim();
 
     return `A fantasy character, ${cleanedParts}.`;
 }

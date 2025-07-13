@@ -46,22 +46,27 @@ const OptionSelector = ({
   const hasSubCategories = options.some(isObject);
 
   if (hasSubCategories) {
-    const allSubOptions = options.flatMap(opt => isObject(opt) ? Object.entries(opt).flatMap(([subCat, subOpts]) => subOpts.map(o => ({subCat, opt: o}))) : []) ;
+    const allSubOptions = options.flatMap(opt => 
+        isObject(opt) ? 
+        Object.entries(opt).flatMap(([subCat, subOpts]) => 
+            subOpts.map(o => ({ subCat, opt: o }))
+        ) : 
+        []
+    );
     
-    // Find which value is selected to show it in the trigger
     const selectedOption = allSubOptions.find(subOpt => String(subOpt.opt) === currentValue);
     
     return (
-      <Select onValueChange={(value) => onSelect(category, value)} value={currentValue}>
+      <Select onValueChange={(value) => onSelect(category, String(value))} value={currentValue}>
         <SelectTrigger className="w-full">
            <SelectValue placeholder={`Select ${category.split('.').pop()?.replace(/-/g, ' ')}`}>
-             {selectedOption ? String(selectedOption.opt) : `Select ${category.split('.').pop()?.replace(/-/g, ' ')}`}
+             {selectedOption ? String(selectedOption.opt).split(',')[0] : `Select ${category.split('.').pop()?.replace(/-/g, ' ')}`}
            </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {allSubOptions.map(({subCat, opt}, index) => (
              <SelectItem key={`${subCat}-${index}`} value={String(opt)}>
-               {String(opt)}
+               {String(opt).split(',')[0]}
              </SelectItem>
           ))}
         </SelectContent>
@@ -163,7 +168,7 @@ export default function CharacterCreatorPage() {
           </Card>
         )
       }
-      return null as any; // Should not happen with current data structure
+      return null as any; 
     }).filter(Boolean);
   }
 
