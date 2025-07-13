@@ -58,7 +58,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
       setPresets([]);
       setDataPacks([]);
     }
-  }, [toast]);
+  }, [toast])
 
   const handleSavePreset = () => {
     if (!presetName.trim()) {
@@ -71,12 +71,12 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
     toast({ title: 'Preset Saved!', description: `"${presetName}" has been saved.` });
     setPresetName('');
-  };
+  }
   
   const handleLoadPreset = (presetToLoad: Preset) => {
     setConfig(presetToLoad.config);
     toast({ title: 'Preset Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
-  };
+  }
 
   const handleDeletePreset = (presetToDelete: Preset) => {
     const updatedPresets = presets.filter(p => p.name !== presetToDelete.name);
@@ -90,7 +90,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
       ...prev,
       [category]: value,
     }));
-  };
+  }
 
   const currentCharacterOptions = useMemo(() => {
     if (activeTab === 'base') {
@@ -120,7 +120,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
     toast({ title: 'Prompt Copied!' });
-  };
+  }
   
   const handleRandomize = () => {
     const randomConfig: CharacterConfiguration = {};
