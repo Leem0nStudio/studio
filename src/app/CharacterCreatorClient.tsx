@@ -126,7 +126,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     const randomConfig: CharacterConfiguration = {};
     const optionsToUse = currentCharacterOptions;
     for (const category in optionsToUse) {
-        const options = optionsToUse[category];
+      const options = optionsToUse[category];
       if (options && Array.isArray(options) && options.length > 0) {
         const randomIndex = Math.floor(Math.random() * options.length);
         randomConfig[category] = options[randomIndex];
