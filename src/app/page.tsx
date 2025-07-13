@@ -24,8 +24,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogClose,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Textarea } from '@/components/ui/textarea';
 import { Copy } from 'lucide-react';
@@ -114,10 +114,8 @@ export default function CharacterCreatorPage() {
                 <Button
                   key={option.value}
                   onClick={() => handleOptionSelect(category, option.value)}
-                  className={cn(
-                    'flex-grow sm:flex-grow-0',
-                    config[category] === option.value && 'bg-primary text-primary-foreground hover:bg-primary/90'
-                  )}
+                  variant={config[category] === option.value ? 'default' : 'outline'}
+                  className='flex-grow sm:flex-grow-0'
                 >
                   {option.label}
                 </Button>
@@ -134,7 +132,7 @@ export default function CharacterCreatorPage() {
       <div className="container mx-auto max-w-2xl">
         <header className="flex items-center justify-between mb-4">
           <Button variant="ghost" size="icon"><ArrowLeft/></Button>
-          <h1 className="text-2xl uppercase">New Ch...</h1>
+          <h1 className="text-lg uppercase">New Char.</h1>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={handleRandomize}><Dices /></Button>
             <Button variant="ghost" size="icon"><Save /></Button>
@@ -162,7 +160,7 @@ export default function CharacterCreatorPage() {
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
           <Dialog>
             <DialogTrigger asChild>
-              <Button className="w-full h-14 text-lg">VIEW & COPY PROMPT</Button>
+              <Button className="w-full h-14 text-base">VIEW & COPY PROMPT</Button>
             </DialogTrigger>
             <DialogContent className="font-body">
               <DialogHeader>
@@ -172,14 +170,14 @@ export default function CharacterCreatorPage() {
                 </DialogDescription>
               </DialogHeader>
               <div className="relative">
-                <Textarea readOnly value={generatedPrompt} rows={6} className="pixel-borders-inverted !text-sm" />
+                <Textarea readOnly value={generatedPrompt} rows={6} className="pixel-borders-inverted !text-xs" />
                 <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(generatedPrompt)}>
                   <Copy className="h-4 w-4" />
                 </Button>
               </div>
               <DialogFooter>
                 <DialogClose asChild>
-                  <Button>Close</Button>
+                  <Button variant="outline">Close</Button>
                 </DialogClose>
               </DialogFooter>
             </DialogContent>
