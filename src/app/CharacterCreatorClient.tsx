@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings, Sparkles } from 'lucide-react';
+import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings, Sparkles, Languages } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -30,6 +30,7 @@ import { useCharacterCreator } from '@/hooks/useCharacterCreator';
 import { useState, useEffect } from 'react';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
+import { translateText } from '@/ai/flows/translate-text-flow';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -48,12 +49,13 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     handleDeletePreset,
     currentCharacterOptions,
     generatedPrompt,
-    handleCopy: baseHandleCopy,
     handleRandomize,
   } = useCharacterCreator({ baseCharacterOptions });
 
   const [story, setStory] = useState('');
+  const [translatedStory, setTranslatedStory] = useState('');
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
+  const [isTranslating, setIsTranslating] = useState(false);
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const { toast } = useToast();
@@ -65,6 +67,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
   const handleGenerateStory = async () => {
     setIsGeneratingStory(true);
     setStory('');
+    setTranslatedStory('');
     try {
       const result = await generateStory({ prompt: editablePrompt });
       setStory(result.story);
@@ -73,6 +76,21 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
       setStory('Sorry, I was unable to write a story for this character.');
     } finally {
       setIsGeneratingStory(false);
+    }
+  };
+  
+  const handleTranslateStory = async () => {
+    if (!story) return;
+    setIsTranslating(true);
+    setTranslatedStory('');
+    try {
+      const result = await translateText({ text: story, targetLanguage: 'Spanish' });
+      setTranslatedStory(result.translatedText);
+    } catch (error) {
+      console.error('Failed to translate story:', error);
+      toast({ title: 'Error', description: 'Could not translate the story.', variant: 'destructive'});
+    } finally {
+      setIsTranslating(false);
     }
   };
 
@@ -207,38 +225,52 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                   Edit the prompt below or use the AI to improve it. Then, generate a story for your character.
                 </DialogDescription>
               </DialogHeader>
-              <ScrollArea className="pr-4">
-                <div className="space-y-4 py-4">
+              <div className="space-y-4 py-4 flex-1 min-h-0">
+                <ScrollArea className="h-full pr-4">
                   <div className="relative">
-                    <Textarea 
-                      value={editablePrompt} 
-                      onChange={(e) => setEditablePrompt(e.target.value)}
-                      rows={4} 
-                      className="pixel-borders-inverted !text-xs pr-20" 
-                    />
-                    <div className="absolute top-2 right-2 flex flex-col gap-2">
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleCopy(editablePrompt)}>
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleImprovePrompt} disabled={isImprovingPrompt}>
-                        {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-                      </Button>
+                      <Textarea 
+                        value={editablePrompt} 
+                        onChange={(e) => setEditablePrompt(e.target.value)}
+                        rows={4} 
+                        className="pixel-borders-inverted !text-xs pr-20" 
+                      />
+                      <div className="absolute top-2 right-2 flex flex-col gap-2">
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleCopy(editablePrompt)}>
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleImprovePrompt} disabled={isImprovingPrompt}>
+                          {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                  <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full">
-                    {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                    {isGeneratingStory ? 'Generating Story...' : 'Generate Story'}
-                  </Button>
-                  {story && (
-                    <div className="relative p-4 border-4 border-black bg-white rounded-none">
-                       <p className="text-xs whitespace-pre-wrap">{story}</p>
-                       <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(story)}>
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </ScrollArea>
+                    <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full mt-4">
+                      {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                      {isGeneratingStory ? 'Generating Story...' : 'Generate Story'}
+                    </Button>
+                    {story && (
+                      <div className="relative p-4 border-4 border-black bg-white rounded-none mt-4">
+                         <div className="flex justify-between items-start mb-2">
+                           <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
+                           <Button size="icon" variant="ghost" className="shrink-0" onClick={() => handleCopy(story)}>
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                         </div>
+                         <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" className="w-full">
+                           {isTranslating ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Languages className="mr-2 h-4 w-4" />}
+                           {isTranslating ? 'Translating...' : 'Translate to Spanish'}
+                         </Button>
+                      </div>
+                    )}
+                    {translatedStory && (
+                      <div className="relative p-4 border-4 border-black bg-white rounded-none mt-4">
+                        <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>
+                         <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(translatedStory)}>
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                </ScrollArea>
+              </div>
               <DialogFooter>
                 <DialogClose asChild>
                   <Button variant="outline">Close</Button>

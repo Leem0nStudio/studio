@@ -8,5 +8,6 @@ export {
     Trash2,
     Settings,
     Upload,
-    Sparkles
+    Sparkles,
+    Languages
 } from 'lucide-react';
