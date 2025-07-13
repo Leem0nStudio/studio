@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import type { CharacterConfiguration, OptionValue } from '@/lib/types';
+import type { CharacterConfiguration } from '@/lib/types';
 import { characterOptions } from '@/lib/character-options';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,151 +28,25 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 
-const isObject = (val: OptionValue): val is { [key: string]: OptionValue[] } => {
-  return typeof val === 'object' && val !== null && !Array.isArray(val);
-};
-
-const OptionSelector = ({
-  options,
-  category,
-  onSelect,
-  currentValue,
-}: {
-  options: OptionValue[];
-  category: string;
-  onSelect: (category: string, value: string) => void;
-  currentValue?: string;
-}) => {
-  const hasSubCategories = options.some(isObject);
-
-  if (hasSubCategories) {
-    const allSubOptions = options.flatMap(opt => 
-        isObject(opt) ? 
-        Object.entries(opt).flatMap(([subCat, subOpts]) => 
-            subOpts.map(o => ({ subCat, opt: o }))
-        ) : 
-        []
-    );
-    
-    const selectedOption = allSubOptions.find(subOpt => String(subOpt.opt) === currentValue);
-    
-    return (
-      <Select onValueChange={(value) => onSelect(category, String(value))} value={currentValue}>
-        <SelectTrigger className="w-full">
-           <SelectValue placeholder={`Select ${category.split('.').pop()?.replace(/-/g, ' ')}`}>
-             {selectedOption ? String(selectedOption.opt).split(',')[0] : `Select ${category.split('.').pop()?.replace(/-/g, ' ')}`}
-           </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {allSubOptions.map(({subCat, opt}, index) => (
-             <SelectItem key={`${subCat}-${index}`} value={String(opt)}>
-               {String(opt).split(',')[0]}
-             </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {options.map((option, index) => (
-        <Button
-          key={`${category}-${index}`}
-          onClick={() => onSelect(category, String(option))}
-          variant={currentValue === String(option) ? 'default' : 'outline'}
-          className="flex-grow sm:flex-grow-0"
-        >
-          {String(option)}
-        </Button>
-      ))}
-    </div>
-  );
-};
-
-
 export default function CharacterCreatorPage() {
-  const [config, setConfig] = useState<CharacterConfiguration>({
-    "cof-basemodel": {
-      "gender": "__cof-basemodel/gender-female__"
-    }
-  });
+  const [config, setConfig] = useState<CharacterConfiguration>({});
   const { toast } = useToast();
 
-  const handleOptionSelect = (categoryPath: string, value: string) => {
-    setConfig((prev) => {
-      const newConfig = JSON.parse(JSON.stringify(prev));
-      const pathParts = categoryPath.split('.');
-      let currentLevel = newConfig;
-
-      for (let i = 0; i < pathParts.length - 1; i++) {
-        const part = pathParts[i];
-        if (!currentLevel[part]) {
-          currentLevel[part] = {};
-        }
-        currentLevel = currentLevel[part] as CharacterConfiguration;
-      }
-
-      currentLevel[pathParts[pathParts.length - 1]] = value;
-      return newConfig;
-    });
+  const handleOptionSelect = (category: string, value: string) => {
+    setConfig((prev) => ({
+      ...prev,
+      [category]: value,
+    }));
   };
 
   const generatedPrompt = useMemo(() => {
-    return resolvePrompt(config, characterOptions);
+    return resolvePrompt(config);
   }, [config]);
-
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
     toast({ title: 'Prompt Copied!' });
   };
-
-  const renderCategory = (categoryData: OptionValue, path: string): JSX.Element[] => {
-    if (!categoryData) return [];
-    return Object.entries(categoryData).map(([key, value]) => {
-      const currentPath = path ? `${path}.${key}` : key;
-      
-      const pathParts = currentPath.split('.');
-      let currentConfigLevel: any = config;
-      for(const part of pathParts) {
-        currentConfigLevel = currentConfigLevel?.[part];
-      }
-      const currentValue = typeof currentConfigLevel === 'string' ? currentConfigLevel : undefined;
-
-      if (Array.isArray(value)) {
-        return (
-          <Card key={currentPath} className="bg-transparent border-4 border-black mb-6">
-            <CardHeader className="p-2 border-b-4 border-black">
-              <CardTitle className="text-sm">{key.replace(/-/g, ' ')}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4">
-              <OptionSelector
-                category={currentPath}
-                options={value}
-                onSelect={handleOptionSelect}
-                currentValue={currentValue}
-              />
-            </CardContent>
-          </Card>
-        );
-      } else if (isObject(value)) {
-         return (
-          <Card key={currentPath} className="bg-transparent border-4 border-black mb-6">
-            <CardHeader className="p-2 border-b-4 border-black">
-              <CardTitle className="text-sm">{key.replace(/-/g, ' ')}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4">
-              {renderCategory(value, currentPath)}
-            </CardContent>
-          </Card>
-        )
-      }
-      return null as any; 
-    }).filter(Boolean);
-  }
-
-  const baseModelOptions = characterOptions['cof-basemodel'] || {};
 
   return (
     <main className="bg-accent min-h-screen p-4 font-body" style={{paddingBottom: '100px'}}>
@@ -186,8 +60,29 @@ export default function CharacterCreatorPage() {
           </div>
         </header>
         
-        <div className="pt-4">
-          {renderCategory(baseModelOptions, 'cof-basemodel')}
+        <div className="pt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Object.entries(characterOptions).map(([category, options]) => (
+            <Card key={category} className="bg-transparent border-4 border-black">
+              <CardHeader className="p-2 border-b-4 border-black">
+                <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4">
+                <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category]}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={`Select ${category.replace(/-/g, ' ')}`} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value=" ">None</SelectItem>
+                    {options.map((option, index) => (
+                      <SelectItem key={`${category}-${index}`} value={option}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </CardContent>
+            </Card>
+          ))}
         </div>
 
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
