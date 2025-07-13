@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -113,17 +114,17 @@ export default function GrimforgeAlchemistPage() {
   return (
     <main className="min-h-screen bg-background text-foreground font-body p-4 sm:p-6 md:p-8">
       <div className="container mx-auto">
-        <header className="text-center mb-8">
-          <h1 className="text-4xl md:text-5xl font-bold font-headline text-primary tracking-wider">Grimforge Alchemist</h1>
-          <p className="text-muted-foreground mt-2">Forge character concepts from textual elements and bring them to life.</p>
+        <header className="text-center mb-6 md:mb-8">
+          <h1 className="text-3xl md:text-5xl font-bold font-headline text-primary tracking-wider">Grimforge Alchemist</h1>
+          <p className="text-muted-foreground mt-2 text-sm md:text-base">Forge character concepts and bring them to life.</p>
         </header>
 
-        <div className="grid lg:grid-cols-5 gap-8">
+        <div className="grid lg:grid-cols-5 gap-6 md:gap-8">
           <div className="lg:col-span-3">
             <CharacterDisplay config={config} onGearSelect={handleGearSelect} />
           </div>
 
-          <div className="lg:col-span-2 space-y-8">
+          <div className="lg:col-span-2 space-y-6 md:space-y-8">
             <PromptPanel config={config} />
             <ControlsPanel
               onRandomize={handleRandomize}

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -39,16 +40,16 @@ export default function ControlsPanel({
 
   return (
     <Card className="bg-card/50 border-primary/20 shadow-xl">
-      <CardHeader>
+      <CardHeader className="pb-4">
         <CardTitle className="font-headline text-primary">Alchemist's Tools</CardTitle>
         <CardDescription>Manipulate the essence of your creation.</CardDescription>
       </CardHeader>
-      <CardContent className="grid grid-cols-2 gap-4">
-        <Button onClick={onRandomize} variant="outline" className="transition-all hover:shadow-glow hover:text-accent-foreground hover:bg-accent"><Dices className="mr-2" /> Randomize</Button>
+      <CardContent className="grid grid-cols-2 gap-3 md:gap-4">
+        <Button onClick={onRandomize} variant="outline" className="transition-all hover:shadow-glow hover:text-accent-foreground hover:bg-accent"><Dices /> Randomize</Button>
 
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="outline" className="transition-all hover:shadow-glow"><Save className="mr-2" /> Save Preset</Button>
+            <Button variant="outline" className="transition-all hover:shadow-glow"><Save /> Save Preset</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
@@ -68,7 +69,7 @@ export default function ControlsPanel({
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="w-full transition-all hover:shadow-glow" disabled={presets.length === 0}><FolderOpen className="mr-2" /> Load Preset <ChevronDown className="ml-auto"/></Button>
+            <Button variant="outline" className="w-full transition-all hover:shadow-glow" disabled={presets.length === 0}><FolderOpen /> Load Preset <ChevronDown className="ml-auto"/></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56">
             {presets.map(preset => (
@@ -82,11 +83,11 @@ export default function ControlsPanel({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <Button onClick={onExport} variant="outline" className="transition-all hover:shadow-glow"><Download className="mr-2"/> Export</Button>
+        <Button onClick={onExport} variant="outline" className="transition-all hover:shadow-glow"><Download /> Export</Button>
         
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="outline" className="transition-all hover:shadow-glow"><Upload className="mr-2" /> Import</Button>
+            <Button variant="outline" className="transition-all hover:shadow-glow"><Upload /> Import</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
