@@ -136,7 +136,6 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     toast({ title: 'Character Randomized!' });
   };
 
-
   return (
     <main className="bg-accent min-h-screen p-4 font-body" style={{paddingBottom: '100px'}}>
       <div className="container mx-auto max-w-4xl">
@@ -210,30 +209,30 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
             ))}
           </TabsList>
           
-            <TabsContent value={activeTab} className="pt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {Object.entries(currentCharacterOptions).map(([category, options]) => (
-                <Card key={`${activeTab}-${category}`} className="bg-transparent border-4 border-black">
-                  <CardHeader className="p-2 border-b-4 border-black">
-                    <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4">
-                    <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category] || ''}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder={`Select ${category.replace(/-/g, ' ')}`} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value=" ">None</SelectItem>
-                        {Array.isArray(options) && options.map((option, index) => (
-                          <SelectItem key={`${category}-${index}`} value={option}>
-                            {option}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </CardContent>
-                </Card>
-              ))}
-            </TabsContent>
+          <TabsContent value={activeTab} className="pt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {Object.entries(currentCharacterOptions).map(([category, options]) => (
+              <Card key={`${activeTab}-${category}`} className="bg-transparent border-4 border-black">
+                <CardHeader className="p-2 border-b-4 border-black">
+                  <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4">
+                  <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category] || ''}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder={`Select ${category.replace(/-/g, ' ')}`} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value=" ">None</SelectItem>
+                      {Array.isArray(options) && options.map((option, index) => (
+                        <SelectItem key={`${category}-${index}`} value={option}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </CardContent>
+              </Card>
+            ))}
+          </TabsContent>
           
         </Tabs>
         
