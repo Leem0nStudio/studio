@@ -99,11 +99,15 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     if (activePack) {
       try {
         const options = yaml.load(activePack.yamlContent) as CharacterOptions;
-        return options || {};
+        // Check if the loaded content is a valid object
+        if (typeof options !== 'object' || options === null) {
+          throw new Error("YAML content is not a valid object.");
+        }
+        return options;
       } catch (e) {
         console.error("Error parsing YAML from data pack:", e);
         toast({ title: 'Data Pack Error', description: `Could not load options for "${activeTab}". The YAML might be invalid.`, variant: 'destructive'});
-        return {};
+        return {}; // Return empty options on error
       }
     }
     return baseCharacterOptions;
@@ -124,8 +128,8 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     const randomConfig: CharacterConfiguration = {};
     const optionsToUse = getActiveCharacterOptions();
     for (const category in optionsToUse) {
-      const options = optionsToUse[category];
-      if (options && options.length > 0) {
+        const options = optionsToUse[category];
+      if (options && Array.isArray(options) && options.length > 0) {
         const randomIndex = Math.floor(Math.random() * options.length);
         randomConfig[category] = options[randomIndex];
       }
@@ -243,7 +247,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                 <DialogDescription>
                   Here is the prompt generated from your selections.
                 </DialogDescription>
-              </DialogHeader>
+              </Header>
               <div className="relative">
                 <Textarea readOnly value={generatedPrompt} rows={6} className="pixel-borders-inverted !text-xs" />
                 <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(generatedPrompt)}>
