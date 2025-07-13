@@ -1,0 +1,221 @@
+
+'use client';
+
+import { useState, useMemo, useEffect } from 'react';
+import type { CharacterConfiguration, Preset, CharacterOptions } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowLeft, Dices, Save, Copy, Loader, Trash2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog"
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { resolvePrompt } from '@/lib/prompt-resolver';
+
+const PRESETS_STORAGE_KEY = 'character_presets';
+
+export default function CharacterCreatorClient({ characterOptions }: { characterOptions: CharacterOptions }) {
+  const [config, setConfig] = useState<CharacterConfiguration>({});
+  const [presets, setPresets] = useState<Preset[]>([]);
+  const [presetName, setPresetName] = useState('');
+  const { toast } = useToast();
+
+  useEffect(() => {
+    try {
+      const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
+      if (storedPresets) {
+        setPresets(JSON.parse(storedPresets));
+      }
+    } catch (error) {
+      console.error("Failed to load presets from localStorage", error);
+      setPresets([]);
+    }
+  }, []);
+
+  const handleSavePreset = () => {
+    if (!presetName.trim()) {
+      toast({ title: 'Error', description: 'Please enter a name for the preset.', variant: 'destructive' });
+      return;
+    }
+    const newPreset: Preset = { name: presetName, config };
+    const updatedPresets = [...presets, newPreset];
+    setPresets(updatedPresets);
+    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
+    toast({ title: 'Preset Saved!', description: `"${presetName}" has been saved.` });
+    setPresetName('');
+  };
+  
+  const handleLoadPreset = (presetToLoad: Preset) => {
+    setConfig(presetToLoad.config);
+    toast({ title: 'Preset Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
+  };
+
+  const handleDeletePreset = (presetToDelete: Preset) => {
+    const updatedPresets = presets.filter(p => p.name !== presetToDelete.name);
+    setPresets(updatedPresets);
+    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
+    toast({ title: 'Preset Deleted!', description: `"${presetToDelete.name}" has been deleted.` });
+  }
+
+  const handleOptionSelect = (category: string, value: string) => {
+    setConfig((prev) => ({
+      ...prev,
+      [category]: value,
+    }));
+  };
+
+  const generatedPrompt = useMemo(() => {
+    return resolvePrompt(config);
+  }, [config]);
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: 'Prompt Copied!' });
+  };
+  
+  const handleRandomize = () => {
+    const randomConfig: CharacterConfiguration = {};
+    for (const category in characterOptions) {
+      const options = characterOptions[category];
+      if (options.length > 0) {
+        const randomIndex = Math.floor(Math.random() * options.length);
+        randomConfig[category] = options[randomIndex];
+      }
+    }
+    setConfig(randomConfig);
+    toast({ title: 'Character Randomized!' });
+  };
+
+  return (
+    <main className="bg-accent min-h-screen p-4 font-body" style={{paddingBottom: '100px'}}>
+      <div className="container mx-auto max-w-4xl">
+        <header className="flex items-center justify-between mb-4">
+          <Button variant="ghost" size="icon"><ArrowLeft/></Button>
+          <h1 className="text-lg uppercase">New Char.</h1>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={handleRandomize}><Dices /></Button>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="ghost" size="icon"><Save /></Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Save Preset</DialogTitle>
+                  <DialogDescription>Enter a name for your character preset.</DialogDescription>
+                </DialogHeader>
+                <Input 
+                  value={presetName}
+                  onChange={(e) => setPresetName(e.target.value)}
+                  placeholder="My Awesome Character"
+                  className="!text-sm"
+                />
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline">Cancel</Button>
+                  </DialogClose>
+                  <DialogClose asChild>
+                    <Button onClick={handleSavePreset}>Save</Button>
+                  </DialogClose>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="ghost" size="icon"><Loader /></Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Load Preset</DialogTitle>
+                  <DialogDescription>Select a saved preset to load.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {presets.length > 0 ? presets.map((preset) => (
+                    <div key={preset.name} className="flex items-center justify-between p-2 border rounded">
+                      <span className="text-sm">{preset.name}</span>
+                      <div className="flex gap-2">
+                        <DialogClose asChild>
+                          <Button size="sm" onClick={() => handleLoadPreset(preset)}>Load</Button>
+                        </DialogClose>
+                        <Button size="sm" variant="destructive" onClick={() => handleDeletePreset(preset)}><Trash2 className="h-4 w-4"/></Button>
+                      </div>
+                    </div>
+                  )) : (
+                    <p className="text-sm text-muted-foreground">No presets saved yet.</p>
+                  )}
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </header>
+        
+        <div className="pt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Object.entries(characterOptions).map(([category, options]) => (
+            <Card key={category} className="bg-transparent border-4 border-black">
+              <CardHeader className="p-2 border-b-4 border-black">
+                <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4">
+                <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category] || ''}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={`Select ${category.replace(/-/g, ' ')}`} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value=" ">None</SelectItem>
+                    {options.map((option, index) => (
+                      <SelectItem key={`${category}-${index}`} value={option}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button className="w-full h-14 text-base">VIEW & COPY PROMPT</Button>
+            </DialogTrigger>
+            <DialogContent className="font-body">
+              <DialogHeader>
+                <DialogTitle>Generated Prompt</DialogTitle>
+                <DialogDescription>
+                  Here is the prompt generated from your selections.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="relative">
+                <Textarea readOnly value={generatedPrompt} rows={6} className="pixel-borders-inverted !text-xs" />
+                <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => handleCopy(generatedPrompt)}>
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline">Close</Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+    </main>
+  );
+}
