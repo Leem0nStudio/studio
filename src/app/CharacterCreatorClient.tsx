@@ -221,9 +221,6 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
             <DialogContent className="font-body w-[95vw] max-w-lg max-h-[90vh] flex flex-col">
               <DialogHeader>
                 <DialogTitle>Refine Prompt &amp; Generate Story</DialogTitle>
-                <DialogDescription>
-                  Edit the prompt below or use the AI to improve it. Then, generate a story for your character.
-                </DialogDescription>
               </DialogHeader>
               <div className="flex-1 min-h-0">
                 <ScrollArea className="h-full pr-4 -mr-4">
