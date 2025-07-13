@@ -216,66 +216,75 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
           <Dialog>
             <DialogTrigger asChild>
-              <Button className="w-full h-14 text-base">VIEW & GENERATE</Button>
+              <Button className="w-full h-14 text-base">VIEW &amp; GENERATE</Button>
             </DialogTrigger>
             <DialogContent className="font-body w-[95vw] max-w-lg max-h-[90vh] flex flex-col">
               <DialogHeader>
-                <DialogTitle>Refine Prompt & Generate Story</DialogTitle>
+                <DialogTitle>Refine Prompt &amp; Generate Story</DialogTitle>
                 <DialogDescription>
                   Edit the prompt below or use the AI to improve it. Then, generate a story for your character.
                 </DialogDescription>
               </DialogHeader>
               <div className="flex-1 min-h-0">
                 <ScrollArea className="h-full pr-4">
-                  <div className="space-y-4 py-4">
-                    <div className="relative">
+                  <div className="flex flex-col gap-4 py-4">
+                    
+                    {/* Prompt Editor */}
+                    <div className="space-y-2">
                         <Textarea 
                           value={editablePrompt} 
                           onChange={(e) => setEditablePrompt(e.target.value)}
                           rows={4} 
-                          className="pixel-borders-inverted !text-xs pr-24" 
+                          className="pixel-borders-inverted !text-xs" 
                         />
-                        <div className="absolute top-2 right-2 flex gap-1">
-                          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleCopy(editablePrompt)}>
-                            <Copy className="h-4 w-4" />
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="ghost" onClick={() => handleCopy(editablePrompt)} className="flex-1">
+                            <Copy className="h-4 w-4" /> Copy
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleImprovePrompt} disabled={isImprovingPrompt}>
-                            {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                          <Button size="sm" variant="ghost" onClick={handleImprovePrompt} disabled={isImprovingPrompt} className="flex-1">
+                            {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4" /> : <Sparkles className="h-4 w-4" />} Improve
                           </Button>
                         </div>
-                      </div>
-                      <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full">
-                        {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                        {isGeneratingStory ? 'Generating Story...' : 'Generate Story'}
-                      </Button>
-                      {story && (
+                    </div>
+
+                    {/* Generate Story Button */}
+                    <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full">
+                      {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                      {isGeneratingStory ? 'Generating Story...' : 'Generate Story'}
+                    </Button>
+                    
+                    {/* Story & Translation Results */}
+                    {story && (
+                      <div className="space-y-4">
                         <div className="relative p-4 border-4 border-black bg-white rounded-none space-y-2">
-                           <div className="flex justify-between items-start gap-2">
-                             <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
-                             <Button size="icon" variant="ghost" className="shrink-0 h-8 w-8" onClick={() => handleCopy(story)}>
+                            <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
+                            <div className="flex justify-end gap-2 mt-2">
+                              <Button size="icon" variant="ghost" className="shrink-0 h-8 w-8" onClick={() => handleCopy(story)}>
+                                <Copy className="h-4 w-4" />
+                              </Button>
+                              <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" className="flex-1">
+                                {isTranslating ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Languages className="mr-2 h-4 w-4" />}
+                                {isTranslating ? 'Translating...' : 'Translate'}
+                              </Button>
+                            </div>
+                        </div>
+
+                        {translatedStory && (
+                          <div className="relative p-4 border-4 border-black bg-white rounded-none">
+                            <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>
+                            <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
                               <Copy className="h-4 w-4" />
                             </Button>
-                           </div>
-                           <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" className="w-full">
-                             {isTranslating ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Languages className="mr-2 h-4 w-4" />}
-                             {isTranslating ? 'Translating...' : 'Translate to Spanish'}
-                           </Button>
-                        </div>
-                      )}
-                      {translatedStory && (
-                        <div className="relative p-4 border-4 border-black bg-white rounded-none">
-                          <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>
-                           <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
-                            <Copy className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </ScrollArea>
               </div>
-              <DialogFooter>
+              <DialogFooter className="!mt-auto pt-4">
                 <DialogClose asChild>
-                  <Button variant="outline">Close</Button>
+                  <Button variant="outline" className="w-full">Close</Button>
                 </DialogClose>
               </DialogFooter>
             </DialogContent>
