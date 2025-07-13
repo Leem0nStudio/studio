@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, Dices, Save, Copy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -27,6 +26,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Textarea } from '@/components/ui/textarea';
+import { resolvePrompt } from '@/lib/prompt-resolver';
 
 const isObject = (val: OptionValue): val is { [key: string]: OptionValue[] } => {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
@@ -120,21 +120,7 @@ export default function CharacterCreatorPage() {
   };
 
   const generatedPrompt = useMemo(() => {
-    // This is a simplified prompt generation. A full implementation
-    // would need to recursively resolve the __placeholders__.
-    const resolveConfig = (obj: CharacterConfiguration): string[] => {
-      return Object.values(obj).flatMap(value => {
-        if (typeof value === 'string') {
-          return value;
-        }
-        if (typeof value === 'object' && value !== null) {
-          return resolveConfig(value);
-        }
-        return [];
-      });
-    }
-    const parts = resolveConfig(config);
-    return `A fantasy character, ${parts.join(', ')}.`;
+    return resolvePrompt(config, characterOptions);
   }, [config]);
 
 
@@ -187,7 +173,6 @@ export default function CharacterCreatorPage() {
   }
 
   const baseModelOptions = characterOptions['cof-basemodel'] || {};
-  const locationOptions = characterOptions['cof-location'] || {};
 
   return (
     <main className="bg-accent min-h-screen p-4 font-body" style={{paddingBottom: '100px'}}>
@@ -201,18 +186,9 @@ export default function CharacterCreatorPage() {
           </div>
         </header>
         
-        <Tabs defaultValue="character" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="character">Character</TabsTrigger>
-            <TabsTrigger value="location">Location</TabsTrigger>
-          </TabsList>
-          <TabsContent value="character" className="pt-4">
-            {renderCategory(baseModelOptions, 'cof-basemodel')}
-          </TabsContent>
-          <TabsContent value="location" className="pt-4">
-            {renderCategory(locationOptions, 'cof-location')}
-          </TabsContent>
-        </Tabs>
+        <div className="pt-4">
+          {renderCategory(baseModelOptions, 'cof-basemodel')}
+        </div>
 
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
           <Dialog>
