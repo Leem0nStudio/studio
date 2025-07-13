@@ -2,48 +2,172 @@ Gender:
   - Male
   - Female
   - Non-binary
-Armor:
-  - arm guards
-  - armored dress
-  - Berserker Armor
-  - bikini armor
-  - bomb suit
-  - bracer
-  - broken armor
+"Body shape":
+  - Slim
+  - Petite
+  - Curvy
+  - Chubby
+  - Athletic
+  - Muscular
+  - Stocky
+  - Lean
+  - Voluptuous
+  - Slender
+  - plump
+  - fat
+  - skinny
+  - musclegut
+  - emaciated
+  - overweight
+  - obese
+  - short stack
+"skin color":
+  - Ebony skin
+  - Dark skin
+  - Pale skin
+  - brow skin
+  - Tan
+  - light skin
+Head:
+  - helmet
+  - pith helmet
+  - spiked helmet
+  - stormtrooper armor
+  - Viking armor
+  - winged helmet
+  - Bell earrings
+  - Cherry earrings
+  - Cross earrings
+  - Dangle earrings
+  - diving mask on head
+  - Drop earrings
+  - earclip
+  - earrings
+  - hair beads
+  - hair bobbles
+  - hair scrunchie
+  - hair stick
+  - hairclip
+  - hairpin
+  - Heart earrings
+  - mask on head
+  - pentacle earring
+  - Single earring
+  - Strawberry earrings
+  - Tassel earrings
+  - towel on head
+Face:
+  - visor (armor)
+  - armor mask
+  - blindfold
+  - carnival mask
+  - character mask
+  - diving mask
+  - domino mask
+  - eye mask
+  - eyepatch
+  - fox mask
+  - gimp mask
+  - half mask
+  - mouth mask
+  - mouth veil
+  - ninja mask
+  - noh mask
+  - plague doctor mask
+  - rabbit mask
+  - respirator
+  - sleep mask
+  - surgical mask
+  - wolf mask
+  - oxygen mask
+Neck:
+  - headphones around neck
+  - goggles around neck
+  - towel around neck
+  - collar chain
+Shoulders:
+  - bare shoulders
+  - armoured shoulders pads
+  - shoulder pads
+  - epaulettes
+  - insignia
+  - plain epaulettes
+  - towel on one shoulder
+"Upper Torso":
   - bulletproof vest
   - chainmail
-  - elbow pads
-  - exoskeleton
-  - forehead protector
   - full armor
-  - Gauntlets
-  - Gravity Suit
-  - helmet
-  - High-cut Armor
   - Japanese armor
-  - knee pads
   - knight armor
-  - leg armor
-  - ornate armor
-  - pith helmet
   - Plate armor
   - power armor
   - power suit
   - Protect Gear
   - samurai armor
-  - shoulder pads
   - soldier armor
-  - spiked helmet
-  - stormtrooper armor
-  - Viking armor
-  - visor (armor)
-  - winged helmet
+  - back holster
+  - backpack
+  - badge
+  - brooch
+  - buttons
+  - chest belt
+  - chest harness
+  - Medal
+  - shawl
+  - suspenders
+  - armored leotard
+  - backless leotard
+  - bathrobe
+  - bikesuit
+  - bodystocking
+  - bodysuit
+  - bunnysuit
+  - fishnet bodysuit
+  - fishnet leotard
+  - highleg leotard
+  - jumpsuit
+  - leotard
+  - open robe
+  - Playboy bunny
+  - racing suit
+  - ribbed bodysuit
+  - ribbed leotard
+  - robe
+  - romper
+  - side-tie leotard
+  - sleeveless bodysuit
+  - sleeveless turtleneck leotard
+  - strapless leotard
+  - thong leotard
+  - tunic
+  - turtleneck leotard
+  - hazmat suit
+  - overalls
+  - pajamas
+  - santa costume
+  - suit
+  - plugsuit
+  - tutu
+  - tuxedo
+  - naked towel
+"Breast Shape":
+  - featureless breasts
+  - veiny breasts
+  - Sagging breasts
+  - Natural breasts
+  - Asymmetrical breasts
+  - Pointy breasts
+  - breast implants
+  - swollen breasts
+  - Perky breasts
+  - Round breasts
+"Breast Size":
+  - big breasts
+  - medium breasts
+  - small breasts
+"Lower Torso":
+  - bikini armor
   - crotch armor
-  - armor mask
-shoulders:
-  - bare shoulders
-  - armoured shoulders pads
-bottom:
   - baggy pants
   - belt skirt
   - bike shorts
@@ -86,82 +210,92 @@ bottom:
   - hakama
   - loincloth
   - sweatpant
-footwear:
-  - animal slippers
-  - ankle boots
-  - ankle lace-up
-  - boots
-  - footwear
-  - combat boots
-  - converse
-  - cowboy boots
-  - crocs
-  - cross-laced footwear
-  - cross-laced sandals
-  - flats
-  - flip-flops
-  - footwear ribbon
-  - gladiator sandals
-  - high heel boots
-  - high heel sneakers
-  - high heels
-  - kiltie loafers
-  - kitten heels
-  - knee boots
-  - lace-up boots
-  - loafers
-  - mary janes
-  - platform boots
-  - platform footwear
-  - rubber boots
-  - sandals
-  - slippers
-  - sneakers
-  - snow boots
-  - spiked boots
-  - stiletto heels
-  - strappy heels
-  - thigh boots
-  - toeless footwear
-  - wedge heels
-  - work boots
-"Full body attire":
-  - armored leotard
-  - backless leotard
-  - bathrobe
-  - bikesuit
-  - bodystocking
-  - bodysuit
-  - bunnysuit
-  - fishnet bodysuit
-  - fishnet leotard
-  - highleg leotard
-  - jumpsuit
-  - leotard
-  - open robe
-  - Playboy bunny
-  - racing suit
-  - ribbed bodysuit
-  - ribbed leotard
-  - robe
-  - romper
-  - side-tie leotard
-  - sleeveless bodysuit
-  - sleeveless turtleneck leotard
-  - strapless leotard
-  - thong leotard
-  - tunic
-  - turtleneck leotard
-  - hazmat suit
-  - overalls
-  - pajamas
-  - santa costume
-  - suit
-  - plugsuit
-  - tutu
-  - tuxedo
-  - naked towel
-"legs wear":
+Waist:
+  - ammunition belt
+  - belt
+  - belly chain
+  - belt pouch
+  - buckle
+  - chastity belt
+  - condom belt
+  - garter belt
+  - harness
+  - o-ring harness
+  - utility belt
+  - sweater around waist
+  - towel around waist
+Arms:
+  - arm guards
+  - bracer
+  - elbow pads
+  - Gauntlets
+  - shoulder pads
+  - arm belt
+  - arm holster
+  - arm warmers
+  - arm wrap
+  - armband
+  - armlet
+  - bracelet
+  - detached sleeves
+  - elbow gloves
+  - fingerless gloves
+  - fishnet gloves
+  - gloves
+  - hand wraps
+  - mittens
+  - mma gloves
+  - oven mitts
+  - paw gloves
+  - rubber gloves
+  - single elbow glove
+  - single fingerless glove
+  - Sleeve Cuffs
+  - spiked gloves
+  - wide sleeves
+  - wrist cuffs
+  - wrist scrunchie
+  - wrist wrap
+  - wristband
+Hands:
+  - bag
+  - baseball mitt
+  - boxing gloves
+  - Cuffs
+  - duffel bag
+  - fingernails
+  - Handcuffs
+  - handbag
+  - multiple rings
+  - partially fingerless gloves
+  - pouch
+  - ring
+  - satchel
+  - school bag
+  - shoulder bag
+  - stopwatch
+  - watch
+  - wristwatch
+  - zipper
+Legs:
+  - leg armor
+  - ankle garter
+  - ankle holster
+  - ankle scrunchie
+  - ankle strap
+  - bridal garter
+  - leg belt
+  - leg holster
+  - leg ribbon
+  - leg wrap
+  - o-ring legwear
+  - o-ring thigh strap
+  - thigh bow
+  - thigh holster
+  - thigh pouch
+  - thigh ribbon
+  - thigh strap
+  - thighlet
   - american flag legwear
   - ankle socks
   - armored legwear
@@ -205,211 +339,46 @@ footwear:
   - toeless_legwear kneehighs
   - toeless_legwear thighhighs
   - tube socks
-accesorios:
-  - epaulettes
-  - insignia
-  - plain epaulettes
-  - headphones around neck
-  - goggles around neck
-  - ammunition belt
-  - ankle garter
-  - ankle holster
-  - ankle scrunchie
-  - ankle strap
-  - arm belt
-  - arm holster
-  - arm warmers
-  - arm wrap
-  - armband
-  - armlet
-  - back holster
-  - backpack
-  - badge
-  - bag
-  - baseball mitt
-  - Bell earrings
-  - belly chain
-  - belt pouch
-  - belt
-  - boxing gloves
-  - bracelet
-  - bridal garter
-  - brooch
-  - buckle
-  - buttons
-  - carnival mask
-  - character mask
-  - chastity belt
-  - Cherry earrings
-  - chest belt
-  - chest harness
-  - collar chain
-  - condom belt
-  - Cross earrings
-  - Cuffs
-  - Dangle earrings
-  - detached sleeves
-  - diving mask on head
-  - diving mask
-  - domino mask
-  - Drop earrings
-  - duffel bag
-  - earclip
-  - earrings
-  - elbow gloves
-  - eye mask
-  - eyepatch
-  - fingerless gloves
-  - fingernails
-  - fishnet gloves
-  - fox mask
-  - garter belt
-  - gas mask
-  - gimp mask
-  - gloves
-  - hair beads
-  - hair bobbles
-  - hair scrunchie
-  - hair stick
-  - hairclip
-  - hairpin
-  - half mask
-  - hand wraps
-  - handbag
-  - Handcuffs
-  - harness
-  - Heart earrings
-  - holster
-  - horn ring
-  - large buttons
-  - leg belt
-  - leg holster
-  - leg ribbon
-  - leg wrap
-  - mask on head
-  - Medal
-  - mittens
-  - mma gloves
-  - mouth mask
-  - mouth veil
-  - multiple rings
-  - ninja mask
-  - noh mask
-  - o-ring harness
-  - o-ring legwear
-  - o-ring thigh strap
-  - open towel
-  - oven mitts
-  - oxygen mask
-  - partially fingerless gloves
-  - paw gloves
-  - pentacle earring
-  - plague doctor mask
-  - pouch
-  - rabbit mask
-  - respirator
-  - ring
-  - rubber gloves
-  - sarong
-  - satchel
-  - school bag
-  - scrunchie
-  - shawl
-  - shoulder bag
-  - shoulder belt
-  - Single earring
-  - single elbow glove
-  - single fingerless glove
-  - sleep mask
-  - Sleeve Cuffs
-  - spiked bracelet
-  - spiked gloves
-  - stopwatch
-  - Strawberry earrings
-  - surgical mask
-  - suspenders
-  - sweater around waist
-  - Tassel earrings
-  - tassel
-  - thigh bow
-  - thigh holster
-  - thigh pouch
-  - thigh ribbon
-  - thigh strap
-  - thighlet
-  - towel around neck
-  - towel around waist
-  - towel on head
-  - towel on one shoulder
-  - utility belt
-  - watch
-  - wide sleeves
-  - wolf mask
-  - wrist cuffs
-  - wrist scrunchie
-  - wrist wrap
-  - wristband
-  - wristwatch
-  - zipper
-  - blindfold
-Enchancer:
-  - armpit cutout
-  - ass cutout
-  - back cutout
-  - cleavage cutout
-  - crotch cutout
-  - cutout above navel
-  - cutout below navel
-  - frilled
-  - fur trim
-  - lace trimed
-  - navel cutout
-  - see-through
-  - sparkling
-  - stomach cutout
-  - thigh cutout
-  - torn
-  - underboob cutout
-  - wet
-  - destroyed
-  - skin tight
-  - translucent
-  - transparent
-  - ribbed
-  - plunging neckline
-  - armored
-  - glowing
-  - spiked
-  - shiny
-  - studded
-  - lace-trimmed
-"Body shape":
-  - Slim
-  - Petite
-  - Curvy
-  - Chubby
-  - Athletic
-  - Muscular
-  - Stocky
-  - Lean
-  - Voluptuous
-  - Slender
-  - plump
-  - fat
-  - skinny
-  - musclegut
-  - emaciated
-  - overweight
-  - obese
-  - short stack
-"skin color":
-  - Ebony skin
-  - Dark skin
-  - Pale skin
-  - brow skin
-  - Tan
-  - light skin
-"hair style":
+Feet:
+  - animal slippers
+  - ankle boots
+  - ankle lace-up
+  - boots
+  - footwear
+  - combat boots
+  - converse
+  - cowboy boots
+  - crocs
+  - cross-laced footwear
+  - cross-laced sandals
+  - flats
+  - flip-flops
+  - footwear ribbon
+  - gladiator sandals
+  - high heel boots
+  - high heel sneakers
+  - high heels
+  - kiltie loafers
+  - kitten heels
+  - knee boots
+  - lace-up boots
+  - loafers
+  - mary janes
+  - platform boots
+  - platform footwear
+  - rubber boots
+  - sandals
+  - slippers
+  - sneakers
+  - snow boots
+  - spiked boots
+  - stiletto heels
+  - strappy heels
+  - thigh boots
+  - toeless footwear
+  - wedge heels
+  - work boots
+"Hair Style":
   - bangs pinned back
   - hair up
   - asymmetrical hair
@@ -490,7 +459,7 @@ Enchancer:
   - ringlets
   - spiked hair
   - wavy hair
-"hair color":
+"Hair Color":
   - black
   - blue
   - beige
@@ -513,18 +482,39 @@ Enchancer:
   - Teal
   - Turquoise
   - Violet
-"breast shape":
-  - featureless breasts
-  - veiny breasts
-  - Sagging breasts
-  - Natural breasts
-  - Asymmetrical breasts
-  - Pointy breasts
-  - breast implants
-  - swollen breasts
-  - Perky breasts
-  - Round breasts
-"breast size":
-  - big breasts
-  - medium breasts
-  - small breasts
+Enhancer:
+  - armpit cutout
+  - ass cutout
+  - back cutout
+  - cleavage cutout
+  - crotch cutout
+  - cutout above navel
+  - cutout below navel
+  - frilled
+  - fur trim
+  - lace trimed
+  - navel cutout
+  - see-through
+  - sparkling
+  - stomach cutout
+  - thigh cutout
+  - torn
+  - underboob cutout
+  - wet
+  - destroyed
+  - skin tight
+  - translucent
+  - transparent
+  - ribbed
+  - plunging neckline
+  - armored
+  - glowing
+  - spiked
+  - shiny
+  - studded
+  - lace-trimmed
+Armor:
+  - Berserker Armor
+  - Gravity Suit
+  - High-cut Armor
+  - ornate armor
