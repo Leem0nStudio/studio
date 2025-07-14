@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowLeft, Dices, Save, Copy, Loader, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal, Lock, Unlock, Share2, Import } from 'lucide-react';
+import { ArrowLeft, Dices, Save, Copy, Loader, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal, Lock, Unlock, Share2, Import, Upload } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -237,7 +237,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
           <div className="flex items-center gap-2">
              <Dialog>
               <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden"><ImageIcon/></Button>
+                <Button variant="ghost" size="icon" className="md:hidden"><GalleryHorizontal/></Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
