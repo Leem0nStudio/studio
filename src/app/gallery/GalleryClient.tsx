@@ -158,63 +158,57 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
         <DialogDescription>Generate or view the backstory for your character.</DialogDescription>
       </DialogHeader>
       
-      <div className="flex-1 min-h-0 flex flex-col gap-4 py-4">
+      <div className="flex-1 min-h-0 py-4 flex flex-col gap-4">
         <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full shrink-0">
           {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Bot className="mr-2 h-4 w-4" />}
           {isGeneratingStory ? 'Generating...' : (story ? 'Regenerate Story' : 'Generate Story')}
         </Button>
         
-        <div className="flex-1 min-h-0">
-            <ScrollArea className="h-full pr-4 -mr-4">
-              <div className="space-y-4">
-                {(isGeneratingStory || story) && (
-                  <div className="space-y-2">
-                      {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
-                    {story && (
-                        <div className="relative p-4 border-3 rounded bg-muted/30 space-y-2">
-                            <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
-                            <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(story)}>
-                                <Copy className="h-4 w-4" />
-                            </Button>
-                        </div>
-                    )}
-
-                    {(isTranslating || translatedStory) && (
-                      <div className="relative p-4 border-3 rounded bg-muted/30">
-                        {isTranslating && <p className="text-sm text-center animate-pulse">Translating...</p>}
-                        {translatedStory && <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>}
-                        <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
+        <ScrollArea className="flex-1 pr-4 -mr-4">
+            <div className="space-y-4">
+              {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
+              {story && (
+                  <div className="relative p-4 border-3 rounded bg-muted/30 space-y-2">
+                      <p className="text-xs whitespace-pre-wrap">{story}</p>
+                      <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(story)}>
                           <Copy className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    )}
+                      </Button>
                   </div>
-                )}
-              </div>
-            </ScrollArea>
-        </div>
-      </div>
+              )}
 
-      {story && (
-        <div className="flex gap-2 items-center pt-4 border-t border-border">
-          <Select onValueChange={setTargetLanguage} defaultValue={targetLanguage}>
-            <SelectTrigger className="w-[150px] !text-xs h-9">
-              <Languages className="h-3 w-3 mr-1"/>
-              <SelectValue placeholder="Language" />
-            </SelectTrigger>
-            <SelectContent>
-              {languageOptions.map(lang => (
-                <SelectItem key={lang.value} value={lang.value} className="!text-xs">
-                  {lang.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" variant="outline" className="flex-1 h-9">
-            {isTranslating ? <Loader className="animate-spin h-4 w-4" /> : 'Translate'}
-          </Button>
-        </div>
-      )}
+              {isTranslating && <p className="text-sm text-center animate-pulse">Translating...</p>}
+              {translatedStory && (
+                <div className="relative p-4 border-3 rounded bg-muted/30">
+                  <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>
+                  <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
+        </ScrollArea>
+
+        {story && (
+          <div className="flex gap-2 items-center pt-2 border-t border-border shrink-0">
+            <Select onValueChange={setTargetLanguage} defaultValue={targetLanguage}>
+              <SelectTrigger className="w-[150px] !text-xs h-9">
+                <Languages className="h-3 w-3 mr-1"/>
+                <SelectValue placeholder="Language" />
+              </SelectTrigger>
+              <SelectContent>
+                {languageOptions.map(lang => (
+                  <SelectItem key={lang.value} value={lang.value} className="!text-xs">
+                    {lang.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" variant="outline" className="flex-1 h-9">
+              {isTranslating ? <Loader className="animate-spin h-4 w-4" /> : 'Translate'}
+            </Button>
+          </div>
+        )}
+      </div>
 
       <DialogFooter className="pt-4 border-t-3 border-border">
         <DialogClose asChild>
