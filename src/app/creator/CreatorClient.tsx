@@ -85,7 +85,7 @@ const CategorySelection = ({
           <div key={packName} className="mt-2">
             <h4 className="text-xs uppercase text-muted-foreground mb-2 px-1">{packName}</h4>
             <div className="grid grid-cols-2 gap-2">
-              {Array.isArray(options) && options.map((option) => (
+              {Array.isArray(options) && options.map((option: string) => (
                 <Card 
                   key={`${category}-${packName}-${option}`} 
                   className={`cursor-pointer hover:bg-muted ${isSelected(option) ? 'bg-primary text-primary-foreground' : ''}`}
@@ -128,9 +128,10 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeAccordionItem, setActiveAccordionItem] = useState<string | undefined>(undefined);
+  const accordionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const currentStepInfo = wizardSteps[step];
-
+  
   useEffect(() => {
     // Open the first category of the current step by default
     if (currentStepInfo && currentStepInfo.categories.length > 0) {
@@ -139,6 +140,15 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
       setActiveAccordionItem(undefined);
     }
   }, [step, currentStepInfo]);
+
+  useEffect(() => {
+    if (activeAccordionItem) {
+        setTimeout(() => {
+            const ref = accordionRefs.current[activeAccordionItem];
+            ref?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100); // Small delay to allow accordion animation to start
+    }
+  }, [activeAccordionItem]);
 
 
   useEffect(() => {
@@ -159,7 +169,6 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
       if (currentIndex < currentCategories.length - 1) {
         setActiveAccordionItem(currentCategories[currentIndex + 1]);
       } else {
-        // Last item, so close it. Or advance step? For now, just close.
         setActiveAccordionItem(undefined);
       }
     }
@@ -281,7 +290,12 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
         {currentStepInfo.categories.map(category => {
           const isMulti = isCategoryMultiSelect(category);
           return (
-            <AccordionItem value={category} key={category} className="border-b-0">
+            <AccordionItem 
+                value={category} 
+                key={category} 
+                className="border-b-0"
+                ref={el => accordionRefs.current[category] = el}
+            >
               <AccordionTrigger>
                  <CardHeader className="p-3 w-full text-left">
                   <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
@@ -399,5 +413,3 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     </main>
   );
 }
-
-    
