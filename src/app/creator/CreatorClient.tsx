@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { ArrowLeft, Dices, Save, Copy, Loader, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal, Lock, Unlock, Share2, Import } from 'lucide-react';
 import {
   Dialog,
@@ -19,7 +19,7 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogClose,
-  DialogDescription,
+  DialogDescription as DialogDescriptionComponent,
 } from "@/components/ui/dialog";
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -141,7 +141,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Load Character</DialogTitle>
-                  <DialogDescription>Select a saved character to load.</DialogDescription>
+                  <DialogDescriptionComponent>Select a saved character to load.</DialogDescriptionComponent>
                 </DialogHeader>
                  <ScrollArea className="max-h-60 pr-4 -mr-4">
                   <div className="space-y-2">
@@ -164,7 +164,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
           </div>
         </header>
         
-        <div className="grid grid-cols-[auto_1fr_auto] gap-4 flex-1 overflow-hidden py-4">
+        <div className="grid grid-cols-[auto_1fr_auto] gap-4 flex-1 overflow-hidden py-4 pb-24">
           {/* Category List */}
           <Card className="flex flex-col">
             <CardHeader className="p-2 border-b-3">
@@ -271,7 +271,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
           </Card>
         </div>
         
-        <div className="shrink-0 py-2 border-t-3 border-border">
+        <div className="shrink-0 py-2 border-t-3 border-border absolute bottom-0 left-0 right-0 bg-background container mx-auto max-w-7xl">
             <Dialog>
                 <DialogTrigger asChild>
                     <Button className="w-full h-14 text-base" size="lg">VIEW &amp; SAVE</Button>
