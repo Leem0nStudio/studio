@@ -12,7 +12,6 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
@@ -54,7 +53,7 @@ function PromptDialog({ preset }: { preset: Preset }) {
                 <DialogTitle>Character Prompt</DialogTitle>
                 <DialogDescription>View the original prompt and use AI to improve it.</DialogDescription>
             </DialogHeader>
-            <div className="flex-1 overflow-y-auto space-y-4 py-4">
+            <div className="flex-1 space-y-4 py-4 overflow-y-auto">
                 <div>
                     <h3 className="text-sm uppercase mb-2 text-muted-foreground">Original Prompt</h3>
                     <div className="relative p-3 border-3 rounded bg-muted/30">
@@ -73,15 +72,18 @@ function PromptDialog({ preset }: { preset: Preset }) {
                 {(isImproving || improvedPrompt) && (
                     <div>
                         <h3 className="text-sm uppercase mb-2 text-muted-foreground">Improved Prompt</h3>
-                        {isImproving && <p className="text-xs text-center animate-pulse">Generating...</p>}
-                        {improvedPrompt && (
-                            <div className="relative p-3 border-3 rounded bg-muted/30">
+                        <div className="relative p-3 border-3 rounded bg-muted/30">
+                            {isImproving && !improvedPrompt ? (
+                                <p className="text-xs text-center animate-pulse">Generating...</p>
+                            ) : (
                                 <p className="text-xs whitespace-pre-wrap">{improvedPrompt}</p>
+                            )}
+                            {improvedPrompt && (
                                 <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(improvedPrompt)}>
                                     <Copy className="h-4 w-4" />
                                 </Button>
-                            </div>
-                        )}
+                            )}
+                        </div>
                     </div>
                 )}
             </div>
@@ -154,13 +156,14 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
         <DialogDescription>Generate or view the backstory for your character.</DialogDescription>
       </DialogHeader>
       
-      <div className="flex-1 space-y-4 py-4 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto space-y-4 p-1">
         <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full shrink-0">
           {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Bot className="mr-2 h-4 w-4" />}
           {isGeneratingStory ? 'Generating...' : (story ? 'Regenerate Story' : 'Generate Story')}
         </Button>
         
         {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
+        
         {story && (
             <div className="relative p-4 border-3 rounded bg-muted/30 space-y-2">
                 <p className="text-xs whitespace-pre-wrap">{story}</p>
@@ -170,19 +173,24 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
             </div>
         )}
 
-        {isTranslating && <p className="text-sm text-center animate-pulse">Translating...</p>}
-        {translatedStory && (
+        {(isTranslating || translatedStory) && (
           <div className="relative p-4 border-3 rounded bg-muted/30">
-            <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>
-            <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
-              <Copy className="h-4 w-4" />
-            </Button>
+              {isTranslating && !translatedStory ? (
+                  <p className="text-xs text-center animate-pulse">Translating...</p>
+              ) : (
+                 <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>
+              )}
+            {translatedStory && (
+              <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
+                <Copy className="h-4 w-4" />
+              </Button>
+            )}
           </div>
         )}
       </div>
 
       {story && (
-        <div className="flex gap-2 items-center pt-4 border-t border-border shrink-0">
+        <div className="flex gap-2 items-center p-4 border-t border-border shrink-0">
           <Select onValueChange={setTargetLanguage} defaultValue={targetLanguage}>
             <SelectTrigger className="w-[150px] !text-xs h-9">
               <Languages className="h-3 w-3 mr-1"/>
@@ -202,7 +210,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
         </div>
       )}
 
-      <DialogFooter className="pt-4 border-t-3 border-border">
+      <DialogFooter className="p-4 pt-0">
         <DialogClose asChild>
           <Button variant="outline" className="w-full">Close</Button>
         </DialogClose>
@@ -252,7 +260,7 @@ export default function GalleryClient() {
   return (
     <div className="container mx-auto max-w-6xl p-4 font-body">
       <div className="flex items-center mb-4">
-        <Link href="/" passHref>
+        <Link href="/">
           <Button variant="ghost" size="icon" className="mr-2">
             <ArrowLeft />
           </Button>
@@ -307,7 +315,7 @@ export default function GalleryClient() {
         <div className="text-center py-16 border-3 border-dashed border-border">
           <h2 className="text-xl uppercase">No Characters Found</h2>
           <p className="text-muted-foreground mt-2">You haven&apos;t saved any characters yet.</p>
-          <Link href="/" passHref>
+          <Link href="/">
             <Button className="mt-4">Create a Character</Button>
           </Link>
         </div>
@@ -315,3 +323,5 @@ export default function GalleryClient() {
     </div>
   );
 }
+
+    
