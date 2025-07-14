@@ -28,94 +28,62 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const router = useRouter();
 
   // State for tracking unsaved changes
-  const [originalState, setOriginalState] = useState<string>('');
   const [isDirty, setIsDirty] = useState(false);
 
-  const captureState = useCallback(() => {
-    return JSON.stringify({ config, presetName, characterImage, seed });
-  }, [config, presetName, characterImage, seed]);
-  
   const resetDirtyState = useCallback(() => {
-    // We set it in a timeout to allow the state to update after a navigation
-    setTimeout(() => setOriginalState(captureState()), 50);
-  }, [captureState]);
-
-  useEffect(() => {
-    const currentState = captureState();
-    if (originalState && currentState !== originalState) {
-      setIsDirty(true);
-    } else {
-      setIsDirty(false);
-    }
-  }, [config, presetName, characterImage, seed, originalState, captureState]);
+    setIsDirty(false);
+  }, []);
 
 
   // Effect for loading presets and data packs from localStorage
   useEffect(() => {
-    try {
-      const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
-      const loadedPresets = storedPresets ? JSON.parse(storedPresets) : [];
-      setPresets(loadedPresets);
+    let isMounted = true;
 
-      const storedDataPacks = localStorage.getItem(DATAPACKS_STORAGE_KEY);
-      if (storedDataPacks) {
-        setDataPacks(JSON.parse(storedDataPacks));
-      }
+    const loadData = () => {
+        try {
+            const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
+            const loadedPresets = storedPresets ? JSON.parse(storedPresets) : [];
+            if (isMounted) setPresets(loadedPresets);
 
-      const presetToLoadName = searchParams.get('load');
-      
-      if (presetToLoadName) {
-        const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
-        if (presetToLoad) {
-           const initialState = {
-             config: presetToLoad.config,
-             presetName: presetToLoad.name,
-             characterImage: presetToLoad.image,
-             seed: presetToLoad.seed || ''
-           };
-           setConfig(initialState.config);
-           setPresetName(initialState.presetName);
-           setCharacterImage(initialState.characterImage);
-           setSeed(initialState.seed);
-           setOriginalState(JSON.stringify(initialState));
-           // Clean up URL
-           router.replace('/creator', { scroll: false });
-        } else {
-            setOriginalState(captureState());
+            const storedDataPacks = localStorage.getItem(DATAPACKS_STORAGE_KEY);
+            if (storedDataPacks) {
+                if(isMounted) setDataPacks(JSON.parse(storedDataPacks));
+            }
+
+            const presetToLoadName = searchParams.get('load');
+            if (presetToLoadName) {
+                const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
+                if (presetToLoad) {
+                    handleLoadPreset(presetToLoad, false); // Load without showing toast
+                    // Clean up URL
+                    router.replace('/creator', { scroll: false });
+                }
+            }
+        } catch (error) {
+            console.error("Failed to load data from localStorage", error);
+            toast({ title: 'Error', description: 'Could not load data from your browser.', variant: 'destructive'});
         }
-      } else {
-        setOriginalState(captureState());
-      }
-    } catch (error) {
-      console.error("Failed to load data from localStorage", error);
-      toast({ title: 'Error', description: 'Could not load data from your browser. It might be corrupted.', variant: 'destructive'});
-      localStorage.removeItem(PRESETS_STORAGE_KEY);
-      localStorage.removeItem(DATAPACKS_STORAGE_KEY);
-      setPresets([]);
-      setDataPacks([]);
-      setOriginalState(captureState());
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // This effect should only run once on mount
-  
-  const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
-    const loadedState = {
-        config: presetToLoad.config,
-        presetName: presetToLoad.name,
-        characterImage: presetToLoad.image,
-        seed: presetToLoad.seed || ''
     };
+    
+    loadData();
 
-    setConfig(loadedState.config);
-    setCharacterImage(loadedState.characterImage);
-    setPresetName(loadedState.presetName);
-    setSeed(loadedState.seed);
-    setOriginalState(JSON.stringify(loadedState));
-
+    return () => {
+        isMounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  
+  const handleLoadPreset = useCallback((presetToLoad: Preset, showToast = true) => {
+    setConfig(presetToLoad.config);
+    setCharacterImage(presetToLoad.image);
+    setPresetName(presetToLoad.name);
+    setSeed(presetToLoad.seed || '');
+    
     if (showToast) {
         toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
     }
-  };
+    resetDirtyState();
+  }, [toast, resetDirtyState]);
 
 
   const handleOptionSelect = (category: string, value: string) => {
@@ -123,7 +91,32 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
       ...prev,
       [category]: value,
     }));
+    setIsDirty(true);
   };
+  
+  const handlePresetNameChange = (name: string) => {
+    setPresetName(name);
+    setIsDirty(true);
+  }
+
+  const handleSeedChange = (newSeed: string) => {
+    setSeed(newSeed);
+    setIsDirty(true);
+  }
+  
+  const handleImageUpload = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setCharacterImage(e.target?.result as string);
+      setIsDirty(true);
+      toast({ title: 'Image Loaded!' });
+    };
+    reader.onerror = () => {
+      toast({ title: 'Error!', description: 'Failed to read the file.', variant: 'destructive' });
+    }
+    reader.readAsDataURL(file);
+  };
+
 
   const handleSavePreset = () => {
     if (!presetName.trim()) {
@@ -145,8 +138,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
     toast({ title: 'Character Saved!', description: `"${presetName}" has been saved.` });
     
-    // After saving, the current state becomes the new "original" state.
-    setOriginalState(captureState());
+    resetDirtyState();
   };
   
   const handleDeletePreset = (presetToDelete: Preset) => {
@@ -161,14 +153,12 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
       return baseCharacterOptions;
     }
     const activePack = dataPacks.find(p => p.name === activeTab);
-    if (activePack) {
+    if (activePack && activePack.yamlContent) {
       try {
         const options = yaml.load(activePack.yamlContent) as CharacterOptions;
-        // Ensure the loaded content is a valid object, otherwise fallback gracefully.
         if (typeof options === 'object' && options !== null) {
           return options;
         } else {
-            // This case handles YAML files that are valid but don't parse into an object, e.g., a simple string.
              toast({ title: 'Data Pack Warning', description: `Content of "${activeTab}" is not a valid set of options.`, variant: 'destructive'});
              return {};
         }
@@ -178,7 +168,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
         return {}; // Return empty options on error
       }
     }
-    return baseCharacterOptions;
+    return {};
   }, [activeTab, dataPacks, baseCharacterOptions, toast]);
 
   const generatedPrompt = useMemo(() => {
@@ -190,9 +180,11 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     const allOptions: CharacterOptions = { ...baseCharacterOptions };
     dataPacks.forEach(pack => {
         try {
-            const packOptions = yaml.load(pack.yamlContent) as CharacterOptions;
-            if (typeof packOptions === 'object' && packOptions !== null) {
-                Object.assign(allOptions, packOptions);
+            if (pack.yamlContent) {
+              const packOptions = yaml.load(pack.yamlContent) as CharacterOptions;
+              if (typeof packOptions === 'object' && packOptions !== null) {
+                  Object.assign(allOptions, packOptions);
+              }
             }
         } catch {}
     });
@@ -208,20 +200,10 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     setCharacterImage(undefined);
     setPresetName('');
     setSeed('');
+    setIsDirty(true);
     toast({ title: 'Character Randomized!' });
   };
 
-  const handleImageUpload = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setCharacterImage(e.target?.result as string);
-      toast({ title: 'Image Loaded!' });
-    };
-    reader.onerror = () => {
-      toast({ title: 'Error!', description: 'Failed to read the file.', variant: 'destructive' });
-    }
-    reader.readAsDataURL(file);
-  };
 
   return {
     config,
@@ -230,7 +212,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     activeTab,
     setActiveTab,
     presetName,
-    setPresetName,
+    setPresetName: handlePresetNameChange,
     characterImage,
     handleImageUpload,
     handleOptionSelect,
@@ -241,7 +223,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     generatedPrompt,
     handleRandomize,
     seed,
-    setSeed,
+    setSeed: handleSeedChange,
     isDirty,
     resetDirtyState,
   };

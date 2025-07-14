@@ -119,6 +119,11 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     setEditablePrompt(generatedPrompt);
   }, [generatedPrompt]);
   
+  const handleEditablePromptChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setEditablePrompt(e.target.value);
+    // Note: We don't mark as dirty here, as prompt is derived state.
+    // Saving will use the current editablePrompt.
+  }
 
   const handleImprovePrompt = async () => {
     setIsImprovingPrompt(true);
@@ -292,7 +297,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
                             <label className="text-xs uppercase text-muted-foreground">Prompt Preview</label>
                             <Textarea 
                               value={editablePrompt} 
-                              onChange={(e) => setEditablePrompt(e.target.value)}
+                              onChange={handleEditablePromptChange}
                               rows={4} 
                               className="!text-sm" 
                             />
