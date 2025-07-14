@@ -2,40 +2,36 @@
 import type { CharacterConfiguration } from './types';
 
 export function resolvePrompt(config: CharacterConfiguration): string {
-  // Correctly destructure BOTH hair-related properties first.
-  const { 
-    'Hair Style': hairStyle, 
-    'Hair Color': hairColor, 
-    ...otherConfig 
-  } = config;
+  // Create a clean list of all selected features, filtering out empty ones.
+  const features = Object.entries(config)
+    .map(([key, value]) => ({ key, value: value?.trim() }))
+    .filter(item => item.value && item.value !== " ");
 
-  const otherParts = Object.values(otherConfig)
-    .map(value => value?.trim())
-    .filter(value => value && value !== " ");
+  const hairStyle = features.find(f => f.key === 'Hair Style')?.value;
+  const hairColor = features.find(f => f.key === 'Hair Color')?.value;
+
+  // Filter out hair-related features to avoid duplication.
+  const otherFeatures = features
+    .filter(f => f.key !== 'Hair Style' && f.key !== 'Hair Color')
+    .map(f => f.value);
 
   let prompt = 'A fantasy character';
 
-  if (otherParts.length > 0) {
-    prompt += `, ${otherParts.join(', ')}`;
+  if (otherFeatures.length > 0) {
+    prompt += `, ${otherFeatures.join(', ')}`;
   }
 
-  const hairStyleStr = hairStyle?.trim();
-  const hairColorStr = hairColor?.trim();
-  
   let hairDescription = '';
-  if (hairStyleStr && hairStyleStr !== " " && hairColorStr && hairColorStr !== " ") {
-    // Both style and color are present
-    hairDescription = `, with ${hairStyleStr} ${hairColorStr} hair`;
-  } else if (hairStyleStr && hairStyleStr !== " ") {
-    // Only style is present
-    hairDescription = `, with ${hairStyleStr} hair`;
-  } else if (hairColorStr && hairColorStr !== " ") {
-    // Only color is present
-    hairDescription = `, with ${hairColorStr} hair`;
+  if (hairStyle && hairColor) {
+    hairDescription = ` with ${hairStyle} ${hairColor} hair`;
+  } else if (hairStyle) {
+    hairDescription = ` with ${hairStyle} hair`;
+  } else if (hairColor) {
+    hairDescription = ` with ${hairColor} hair`;
   }
-  
-  prompt += hairDescription;
 
+  prompt += hairDescription;
+  
   if (prompt === 'A fantasy character') {
     return 'A fantasy character.';
   }
