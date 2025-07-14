@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { CharacterConfiguration, Preset, CharacterOptions, DataPack, GenderCharacterOptions } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
@@ -18,12 +18,12 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const [config, setConfig] = useState<CharacterConfiguration>({});
   const [presets, setPresets] = useState<Preset[]>([]);
   const [dataPacks, setDataPacks] = useState<DataPack[]>([]);
-  const [activeTab, setActiveTab] = useState('base');
   const [presetName, setPresetName] = useState('');
   const [characterImage, setCharacterImage] = useState<string | undefined>(undefined);
   const [seed, setSeed] = useState('');
   const { toast } = useToast();
   const searchParams = useSearchParams();
+  const [lockedCategories, setLockedCategories] = useState<string[]>([]);
 
   // Load presets, data packs, and character from URL search params on initial mount.
   useEffect(() => {
@@ -64,43 +64,92 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
 
   const selectedGender = useMemo(() => config['Gender'], [config]);
 
-  // This memoized value calculates the currently available character options
-  // based on the active tab (either base options or from a data pack).
-  const currentCharacterOptions = useMemo<CharacterOptions>(() => {
-    if (activeTab === 'base') {
-      const common = baseCharacterOptions.Common || {};
-      let genderSpecific = {};
-      if (selectedGender === 'Male') {
-        genderSpecific = baseCharacterOptions.Male || {};
-      } else if (selectedGender === 'Female') {
-        genderSpecific = baseCharacterOptions.Female || {};
-      } else { // Non-binary or unset gets both for max options
-        genderSpecific = {...baseCharacterOptions.Male, ...baseCharacterOptions.Female};
-      }
-      return { ...common, ...genderSpecific };
+  const allCharacterOptions = useMemo<CharacterOptions>(() => {
+    const common = baseCharacterOptions.Common || {};
+    let genderSpecific = {};
+    if (selectedGender === 'Male') {
+      genderSpecific = baseCharacterOptions.Male || {};
+    } else if (selectedGender === 'Female') {
+      genderSpecific = baseCharacterOptions.Female || {};
+    } else { // Non-binary or unset gets both for max options
+      genderSpecific = {...baseCharacterOptions.Male, ...baseCharacterOptions.Female};
     }
     
-    const activePack = dataPacks.find(p => p.name === activeTab);
-    if (activePack && activePack.yamlContent) {
-      try {
-        const options = yaml.load(activePack.yamlContent) as CharacterOptions;
-        // Ensure the loaded YAML is a valid object.
-        if (typeof options === 'object' && options !== null) {
-          return options;
+    const combinedBaseOptions = { ...common, ...genderSpecific };
+
+    const dataPackOptions = dataPacks.reduce((acc, pack) => {
+        if (pack.yamlContent) {
+            try {
+                const options = yaml.load(pack.yamlContent) as CharacterOptions;
+                if (typeof options === 'object' && options !== null) {
+                    return { ...acc, ...options };
+                }
+            } catch (e) {
+                console.error(`Error parsing YAML from data pack "${pack.name}":`, e);
+            }
         }
-      } catch (e) {
-        console.error("Error parsing YAML from data pack:", e);
-        // Do not toast here to avoid re-render loops
-      }
+        return acc;
+    }, {});
+
+    return { ...combinedBaseOptions, ...dataPackOptions };
+  }, [baseCharacterOptions, dataPacks, selectedGender]);
+  
+  const allCategories = useMemo(() => {
+    const baseCats = Object.keys(baseCharacterOptions.Common)
+        .concat(Object.keys(baseCharacterOptions.Male))
+        .concat(Object.keys(baseCharacterOptions.Female));
+    
+    const packCats = dataPacks.flatMap(pack => {
+        try {
+            const opts = yaml.load(pack.yamlContent) as CharacterOptions;
+            return typeof opts === 'object' && opts !== null ? Object.keys(opts) : [];
+        } catch {
+            return [];
+        }
+    });
+
+    return ['Gender', ...Array.from(new Set(baseCats.concat(packCats)))];
+  }, [baseCharacterOptions, dataPacks]);
+
+
+  const getOptionsForCategory = useCallback((category: string) => {
+    // Find in data packs first
+    for (const pack of dataPacks) {
+        if (pack.yamlContent) {
+            try {
+                const options = yaml.load(pack.yamlContent) as CharacterOptions;
+                if (typeof options === 'object' && options !== null && options[category]) {
+                    return { packName: pack.name, options: options[category] };
+                }
+            } catch {}
+        }
     }
-    return {}; // Return empty options if pack is invalid or not found.
-  }, [activeTab, dataPacks, baseCharacterOptions, selectedGender]);
+
+    // Fallback to base options
+    const commonOptions = baseCharacterOptions.Common[category];
+    const maleOptions = baseCharacterOptions.Male[category];
+    const femaleOptions = baseCharacterOptions.Female[category];
+    
+    let combined = new Set<string>();
+    if(commonOptions) commonOptions.forEach(o => combined.add(o));
+
+    if (selectedGender === 'Male' && maleOptions) maleOptions.forEach(o => combined.add(o));
+    else if (selectedGender === 'Female' && femaleOptions) femaleOptions.forEach(o => combined.add(o));
+    else if (selectedGender === 'Non-binary' || !selectedGender) { // Mix all for non-binary/unset
+       if (maleOptions) maleOptions.forEach(o => combined.add(o));
+       if (femaleOptions) femaleOptions.forEach(o => combined.add(o));
+    }
+    
+    return { packName: 'base', options: Array.from(combined) };
+
+  }, [dataPacks, baseCharacterOptions, selectedGender]);
 
   const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
     setConfig(presetToLoad.config);
     setCharacterImage(presetToLoad.image);
     setPresetName(presetToLoad.name);
     setSeed(presetToLoad.seed || '');
+    setLockedCategories([]);
     if (showToast) {
         toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
     }
@@ -141,26 +190,26 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     toast({ title: 'Character Saved!', description: `"${presetName}" has been saved.` });
   };
   
-  // This memoized value generates the final character prompt based on the current configuration.
   const generatedPrompt = useMemo(() => {
     return resolvePrompt(config);
   }, [config]);
 
-  // This function randomizes the character's configuration.
   const handleRandomize = () => {
-    const randomConfig: CharacterConfiguration = {};
+    const randomConfig: CharacterConfiguration = { ...config }; // Start with current config to respect locks
     
-    // Pick a random gender first to guide the randomization
-    const genders = ['Male', 'Female'];
-    const randomGender = genders[Math.floor(Math.random() * genders.length)];
-    randomConfig['Gender'] = randomGender;
+    const genderToRandomize = !lockedCategories.includes('Gender') 
+        ? ['Male', 'Female'][Math.floor(Math.random() * 2)] 
+        : selectedGender;
+    
+    if (!lockedCategories.includes('Gender')) {
+        randomConfig['Gender'] = genderToRandomize;
+    }
 
     const optionsToUse: CharacterOptions = {
       ...baseCharacterOptions.Common,
-      ...(randomGender === 'Male' ? baseCharacterOptions.Male : baseCharacterOptions.Female),
+      ...(genderToRandomize === 'Male' ? baseCharacterOptions.Male : baseCharacterOptions.Female),
     };
 
-    // Combine with datapacks for full randomization
     dataPacks.forEach(pack => {
         try {
             if (pack.yamlContent) {
@@ -173,25 +222,41 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     });
 
     for (const category in optionsToUse) {
-        const options = optionsToUse[category];
-        if (options && Array.isArray(options) && options.length > 0) {
-            const randomIndex = Math.floor(Math.random() * options.length);
-            randomConfig[category] = options[randomIndex];
+        if (!lockedCategories.includes(category)) { // Only randomize if not locked
+            const options = optionsToUse[category];
+            if (options && Array.isArray(options) && options.length > 0) {
+                const randomIndex = Math.floor(Math.random() * (options.length + 1)); // +1 to include "None"
+                randomConfig[category] = randomIndex === options.length ? ' ' : options[randomIndex];
+            }
         }
     }
     setConfig(randomConfig);
-    setCharacterImage(undefined);
-    setPresetName('');
-    setSeed('');
+
+    if (!lockedCategories.includes('Image')) {
+        setCharacterImage(undefined);
+    }
+    if (!lockedCategories.includes('Name')) {
+        setPresetName('');
+    }
+    if (!lockedCategories.includes('Seed')) {
+        setSeed('');
+    }
+
     toast({ title: 'Character Randomized!' });
+  };
+  
+  const toggleLockCategory = (category: string) => {
+    setLockedCategories(prev => 
+        prev.includes(category) 
+            ? prev.filter(c => c !== category) 
+            : [...prev, category]
+    );
   };
 
   return {
     config,
     presets,
     dataPacks,
-    activeTab,
-    setActiveTab,
     presetName,
     setPresetName,
     characterImage,
@@ -199,11 +264,14 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     handleOptionSelect,
     handleSavePreset,
     handleLoadPreset,
-    currentCharacterOptions,
     generatedPrompt,
     handleRandomize,
     seed,
     setSeed,
     selectedGender,
+    allCategories,
+    getOptionsForCategory,
+    lockedCategories,
+    toggleLockCategory,
   };
 }

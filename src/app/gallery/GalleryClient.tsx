@@ -6,7 +6,7 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Upload } from 'lucide-react';
+import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Upload, Share2, Import } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -17,6 +17,7 @@ import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 function EditDialog({ preset, onPresetUpdate }: { preset: Preset, onPresetUpdate: (originalName: string, updatedPreset: Preset) => void }) {
     const { toast } = useToast();
@@ -306,6 +307,81 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
   );
 }
 
+function ExportDialog({ preset }: { preset: Preset }) {
+  const { toast } = useToast();
+  const exportString = btoa(JSON.stringify(preset));
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: "Copied to clipboard!" });
+  };
+
+  return (
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>Export: {preset.name}</DialogTitle>
+        <DialogDescription>Copy this string to share or back up your character.</DialogDescription>
+      </DialogHeader>
+      <Textarea readOnly value={exportString} rows={6} className="font-mono !text-xs" />
+      <DialogFooter>
+        <Button onClick={() => handleCopy(exportString)} className="w-full">
+          <Copy className="mr-2 h-4 w-4" /> Copy to Clipboard
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  );
+}
+
+function ImportDialog({ onImport }: { onImport: (preset: Preset) => void }) {
+    const { toast } = useToast();
+    const [importString, setImportString] = useState('');
+
+    const handleImport = () => {
+        if (!importString.trim()) {
+            toast({ title: "Error", description: "Import string cannot be empty.", variant: "destructive" });
+            return;
+        }
+        try {
+            const decodedString = atob(importString);
+            const preset = JSON.parse(decodedString) as Preset;
+            
+            if (preset.name && preset.config) {
+                onImport(preset);
+                toast({ title: "Import Successful!", description: `Character "${preset.name}" has been added.` });
+            } else {
+                throw new Error("Invalid preset format.");
+            }
+        } catch (error) {
+            console.error("Import failed:", error);
+            toast({ title: "Import Failed", description: "The provided string is not a valid character.", variant: "destructive" });
+        }
+    };
+
+    return (
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Import Character</DialogTitle>
+                <DialogDescription>Paste the character export string below.</DialogDescription>
+            </DialogHeader>
+            <Textarea 
+                value={importString}
+                onChange={(e) => setImportString(e.target.value)}
+                placeholder="Paste character string here..."
+                rows={6} 
+                className="font-mono !text-xs" 
+            />
+            <DialogFooter>
+                <DialogClose asChild>
+                    <Button variant="outline">Cancel</Button>
+                </DialogClose>
+                 <DialogClose asChild>
+                    <Button onClick={handleImport}>Import Character</Button>
+                 </DialogClose>
+            </DialogFooter>
+        </DialogContent>
+    );
+}
+
 const PRESETS_STORAGE_KEY = 'character_presets';
 
 export default function GalleryClient() {
@@ -352,6 +428,20 @@ export default function GalleryClient() {
       setPresets(updatedPresets);
       localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
   };
+  
+  const handleImportPreset = (newPreset: Preset) => {
+    // Avoid duplicates by replacing if name exists, otherwise add
+    const existingIndex = presets.findIndex(p => p.name === newPreset.name);
+    let updatedPresets;
+    if (existingIndex > -1) {
+        updatedPresets = [...presets];
+        updatedPresets[existingIndex] = newPreset;
+    } else {
+        updatedPresets = [...presets, newPreset];
+    }
+    setPresets(updatedPresets);
+    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
+  };
 
 
   return (
@@ -365,12 +455,20 @@ export default function GalleryClient() {
             </Link>
             <h1 className="text-2xl uppercase">Character Gallery</h1>
         </div>
-        <Link href="/creator">
-            <Button>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                New Character
-            </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="outline"><Import className="mr-2 h-4 w-4" /> Import</Button>
+                </DialogTrigger>
+                <ImportDialog onImport={handleImportPreset} />
+            </Dialog>
+            <Link href="/creator">
+                <Button>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    New Character
+                </Button>
+            </Link>
+        </div>
       </div>
 
       {presets.length > 0 ? (
@@ -391,7 +489,7 @@ export default function GalleryClient() {
                   </div>
                   )}
               </CardContent>
-              <CardFooter className="grid grid-cols-5 gap-1 mt-auto p-2 border-t-3">
+              <CardFooter className="grid grid-cols-6 gap-1 mt-auto p-2 border-t-3">
                   <Button variant="destructive" size="icon" onClick={() => handleDeletePreset(preset.name)}>
                     <Trash2 className="h-4 w-4"/>
                   </Button>
@@ -412,6 +510,12 @@ export default function GalleryClient() {
                            <Button variant="outline" size="icon"><FileText className="h-4 w-4"/></Button>
                       </DialogTrigger>
                       <PromptDialog preset={preset} />
+                  </Dialog>
+                   <Dialog>
+                      <DialogTrigger asChild>
+                           <Button variant="outline" size="icon"><Share2 className="h-4 w-4"/></Button>
+                      </DialogTrigger>
+                      <ExportDialog preset={preset} />
                   </Dialog>
                   <Button size="icon" onClick={() => handleLoadCharacter(preset)}>
                       <Upload className="h-4 w-4" />

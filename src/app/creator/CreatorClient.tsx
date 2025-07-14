@@ -9,9 +9,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Dices, Save, Copy, Loader, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal } from 'lucide-react';
+import { ArrowLeft, Dices, Save, Copy, Loader, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal, Lock, Unlock, Share2, Import } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -31,14 +31,13 @@ import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import Link from 'next/link';
+import { getCategoryIcon } from '@/lib/get-category-icon';
 
 export default function CreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: GenderCharacterOptions }) {
   const {
     config,
     presets,
     dataPacks,
-    activeTab,
-    setActiveTab,
     presetName,
     setPresetName,
     characterImage,
@@ -46,14 +45,18 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     handleOptionSelect,
     handleSavePreset,
     handleLoadPreset,
-    currentCharacterOptions,
     generatedPrompt,
     handleRandomize,
     seed,
     setSeed,
     selectedGender,
+    allCategories,
+    getOptionsForCategory,
+    lockedCategories,
+    toggleLockCategory,
   } = useCharacterCreator({ baseCharacterOptions });
 
+  const [activeCategory, setActiveCategory] = useState('Gender');
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const { toast } = useToast();
@@ -106,15 +109,20 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     }
     handleSavePreset();
   }
+  
+  const { packName: activePackName, options: activeOptions } = getOptionsForCategory(activeCategory);
 
   return (
-    <main className="bg-background text-foreground min-h-screen p-4 font-body">
-      <div className="container mx-auto max-w-4xl pb-24">
-        <header className="flex items-center justify-between mb-4">
-          <Link href="/" passHref>
-            <Button variant="ghost" size="icon"><ArrowLeft/></Button>
-          </Link>
-          <h1 className="text-lg uppercase">New Char.</h1>
+    <main className="bg-background text-foreground min-h-screen font-body">
+      <div className="container mx-auto max-w-7xl h-screen flex flex-col">
+        <header className="flex items-center justify-between py-2 border-b-3 shrink-0">
+          <div className="flex items-center gap-2">
+            <Link href="/gallery" passHref>
+              <Button variant="ghost" size="icon"><ArrowLeft/></Button>
+            </Link>
+            <h1 className="text-lg uppercase hidden sm:block">New Character</h1>
+          </div>
+          
           <div className="flex items-center gap-2">
             <Link href="/gallery" passHref>
               <Button variant="ghost" size="icon"><GalleryHorizontal /></Button>
@@ -155,74 +163,115 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
           </div>
         </header>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="md:col-span-1">
-            <Card className="h-full">
-                <CardHeader className="p-2 border-b-3">
-                    <CardTitle className="text-sm">Character Image</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 flex items-center justify-center h-full">
-                    {characterImage ? (
-                        <Image src={characterImage} alt="Character" width={200} height={200} className="object-contain max-h-[250px] w-auto"/>
-                    ) : (
-                        <div className="text-center text-muted-foreground text-xs">
-                            <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
-                            <p>No Image</p>
-                            <p>Click icon above to upload</p>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-          </div>
-          <div className="md:col-span-2">
-            <div className="mb-4">
-              <label className="text-xs uppercase text-muted-foreground mb-2 block">Gender</label>
-              <Select onValueChange={(value) => handleOptionSelect('Gender', value)} value={selectedGender || ''}>
-                  <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select Gender..."/>
-                  </SelectTrigger>
-                  <SelectContent>
-                      <SelectItem value="Female">Female</SelectItem>
-                      <SelectItem value="Male">Male</SelectItem>
-                      <SelectItem value="Non-binary">Non-binary</SelectItem>
-                  </SelectContent>
-              </Select>
-            </div>
+        <div className="grid grid-cols-[auto_1fr_auto] gap-4 flex-1 overflow-hidden py-4">
+          {/* Category List */}
+          <Card className="flex flex-col">
+            <CardHeader className="p-2 border-b-3">
+              <CardTitle className="text-sm">Categories</CardTitle>
+            </CardHeader>
+            <ScrollArea>
+              <CardContent className="p-2 space-y-1">
+                {allCategories.map((category) => {
+                  const Icon = getCategoryIcon(category);
+                  const isLocked = lockedCategories.includes(category);
+                  return (
+                    <div key={category} className="relative group">
+                      <Button 
+                        variant={activeCategory === category ? 'secondary' : 'ghost'} 
+                        className="w-full justify-start gap-2"
+                        onClick={() => setActiveCategory(category)}
+                      >
+                        <Icon className="h-4 w-4" /> 
+                        <span className="truncate">{category.replace(/-/g, ' ')}</span>
+                      </Button>
+                       <Button 
+                          size="icon" 
+                          variant="ghost" 
+                          className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 opacity-50 group-hover:opacity-100"
+                          onClick={() => toggleLockCategory(category)}
+                          aria-label={isLocked ? 'Unlock Category' : 'Lock Category'}
+                        >
+                          {isLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4"/>}
+                        </Button>
+                    </div>
+                  )
+                })}
+              </CardContent>
+            </ScrollArea>
+          </Card>
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList>
-                <TabsTrigger value="base">Base</TabsTrigger>
-                {dataPacks.map(pack => (
-                  <TabsTrigger key={pack.name} value={pack.name}>{pack.name}</TabsTrigger>
-                ))}
-              </TabsList>
-              
-              <TabsContent value={activeTab} className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {Object.entries(currentCharacterOptions).map(([category, options]) => (
-                  <div key={`${activeTab}-${category}`}>
-                     <label className="text-xs uppercase text-muted-foreground mb-2 block">{category.replace(/-/g, ' ')}</label>
-                      <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category] || ''}>
+          {/* Character Image */}
+          <Card className="flex items-center justify-center">
+            <CardContent className="p-4 flex items-center justify-center h-full w-full">
+              {characterImage ? (
+                  <Image src={characterImage} alt="Character" width={500} height={500} className="object-contain max-h-full max-w-full w-auto h-auto"/>
+              ) : (
+                  <div className="text-center text-muted-foreground text-xs">
+                      <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
+                      <p>No Image</p>
+                      <p>Click the icon in the header to upload an image</p>
+                  </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Options Panel */}
+          <Card className="w-[320px] flex flex-col">
+             {activeCategory === 'Gender' ? (
+                <>
+                <CardHeader className="p-2 border-b-3">
+                  <CardTitle className="text-sm">Gender</CardTitle>
+                </CardHeader>
+                <CardContent className="p-2">
+                    <Select onValueChange={(value) => handleOptionSelect('Gender', value)} value={selectedGender || ''}>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder={`Select...`} />
+                            <SelectValue placeholder="Select Gender..."/>
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value=" ">None</SelectItem>
-                          {Array.isArray(options) && options.map((option, index) => (
-                            <SelectItem key={`${category}-${index}`} value={option}>
-                              {option}
-                            </SelectItem>
-                          ))}
+                            <SelectItem value="Female">Female</SelectItem>
+                            <SelectItem value="Male">Male</SelectItem>
+                            <SelectItem value="Non-binary">Non-binary</SelectItem>
                         </SelectContent>
-                      </Select>
-                  </div>
-                ))}
-              </TabsContent>
-              
-            </Tabs>
-          </div>
+                    </Select>
+                </CardContent>
+                </>
+             ) : (
+                <Tabs value={activePackName} className="flex flex-col h-full">
+                    <CardHeader className="p-0 border-b-3">
+                        <TabsList className="w-full justify-start p-1 h-auto">
+                            <TabsTrigger value="base">Base</TabsTrigger>
+                            {dataPacks.map(pack => (
+                            <TabsTrigger key={pack.name} value={pack.name}>{pack.name}</TabsTrigger>
+                            ))}
+                        </TabsList>
+                    </CardHeader>
+                    <ScrollArea className="flex-1">
+                        <TabsContent value={activePackName} className="p-2 mt-0">
+                            <div className="grid grid-cols-2 gap-2">
+                                <Card 
+                                    className={`cursor-pointer hover:border-primary ${(!config[activeCategory] || config[activeCategory] === ' ') ? 'border-primary' : ''}`}
+                                    onClick={() => handleOptionSelect(activeCategory, ' ')}
+                                >
+                                    <CardContent className="p-2 text-center text-xs">None</CardContent>
+                                </Card>
+                                {Array.isArray(activeOptions) && activeOptions.map((option, index) => (
+                                    <Card 
+                                        key={`${activeCategory}-${index}`} 
+                                        className={`cursor-pointer hover:border-primary ${config[activeCategory] === option ? 'border-primary' : ''}`}
+                                        onClick={() => handleOptionSelect(activeCategory, option)}
+                                    >
+                                        <CardContent className="p-2 text-center text-xs">{option}</CardContent>
+                                    </Card>
+                                ))}
+                            </div>
+                        </TabsContent>
+                    </ScrollArea>
+                </Tabs>
+             )}
+          </Card>
         </div>
         
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t-3 border-border">
+        <div className="shrink-0 py-2 border-t-3 border-border">
             <Dialog>
                 <DialogTrigger asChild>
                     <Button className="w-full h-14 text-base" size="lg">VIEW &amp; SAVE</Button>
