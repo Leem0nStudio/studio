@@ -7,12 +7,11 @@
  * - GenerateStoryOutput - The return type for the generateStory function.
  */
 
-import {getAi} from '@/ai/genkit';
+import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateStoryInputSchema = z.object({
   prompt: z.string().describe('The character prompt to generate a story from.'),
-  apiKey: z.string().optional().describe('The user provided Google AI API key.'),
 });
 export type GenerateStoryInput = z.infer<typeof GenerateStoryInputSchema>;
 
@@ -29,7 +28,7 @@ export async function generateStory(
   return generateStoryFlow(input);
 }
 
-const prompt = getAi().definePrompt({
+const prompt = ai.definePrompt({
   name: 'generateStoryPrompt',
   input: {schema: GenerateStoryInputSchema},
   output: {schema: GenerateStoryOutputSchema},
@@ -41,14 +40,17 @@ Character Description: {{{prompt}}}
 `,
 });
 
-const generateStoryFlow = getAi().defineFlow(
+const generateStoryFlow = ai.defineFlow(
   {
     name: 'generateStoryFlow',
     inputSchema: GenerateStoryInputSchema,
     outputSchema: GenerateStoryOutputSchema,
   },
   async input => {
-    const {output} = await getAi(input.apiKey).run(prompt(input));
-    return output!;
+    const response = await ai.generate({
+      prompt: prompt.compile({input}),
+      output: {schema: GenerateStoryOutputSchema},
+    });
+    return response.output!;
   }
 );

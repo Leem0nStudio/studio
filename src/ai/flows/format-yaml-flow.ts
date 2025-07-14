@@ -8,12 +8,11 @@
  * - FormatYamlOutput - The output type for the formatYaml function.
  */
 
-import {getAi} from '@/ai/genkit';
+import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const FormatYamlInputSchema = z.object({
   text: z.string().describe('The raw text to be formatted into YAML.'),
-  apiKey: z.string().optional().describe('The user provided Google AI API key.'),
 });
 export type FormatYamlInput = z.infer<typeof FormatYamlInputSchema>;
 
@@ -28,7 +27,7 @@ export async function formatYaml(input: FormatYamlInput): Promise<FormatYamlOutp
   return formatYamlFlow(input);
 }
 
-const prompt = getAi().definePrompt({
+const prompt = ai.definePrompt({
   name: 'formatYamlPrompt',
   input: {schema: FormatYamlInputSchema},
   output: {schema: FormatYamlOutputSchema},
@@ -66,14 +65,17 @@ Raw Text:
 });
 
 
-const formatYamlFlow = getAi().defineFlow(
+const formatYamlFlow = ai.defineFlow(
   {
     name: 'formatYamlFlow',
     inputSchema: FormatYamlInputSchema,
     outputSchema: FormatYamlOutputSchema,
   },
   async input => {
-    const {output} = await getAi(input.apiKey).run(prompt(input));
-    return output!;
+    const response = await ai.generate({
+      prompt: prompt.compile({input}),
+      output: {schema: FormatYamlOutputSchema},
+    });
+    return response.output!;
   }
 );

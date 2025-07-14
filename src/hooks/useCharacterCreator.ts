@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { CharacterConfiguration, Preset, CharacterOptions, DataPack } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
@@ -26,87 +25,86 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [isDirty, setIsDirty] = useState(false);
 
-  // State to hold the parsed and validated options
-  const [validCharacterOptions, setValidCharacterOptions] = useState<CharacterOptions>({});
-
-  // Load presets and data packs from localStorage on mount
+  // Load presets, data packs, and character from URL search params on initial mount.
   useEffect(() => {
-    let isMounted = true;
+    // Load presets from local storage.
+    try {
+      const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
+      const loadedPresets = storedPresets ? JSON.parse(storedPresets) : [];
+      setPresets(loadedPresets);
 
-    const loadData = () => {
-        try {
-            const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
-            const loadedPresets = storedPresets ? JSON.parse(storedPresets) : [];
-            if (isMounted) setPresets(loadedPresets);
-
-            const storedDataPacks = localStorage.getItem(DATAPACKS_STORAGE_KEY);
-            if (storedDataPacks && isMounted) {
-                setDataPacks(JSON.parse(storedDataPacks));
-            }
-
-            const presetToLoadName = searchParams.get('load');
-            if (presetToLoadName) {
-                const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
-                if (presetToLoad) {
-                    setConfig(presetToLoad.config);
-                    setCharacterImage(presetToLoad.image);
-                    setPresetName(presetToLoad.name);
-                    setSeed(presetToLoad.seed || '');
-                    setIsDirty(false); 
-                    router.replace('/creator', { scroll: false });
-                }
-            }
-        } catch (error) {
-            console.error("Failed to load data from localStorage", error);
-            toast({ title: 'Error', description: 'Could not load data from your browser.', variant: 'destructive'});
+      // Check for a 'load' parameter in the URL to load a specific preset.
+      const presetToLoadName = searchParams.get('load');
+      if (presetToLoadName) {
+        const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
+        if (presetToLoad) {
+          handleLoadPreset(presetToLoad, false); // Load without showing a toast.
+          // Remove the 'load' param from URL to prevent re-loading on refresh.
+          router.replace('/creator', { scroll: false });
         }
-    };
+      }
+    } catch (error) {
+      console.error("Failed to load presets from localStorage", error);
+      toast({ title: 'Error', description: 'Could not load characters.', variant: 'destructive'});
+    }
+
+    // Load data packs from local storage.
+    try {
+      const storedDataPacks = localStorage.getItem(DATAPACKS_STORAGE_KEY);
+      if (storedDataPacks) {
+        setDataPacks(JSON.parse(storedDataPacks));
+      }
+    } catch (error) {
+      console.error("Failed to load data packs from localStorage", error);
+      toast({ title: 'Error', description: 'Could not load data packs.', variant: 'destructive'});
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Empty dependency array ensures this runs only once on mount.
+
+  // This memoized value calculates the currently available character options
+  // based on the active tab (either base options or from a data pack).
+  const currentCharacterOptions = useMemo<CharacterOptions>(() => {
+    if (activeTab === 'base') {
+      return baseCharacterOptions;
+    }
     
-    loadData();
+    const activePack = dataPacks.find(p => p.name === activeTab);
+    if (activePack && activePack.yamlContent) {
+      try {
+        const options = yaml.load(activePack.yamlContent) as CharacterOptions;
+        // Ensure the loaded YAML is a valid object.
+        if (typeof options === 'object' && options !== null) {
+          return options;
+        } else {
+          toast({ title: 'Data Pack Warning', description: `Content of "${activeTab}" is not a valid set of options.`, variant: 'destructive' });
+        }
+      } catch (e) {
+        console.error("Error parsing YAML from data pack:", e);
+        toast({ title: 'Data Pack Error', description: `Could not load options for "${activeTab}". The YAML might be invalid.`, variant: 'destructive' });
+      }
+    }
+    return {}; // Return empty options if pack is invalid or not found.
+  }, [activeTab, dataPacks, baseCharacterOptions, toast]);
 
-    return () => { isMounted = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run only once on mount
-
-  const resetDirtyState = useCallback(() => {
-    setIsDirty(false);
-  }, []);
-
-  const handleLoadPreset = useCallback((presetToLoad: Preset, showToast = true) => {
+  const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
     setConfig(presetToLoad.config);
     setCharacterImage(presetToLoad.image);
     setPresetName(presetToLoad.name);
     setSeed(presetToLoad.seed || '');
-    
     if (showToast) {
         toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
     }
-    resetDirtyState();
-  }, [toast, resetDirtyState]);
-
+  };
 
   const handleOptionSelect = (category: string, value: string) => {
     setConfig((prev) => ({ ...prev, [category]: value }));
-    setIsDirty(true);
-  };
-  
-  const handlePresetNameChange = (name: string) => {
-    setPresetName(name);
-    setIsDirty(true);
-  };
-
-  const handleSeedChange = (newSeed: string) => {
-    setSeed(newSeed);
-    setIsDirty(true);
   };
   
   const handleImageUpload = (file: File) => {
     const reader = new FileReader();
     reader.onload = (e) => {
       setCharacterImage(e.target?.result as string);
-      setIsDirty(true);
       toast({ title: 'Image Loaded!' });
     };
     reader.onerror = () => {
@@ -132,51 +130,18 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
     toast({ title: 'Character Saved!', description: `"${presetName}" has been saved.` });
-    resetDirtyState();
   };
   
-  const handleDeletePreset = (presetToDelete: Preset) => {
-    const updatedPresets = presets.filter(p => p.name !== presetToDelete.name);
-    setPresets(updatedPresets);
-    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
-    toast({ title: 'Character Deleted!', description: `"${presetToDelete.name}" has been deleted.` });
-  };
-  
-  // This useEffect handles parsing YAML and showing toasts, which are side effects
-  useEffect(() => {
-    if (activeTab === 'base') {
-      setValidCharacterOptions(baseCharacterOptions);
-      return;
-    }
-    
-    const activePack = dataPacks.find(p => p.name === activeTab);
-    if (activePack && activePack.yamlContent) {
-      try {
-        const options = yaml.load(activePack.yamlContent) as CharacterOptions;
-        if (typeof options === 'object' && options !== null) {
-          setValidCharacterOptions(options);
-        } else {
-          toast({ title: 'Data Pack Warning', description: `Content of "${activeTab}" is not a valid set of options.`, variant: 'destructive' });
-          setValidCharacterOptions({});
-        }
-      } catch (e) {
-        console.error("Error parsing YAML from data pack:", e);
-        toast({ title: 'Data Pack Error', description: `Could not load options for "${activeTab}". The YAML might be invalid.`, variant: 'destructive' });
-        setValidCharacterOptions({});
-      }
-    } else {
-        setValidCharacterOptions({});
-    }
-  }, [activeTab, dataPacks, baseCharacterOptions, toast]);
-
-
+  // This memoized value generates the final character prompt based on the current configuration.
   const generatedPrompt = useMemo(() => {
     return resolvePrompt(config);
   }, [config]);
 
+  // This function randomizes the character's configuration.
   const handleRandomize = () => {
     const randomConfig: CharacterConfiguration = {};
     const allOptions: CharacterOptions = { ...baseCharacterOptions };
+    // Combine base options with options from all valid data packs.
     dataPacks.forEach(pack => {
         try {
             if (pack.yamlContent) {
@@ -199,10 +164,8 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     setCharacterImage(undefined);
     setPresetName('');
     setSeed('');
-    setIsDirty(true);
     toast({ title: 'Character Randomized!' });
   };
-
 
   return {
     config,
@@ -211,19 +174,16 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     activeTab,
     setActiveTab,
     presetName,
-    setPresetName: handlePresetNameChange,
+    setPresetName,
     characterImage,
     handleImageUpload,
     handleOptionSelect,
     handleSavePreset,
     handleLoadPreset,
-    handleDeletePreset,
-    currentCharacterOptions: validCharacterOptions,
+    currentCharacterOptions,
     generatedPrompt,
     handleRandomize,
     seed,
-    setSeed: handleSeedChange,
-    isDirty,
-    resetDirtyState,
+    setSeed,
   };
 }

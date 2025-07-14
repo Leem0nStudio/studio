@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -11,32 +10,23 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ScrollArea } from '@/components/ui/scroll-area';
-
-const API_KEY_STORAGE_KEY = 'google_api_key';
 
 function PromptDialog({ preset }: { preset: Preset }) {
     const { toast } = useToast();
     const [isImproving, setIsImproving] = useState(false);
     const [improvedPrompt, setImprovedPrompt] = useState('');
     const originalPrompt = resolvePrompt(preset.config);
-    const [apiKey, setApiKey] = useState<string | undefined>(undefined);
-
-    useEffect(() => {
-        setApiKey(localStorage.getItem(API_KEY_STORAGE_KEY) || undefined);
-    }, []);
 
     const handleImprovePrompt = async () => {
         setIsImproving(true);
         setImprovedPrompt('');
         try {
-            const result = await improvePrompt({ prompt: originalPrompt, apiKey });
+            const result = await improvePrompt({ prompt: originalPrompt });
             setImprovedPrompt(result.refinedPrompt);
         } catch (error) {
             console.error('Failed to improve prompt:', error);
@@ -109,10 +99,8 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
   const [isTranslating, setIsTranslating] = useState(false);
   const { toast } = useToast();
   const generatedPrompt = resolvePrompt(preset.config);
-  const [apiKey, setApiKey] = useState<string | undefined>(undefined);
 
   useEffect(() => {
-    setApiKey(localStorage.getItem(API_KEY_STORAGE_KEY) || undefined);
     setStory(preset.story || '');
     setTranslatedStory('');
   }, [preset]);
@@ -129,7 +117,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
     setStory('');
     setTranslatedStory('');
     try {
-      const result = await generateStory({ prompt: generatedPrompt, apiKey });
+      const result = await generateStory({ prompt: generatedPrompt });
       setStory(result.story);
       onStoryUpdate(preset.name, result.story);
     } catch (error) {
@@ -145,7 +133,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
     setIsTranslating(true);
     setTranslatedStory('');
     try {
-      const result = await translateText({ text: story, targetLanguage, apiKey });
+      const result = await translateText({ text: story, targetLanguage });
       setTranslatedStory(result.translatedText);
     } catch (error) {
       console.error('Failed to translate story:', error);

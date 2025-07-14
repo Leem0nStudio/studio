@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -6,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader } from 'lucide-react';
 import type { DataPack } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -20,76 +19,6 @@ import {
 import { formatYaml } from '@/ai/flows/format-yaml-flow';
 
 const DATAPACKS_STORAGE_KEY = 'character_datapacks';
-const API_KEY_STORAGE_KEY = 'google_api_key';
-
-function ApiKeyManager() {
-  const { toast } = useToast();
-  const [apiKey, setApiKey] = useState('');
-  const [isKeyVisible, setIsKeyVisible] = useState(false);
-
-  useEffect(() => {
-    const storedKey = localStorage.getItem(API_KEY_STORAGE_KEY);
-    if (storedKey) {
-      setApiKey(storedKey);
-    }
-  }, []);
-
-  const handleSaveKey = () => {
-    if (!apiKey.trim()) {
-      toast({ title: 'Error', description: 'API Key cannot be empty.', variant: 'destructive' });
-      return;
-    }
-    localStorage.setItem(API_KEY_STORAGE_KEY, apiKey);
-    toast({ title: 'Success!', description: 'API Key has been saved.' });
-  };
-
-  const handleDeleteKey = () => {
-    localStorage.removeItem(API_KEY_STORAGE_KEY);
-    setApiKey('');
-    toast({ title: 'Deleted!', description: 'API Key has been removed.' });
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>API Key Management</CardTitle>
-        <CardDescription>
-          Manage your Google AI API key. It will be stored securely in your browser.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="relative">
-          <Input 
-            type={isKeyVisible ? 'text' : 'password'}
-            placeholder="Enter your Google AI API key..."
-            value={apiKey}
-            onChange={e => setApiKey(e.target.value)}
-            className="pr-10"
-          />
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7"
-            onClick={() => setIsKeyVisible(!isKeyVisible)}
-          >
-            {isKeyVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </Button>
-        </div>
-      </CardContent>
-      <CardFooter className="flex gap-2">
-        <Button onClick={handleSaveKey} className="flex-1">
-          <Save className="mr-2 h-4 w-4" />
-          Save Key
-        </Button>
-        <Button onClick={handleDeleteKey} variant="destructive" className="flex-1">
-          <Trash2 className="mr-2 h-4 w-4" />
-          Delete Key
-        </Button>
-      </CardFooter>
-    </Card>
-  );
-}
-
 
 export default function SettingsClient() {
   const { toast } = useToast();
@@ -99,7 +28,6 @@ export default function SettingsClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isFormatting, setIsFormatting] = useState(false);
-  const [apiKey, setApiKey] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     try {
@@ -107,7 +35,6 @@ export default function SettingsClient() {
       if (storedPacks) {
         setDataPacks(JSON.parse(storedPacks));
       }
-      setApiKey(localStorage.getItem(API_KEY_STORAGE_KEY) || undefined);
     } catch (error) {
       console.error("Failed to load data packs from localStorage", error);
       setDataPacks([]);
@@ -126,14 +53,14 @@ export default function SettingsClient() {
     reader.onload = (e) => {
       const text = e.target?.result as string;
       setNewPackContent(text);
-      setNewPackName(file.name.replace(/\.(yaml|txt)$/i, '')); // Suggest a name from filename
+      setNewPackName(file.name.replace(/\.(yaml|txt)$/i, ''));
       toast({ title: 'File Loaded!', description: 'Content loaded. Name your pack and save it.' });
     };
     reader.onerror = () => {
         toast({ title: 'Error!', description: 'Failed to read the file.', variant: 'destructive' });
     }
     reader.readAsText(file);
-    event.target.value = ''; // Reset file input
+    event.target.value = '';
   };
   
   const handleSaveDataPack = () => {
@@ -174,7 +101,7 @@ export default function SettingsClient() {
     }
     setIsFormatting(true);
     try {
-      const result = await formatYaml({ text: newPackContent, apiKey });
+      const result = await formatYaml({ text: newPackContent });
       setNewPackContent(result.formattedYaml);
       toast({ title: 'Content Formatted!', description: 'The AI has structured the content as YAML.' });
     } catch (error) {
@@ -198,8 +125,6 @@ export default function SettingsClient() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <ApiKeyManager />
-
         <Card>
           <CardHeader>
             <CardTitle>Existing Data Packs</CardTitle>
@@ -236,7 +161,7 @@ export default function SettingsClient() {
           </CardContent>
         </Card>
 
-        <Card className="md:col-span-2">
+        <Card className="md:col-span-1">
           <CardHeader>
             <CardTitle>Create New Data Pack</CardTitle>
             <CardDescription>

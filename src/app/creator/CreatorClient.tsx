@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { CharacterOptions } from '@/lib/types';
@@ -12,17 +11,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Dices, Save, Copy, Loader, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal, AlertTriangle } from 'lucide-react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { ArrowLeft, Dices, Save, Copy, Loader, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -41,10 +30,9 @@ import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function CreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
-  const router = useRouter();
   const {
     config,
     presets,
@@ -63,19 +51,12 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     handleRandomize,
     seed,
     setSeed,
-    isDirty,
-    resetDirtyState,
   } = useCharacterCreator({ baseCharacterOptions });
 
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  const handleNavigation = (path: string) => {
-    router.push(path);
-  };
-
 
   useEffect(() => {
     setEditablePrompt(generatedPrompt);
@@ -129,11 +110,17 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     <main className="bg-background text-foreground min-h-screen p-4 font-body">
       <div className="container mx-auto max-w-4xl">
         <header className="flex items-center justify-between mb-4">
-          <Button variant="ghost" size="icon" onClick={() => handleNavigation('/')}><ArrowLeft/></Button>
+          <Link href="/" passHref>
+            <Button variant="ghost" size="icon"><ArrowLeft/></Button>
+          </Link>
           <h1 className="text-lg uppercase">New Char.</h1>
           <div className="flex items-center gap-2">
-             <Button variant="ghost" size="icon" onClick={() => handleNavigation('/gallery')}><GalleryHorizontal /></Button>
-             <Button variant="ghost" size="icon" onClick={() => handleNavigation('/settings')}><Settings /></Button>
+            <Link href="/gallery" passHref>
+              <Button variant="ghost" size="icon"><GalleryHorizontal /></Button>
+            </Link>
+            <Link href="/settings" passHref>
+              <Button variant="ghost" size="icon"><Settings /></Button>
+            </Link>
             <Button variant="ghost" size="icon" onClick={handleRandomize}><Dices /></Button>
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
             <Button variant="ghost" size="icon" onClick={triggerFileSelect}><ImageIcon/></Button>

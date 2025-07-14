@@ -1,13 +1,10 @@
-import {genkit, Genkit} from 'genkit';
-import {googleAI, GoogleAIPluginParams} from '@genkit-ai/googleai';
+import {genkit, configureGenkit} from 'genkit';
+import {googleAI} from '@genkit-ai/googleai';
 
-const basePlugins: GoogleAIPluginParams[] = [googleAI()];
-
-export function getAi(apiKey?: string): Genkit {
-  const plugins = apiKey ? [googleAI({apiKey})] : basePlugins;
-
-  return genkit({
-    plugins,
-    model: 'googleai/gemini-1.5-flash-latest',
-  });
-}
+// This is the global AI provider instance.
+// It is initialized here and can be used throughout the application.
+export const ai = genkit({
+  plugins: [googleAI()],
+  // By default, we will use the latest Gemini 1.5 Flash model.
+  model: 'googleai/gemini-1.5-flash-latest',
+});
