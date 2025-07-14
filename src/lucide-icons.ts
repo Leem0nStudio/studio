@@ -15,5 +15,6 @@ export {
     Bot,
     FileText,
     Wand2,
-    AlertTriangle
+    AlertTriangle,
+    PlusCircle
 } from 'lucide-react';

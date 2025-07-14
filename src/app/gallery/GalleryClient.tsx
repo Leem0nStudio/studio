@@ -6,7 +6,7 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages } from 'lucide-react';
+import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -48,7 +48,7 @@ function PromptDialog({ preset }: { preset: Preset }) {
     };
 
     return (
-        <DialogContent className="font-body w-[95vw] max-w-2xl max-h-[90vh] flex flex-col">
+        <DialogContent className="font-body w-[95vw] max-w-2xl h-[90vh] flex flex-col">
             <DialogHeader>
                 <DialogTitle>Character Prompt</DialogTitle>
                 <DialogDescription>View the original prompt and use AI to improve it.</DialogDescription>
@@ -150,7 +150,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
   };
 
   return (
-    <DialogContent className="font-body w-[95vw] max-w-2xl max-h-[90vh] flex flex-col">
+    <DialogContent className="font-body w-[95vw] max-w-2xl h-[90vh] flex flex-col">
       <DialogHeader>
         <DialogTitle>Story: {preset.name}</DialogTitle>
         <DialogDescription>Generate or view the backstory for your character.</DialogDescription>
@@ -245,8 +245,7 @@ export default function GalleryClient() {
   };
 
   const handleLoadCharacter = (preset: Preset) => {
-    localStorage.setItem('active_character_to_load', preset.name);
-    router.push('/');
+    router.push(`/creator?load=${encodeURIComponent(preset.name)}`);
   };
 
   const handleStoryUpdate = (presetName: string, newStory: string) => {
@@ -259,13 +258,21 @@ export default function GalleryClient() {
 
   return (
     <div className="container mx-auto max-w-6xl p-4 font-body">
-      <div className="flex items-center mb-4">
-        <Link href="/">
-          <Button variant="ghost" size="icon" className="mr-2">
-            <ArrowLeft />
-          </Button>
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center">
+            <Link href="/">
+            <Button variant="ghost" size="icon" className="mr-2">
+                <ArrowLeft />
+            </Button>
+            </Link>
+            <h1 className="text-2xl uppercase">Character Gallery</h1>
+        </div>
+        <Link href="/creator">
+            <Button>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                New Character
+            </Button>
         </Link>
-        <h1 className="text-2xl uppercase">Character Gallery</h1>
       </div>
 
       {presets.length > 0 ? (
@@ -315,7 +322,7 @@ export default function GalleryClient() {
         <div className="text-center py-16 border-3 border-dashed border-border">
           <h2 className="text-xl uppercase">No Characters Found</h2>
           <p className="text-muted-foreground mt-2">You haven&apos;t saved any characters yet.</p>
-          <Link href="/">
+          <Link href="/creator">
             <Button className="mt-4">Create a Character</Button>
           </Link>
         </div>
@@ -323,5 +330,3 @@ export default function GalleryClient() {
     </div>
   );
 }
-
-    

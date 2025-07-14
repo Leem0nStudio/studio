@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal, AlertTriangle, PlusCircle } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,7 +64,7 @@ function UnsavedChangesDialog({ onConfirm, onCancel, open, onOpenChange }: { onC
   );
 }
 
-export default function CharacterCreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
+export default function CreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
   const {
     config,
     presets,
@@ -97,9 +97,8 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
   const [navigationPath, setNavigationPath] = useState('');
 
-  const handleNavigation = (path: string) => (e: React.MouseEvent) => {
+  const handleNavigation = (path: string) => {
     if (isDirty) {
-      e.preventDefault();
       setNavigationPath(path);
       setShowUnsavedDialog(true);
     } else {
@@ -109,7 +108,8 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
 
   const confirmNavigation = () => {
     resetDirtyState();
-    router.push(navigationPath);
+    // A bit of a hack to prevent the dirty state from re-triggering on the new page
+    setTimeout(() => router.push(navigationPath), 50);
   };
 
   const cancelNavigation = () => {
@@ -168,15 +168,13 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
       <UnsavedChangesDialog open={showUnsavedDialog} onOpenChange={setShowUnsavedDialog} onConfirm={confirmNavigation} onCancel={cancelNavigation} />
       <div className="container mx-auto max-w-4xl">
         <header className="flex items-center justify-between mb-4">
-          <Button variant="ghost" size="icon"><ArrowLeft/></Button>
+          <Link href="/">
+              <Button variant="ghost" size="icon"><ArrowLeft/></Button>
+          </Link>
           <h1 className="text-lg uppercase">New Char.</h1>
           <div className="flex items-center gap-2">
-             <Link href="/gallery" onClick={handleNavigation('/gallery')}>
-                <Button variant="ghost" size="icon"><GalleryHorizontal /></Button>
-             </Link>
-             <Link href="/settings" onClick={handleNavigation('/settings')}>
-                  <Button variant="ghost" size="icon"><Settings /></Button>
-            </Link>
+             <Button variant="ghost" size="icon" onClick={() => handleNavigation('/gallery')}><GalleryHorizontal /></Button>
+             <Button variant="ghost" size="icon" onClick={() => handleNavigation('/settings')}><Settings /></Button>
             <Button variant="ghost" size="icon" onClick={handleRandomize}><Dices /></Button>
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
             <Button variant="ghost" size="icon" onClick={triggerFileSelect}><ImageIcon/></Button>
@@ -328,5 +326,3 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     </main>
   );
 }
-
-    
