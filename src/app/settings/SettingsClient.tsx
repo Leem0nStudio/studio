@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Upload, Trash2, Save } from 'lucide-react';
+import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader } from 'lucide-react';
 import type { DataPack } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog"
+import { formatYaml } from '@/ai/flows/format-yaml-flow';
 
 const DATAPACKS_STORAGE_KEY = 'character_datapacks';
 
@@ -30,6 +31,7 @@ export default function SettingsClient() {
   const [newPackName, setNewPackName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isFormatting, setIsFormatting] = useState(false);
 
   useEffect(() => {
     try {
@@ -95,6 +97,25 @@ export default function SettingsClient() {
     setDataPacks(updatedPacks);
     toast({ title: 'Deleted!', description: `Data pack "${packNameToDelete}" was deleted.`});
   }
+  
+  const handleFormatYaml = async () => {
+    if (!newPackContent.trim()) {
+      toast({ title: 'Nothing to format', description: 'Please paste or import some content first.', variant: 'destructive'});
+      return;
+    }
+    setIsFormatting(true);
+    try {
+      const result = await formatYaml({ text: newPackContent });
+      setNewPackContent(result.formattedYaml);
+      toast({ title: 'Content Formatted!', description: 'The AI has structured the content as YAML.' });
+    } catch (error) {
+      console.error('Failed to format YAML:', error);
+      toast({ title: 'Formatting Error', description: 'Could not format the content at this time.', variant: 'destructive'});
+    } finally {
+      setIsFormatting(false);
+    }
+  };
+
 
   return (
     <div className="container mx-auto max-w-4xl p-4 font-body">
@@ -113,7 +134,7 @@ export default function SettingsClient() {
           <CardHeader>
             <CardTitle>Create New Data Pack</CardTitle>
             <CardDescription>
-              Import a YAML or TXT file to create a new data pack. It will be stored locally in your browser.
+              Import a file, paste content, and use the AI formatter to structure it correctly.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -133,13 +154,25 @@ export default function SettingsClient() {
               value={newPackName}
               onChange={e => setNewPackName(e.target.value)}
             />
-            <Textarea
-              value={newPackContent}
-              onChange={(e) => setNewPackContent(e.target.value)}
-              rows={15}
-              className="!text-xs font-mono bg-background p-4"
-              placeholder="Or paste YAML content here..."
-            />
+             <div className="relative">
+              <Textarea
+                value={newPackContent}
+                onChange={(e) => setNewPackContent(e.target.value)}
+                rows={15}
+                className="!text-xs font-mono bg-background p-4 pr-24"
+                placeholder="Paste or type content here, then click Format..."
+              />
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleFormatYaml} 
+                disabled={isFormatting || !newPackContent}
+                className="absolute top-2 right-2"
+              >
+                {isFormatting ? <Loader className="animate-spin h-4 w-4" /> : <Wand2 className="h-4 w-4 mr-1"/>}
+                {isFormatting ? '' : 'Format'}
+              </Button>
+            </div>
           </CardContent>
           <CardFooter>
              <Button onClick={handleSaveDataPack} disabled={isSaving || !newPackName || !newPackContent} className="w-full">
@@ -162,20 +195,22 @@ export default function SettingsClient() {
               dataPacks.map(pack => (
                 <div key={pack.name} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
                    <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
-                   <Dialog>
-                    <DialogTrigger asChild>
-                      <Button variant="ghost" size="sm">View</Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Viewing: {pack.name}</DialogTitle>
-                      </DialogHeader>
-                      <Textarea readOnly value={pack.yamlContent} rows={15} className="!text-xs font-mono"/>
-                    </DialogContent>
-                   </Dialog>
-                   <Button variant="destructive" size="icon" onClick={() => handleDeleteDataPack(pack.name)}>
-                     <Trash2 className="h-4 w-4"/>
-                   </Button>
+                   <div className="flex items-center gap-1">
+                     <Dialog>
+                      <DialogTrigger asChild>
+                        <Button variant="ghost" size="sm">View</Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Viewing: {pack.name}</DialogTitle>
+                        </DialogHeader>
+                        <Textarea readOnly value={pack.yamlContent} rows={15} className="!text-xs font-mono"/>
+                      </DialogContent>
+                     </Dialog>
+                     <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleDeleteDataPack(pack.name)}>
+                       <Trash2 className="h-4 w-4"/>
+                     </Button>
+                  </div>
                 </div>
               ))
             ) : (
