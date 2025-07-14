@@ -63,27 +63,29 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
       }
 
       const presetToLoadName = searchParams.get('load');
-      let initialState = {};
       
       if (presetToLoadName) {
         const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
         if (presetToLoad) {
-           setConfig(presetToLoad.config);
-           setCharacterImage(presetToLoad.image);
-           setPresetName(presetToLoad.name);
-           setSeed(presetToLoad.seed || '');
-           initialState = {
+           const initialState = {
              config: presetToLoad.config,
              presetName: presetToLoad.name,
              characterImage: presetToLoad.image,
              seed: presetToLoad.seed || ''
            };
+           setConfig(initialState.config);
+           setPresetName(initialState.presetName);
+           setCharacterImage(initialState.characterImage);
+           setSeed(initialState.seed);
+           setOriginalState(JSON.stringify(initialState));
            // Clean up URL
            router.replace('/creator', { scroll: false });
+        } else {
+            setOriginalState(captureState());
         }
+      } else {
+        setOriginalState(captureState());
       }
-      setOriginalState(JSON.stringify(initialState));
-
     } catch (error) {
       console.error("Failed to load data from localStorage", error);
       toast({ title: 'Error', description: 'Could not load data from your browser. It might be corrupted.', variant: 'destructive'});
@@ -91,22 +93,24 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
       localStorage.removeItem(DATAPACKS_STORAGE_KEY);
       setPresets([]);
       setDataPacks([]);
+      setOriginalState(captureState());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // This effect should only run once on mount
   
   const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
-    setConfig(presetToLoad.config);
-    setCharacterImage(presetToLoad.image);
-    setPresetName(presetToLoad.name);
-    setSeed(presetToLoad.seed || '');
-
-    setOriginalState(JSON.stringify({
+    const loadedState = {
         config: presetToLoad.config,
         presetName: presetToLoad.name,
         characterImage: presetToLoad.image,
         seed: presetToLoad.seed || ''
-    }));
+    };
+
+    setConfig(loadedState.config);
+    setCharacterImage(loadedState.characterImage);
+    setPresetName(loadedState.presetName);
+    setSeed(loadedState.seed);
+    setOriginalState(JSON.stringify(loadedState));
 
     if (showToast) {
         toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
@@ -160,10 +164,14 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     if (activePack) {
       try {
         const options = yaml.load(activePack.yamlContent) as CharacterOptions;
-        if (typeof options !== 'object' || options === null) {
-          throw new Error("YAML content is not a valid object.");
+        // Ensure the loaded content is a valid object, otherwise fallback gracefully.
+        if (typeof options === 'object' && options !== null) {
+          return options;
+        } else {
+            // This case handles YAML files that are valid but don't parse into an object, e.g., a simple string.
+             toast({ title: 'Data Pack Warning', description: `Content of "${activeTab}" is not a valid set of options.`, variant: 'destructive'});
+             return {};
         }
-        return options;
       } catch (e) {
         console.error("Error parsing YAML from data pack:", e);
         toast({ title: 'Data Pack Error', description: `Could not load options for "${activeTab}". The YAML might be invalid.`, variant: 'destructive'});
