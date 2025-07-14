@@ -39,7 +39,6 @@ Head:
   - Cherry earrings
   - Cross earrings
   - Dangle earrings
-  - diving mask on head
   - Drop earrings
   - earclip
   - earrings
@@ -50,12 +49,13 @@ Head:
   - hairclip
   - hairpin
   - Heart earrings
-  - mask on head
   - pentacle earring
   - Single earring
   - Strawberry earrings
   - Tassel earrings
   - towel on head
+  - diving mask on head
+  - mask on head
 Face:
   - visor (armor)
   - armor mask
@@ -81,10 +81,10 @@ Face:
   - wolf mask
   - oxygen mask
 Neck:
+  - collar chain
   - headphones around neck
   - goggles around neck
   - towel around neck
-  - collar chain
 Shoulders:
   - bare shoulders
   - armoured shoulders pads
@@ -93,6 +93,7 @@ Shoulders:
   - insignia
   - plain epaulettes
   - towel on one shoulder
+  - shawl
 "Upper Torso":
   - bulletproof vest
   - chainmail
@@ -113,7 +114,6 @@ Shoulders:
   - chest belt
   - chest harness
   - Medal
-  - shawl
   - suspenders
   - armored leotard
   - backless leotard
@@ -165,6 +165,20 @@ Shoulders:
   - big breasts
   - medium breasts
   - small breasts
+Waist:
+  - ammunition belt
+  - belt
+  - belly chain
+  - belt pouch
+  - buckle
+  - chastity belt
+  - condom belt
+  - garter belt
+  - harness
+  - o-ring harness
+  - utility belt
+  - sweater around waist
+  - towel around waist
 "Lower Torso":
   - bikini armor
   - crotch armor
@@ -209,54 +223,20 @@ Shoulders:
   - yoga pants
   - hakama
   - loincloth
-  - sweatpant
-Waist:
-  - ammunition belt
-  - belt
-  - belly chain
-  - belt pouch
-  - buckle
-  - chastity belt
-  - condom belt
-  - garter belt
-  - harness
-  - o-ring harness
-  - utility belt
-  - sweater around waist
-  - towel around waist
+  - sweatpants
 Arms:
   - arm guards
   - bracer
   - elbow pads
   - Gauntlets
-  - shoulder pads
   - arm belt
   - arm holster
   - arm warmers
   - arm wrap
   - armband
   - armlet
-  - bracelet
   - detached sleeves
-  - elbow gloves
-  - fingerless gloves
-  - fishnet gloves
-  - gloves
-  - hand wraps
-  - mittens
-  - mma gloves
-  - oven mitts
-  - paw gloves
-  - rubber gloves
-  - single elbow glove
-  - single fingerless glove
-  - Sleeve Cuffs
-  - spiked gloves
   - wide sleeves
-  - wrist cuffs
-  - wrist scrunchie
-  - wrist wrap
-  - wristband
 Hands:
   - bag
   - baseball mitt
@@ -267,7 +247,6 @@ Hands:
   - Handcuffs
   - handbag
   - multiple rings
-  - partially fingerless gloves
   - pouch
   - ring
   - satchel
@@ -277,6 +256,26 @@ Hands:
   - watch
   - wristwatch
   - zipper
+  - bracelet
+  - elbow gloves
+  - fingerless gloves
+  - fishnet gloves
+  - gloves
+  - hand wraps
+  - mittens
+  - mma gloves
+  - oven mitts
+  - paw gloves
+  - partially fingerless gloves
+  - rubber gloves
+  - single elbow glove
+  - single fingerless glove
+  - Sleeve Cuffs
+  - spiked gloves
+  - wrist cuffs
+  - wrist scrunchie
+  - wrist wrap
+  - wristband
 Legs:
   - leg armor
   - ankle garter
