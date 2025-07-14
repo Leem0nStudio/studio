@@ -10,6 +10,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 
 const PRESETS_STORAGE_KEY = 'character_presets';
 const DATAPACKS_STORAGE_KEY = 'character_datapacks';
+const MULTI_SELECT_CATEGORIES = ['Enhancer']; // Categories that allow multiple selections
 
 interface UseCharacterCreatorProps {
   baseCharacterOptions: GenderCharacterOptions;
@@ -25,6 +26,10 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
+
+  const isCategoryMultiSelect = useCallback((category: string) => {
+    return MULTI_SELECT_CATEGORIES.includes(category);
+  }, []);
 
   // Load presets, data packs, and character from URL search params on initial mount.
   useEffect(() => {
@@ -131,7 +136,22 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   };
 
   const handleOptionSelect = (category: string, value: string) => {
-    const newConfig = { ...config, [category]: value };
+    const newConfig = { ...config };
+
+    if (isCategoryMultiSelect(category)) {
+      const currentValues = (newConfig[category] as string[] || []);
+      if (currentValues.includes(value)) {
+        // Remove if already selected
+        newConfig[category] = currentValues.filter(v => v !== value);
+      } else {
+        // Add if not selected
+        newConfig[category] = [...currentValues, value];
+      }
+    } else {
+      // Single select logic
+      newConfig[category] = value;
+    }
+
     // Reset gender-specific options if gender changes
     if (category === 'Gender' && value !== config.Gender) {
         Object.keys(baseCharacterOptions.Male).forEach(key => delete newConfig[key]);
@@ -179,6 +199,9 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     const randomConfig: CharacterConfiguration = { ...config }; 
 
     categoriesToRandomize.forEach(category => {
+      // Skip multi-select for now, can be implemented later
+      if (isCategoryMultiSelect(category)) return;
+
       if (category === 'Gender') { // Handle gender separately if needed
         const genders = ['Male', 'Female', 'Non-binary'];
         randomConfig['Gender'] = genders[Math.floor(Math.random() * genders.length)];
@@ -214,5 +237,8 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     seed,
     setSeed,
     getOptionsForCategory,
+    isCategoryMultiSelect
   };
 }
+
+    

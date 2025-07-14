@@ -1,9 +1,10 @@
 
 'use client';
 
-import type { GenderCharacterOptions, CharacterConfiguration } from '@/lib/types';
+import type { GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon } from 'lucide-react';
 import {
   Dialog,
@@ -44,49 +45,60 @@ const wizardSteps = [
   },
 ];
 
-const CategorySelection = ({ category, config, getOptionsForCategory, onSelect }: {
+const CategorySelection = ({ 
+  category, 
+  config, 
+  getOptionsForCategory, 
+  onSelect,
+  isMultiSelect 
+}: {
   category: string;
-  config: CharacterConfiguration;
+  config: any;
   getOptionsForCategory: (category: string) => { options: any; packSources: any; };
   onSelect: (category: string, value: string) => void;
+  isMultiSelect: boolean;
 }) => {
   const { options: categoryOptions } = getOptionsForCategory(category);
-  const currentSelection = config[category] || ' ';
-  
+  const currentSelection = config[category] || (isMultiSelect ? [] : ' ');
+
+  const isSelected = (option: string) => {
+    if (isMultiSelect) {
+      return Array.isArray(currentSelection) && currentSelection.includes(option);
+    }
+    return currentSelection === option;
+  };
+
   return (
-    <Card className="flex flex-col">
-      <CardHeader className="p-3 border-b">
-        <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
-      </CardHeader>
-      <ScrollArea className="h-64">
-        <CardContent className="p-2">
+    <ScrollArea className="h-64">
+      <CardContent className="p-2">
+        {!isMultiSelect && (
             <div className="grid grid-cols-2 gap-2">
-              <Card 
-                className={`cursor-pointer hover:bg-muted ${currentSelection === ' ' ? 'bg-primary text-primary-foreground' : ''}`}
+            <Card 
+                className={`cursor-pointer hover:bg-muted ${isSelected(' ') ? 'bg-primary text-primary-foreground' : ''}`}
                 onClick={() => onSelect(category, ' ')}
-              >
+            >
                 <CardContent className="p-2 text-center text-xs">None</CardContent>
-              </Card>
+            </Card>
             </div>
-          {Object.entries(categoryOptions).map(([packName, options]) => (
-            <div key={packName} className="mt-2">
-              <h4 className="text-xs uppercase text-muted-foreground mb-2 px-1">{packName}</h4>
-              <div className="grid grid-cols-2 gap-2">
-                {Array.isArray(options) && options.map((option) => (
-                  <Card 
-                    key={`${category}-${packName}-${option}`} 
-                    className={`cursor-pointer hover:bg-muted ${currentSelection === option ? 'bg-primary text-primary-foreground' : ''}`}
-                    onClick={() => onSelect(category, option)}
-                  >
-                    <CardContent className="p-2 text-center text-xs">{option}</CardContent>
-                  </Card>
-                ))}
-              </div>
+        )}
+        {Object.entries(categoryOptions).map(([packName, options]) => (
+          <div key={packName} className="mt-2">
+            <h4 className="text-xs uppercase text-muted-foreground mb-2 px-1">{packName}</h4>
+            <div className="grid grid-cols-2 gap-2">
+              {Array.isArray(options) && options.map((option) => (
+                <Card 
+                  key={`${category}-${packName}-${option}`} 
+                  className={`cursor-pointer hover:bg-muted ${isSelected(option) ? 'bg-primary text-primary-foreground' : ''}`}
+                  onClick={() => onSelect(category, option)}
+                >
+                  <CardContent className="p-2 text-center text-xs">{option}</CardContent>
+                </Card>
+              ))}
             </div>
-          ))}
-        </CardContent>
-      </ScrollArea>
-    </Card>
+          </div>
+        ))}
+      </CardContent>
+    </ScrollArea>
   );
 };
 
@@ -107,6 +119,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     seed,
     setSeed,
     getOptionsForCategory,
+    isCategoryMultiSelect,
   } = useCharacterCreator({ baseCharacterOptions });
 
   const [step, setStep] = useState(0);
@@ -114,6 +127,19 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [activeAccordionItem, setActiveAccordionItem] = useState<string | undefined>(undefined);
+
+  const currentStepInfo = wizardSteps[step];
+
+  useEffect(() => {
+    // Open the first category of the current step by default
+    if (currentStepInfo && currentStepInfo.categories.length > 0) {
+      setActiveAccordionItem(currentStepInfo.categories[0]);
+    } else {
+      setActiveAccordionItem(undefined);
+    }
+  }, [step, currentStepInfo]);
+
 
   useEffect(() => {
     setEditablePrompt(generatedPrompt);
@@ -122,6 +148,23 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
   const handleEditablePromptChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setEditablePrompt(e.target.value);
   }
+
+  const handleSelectionAndAdvance = (category: string, value: string) => {
+    handleOptionSelect(category, value);
+
+    // If it's a single select category, advance to the next one
+    if (!isCategoryMultiSelect(category)) {
+      const currentCategories = wizardSteps[step].categories;
+      const currentIndex = currentCategories.indexOf(category);
+      if (currentIndex < currentCategories.length - 1) {
+        setActiveAccordionItem(currentCategories[currentIndex + 1]);
+      } else {
+        // Last item, so close it. Or advance step? For now, just close.
+        setActiveAccordionItem(undefined);
+      }
+    }
+  };
+
 
   const handleImprovePrompt = async () => {
     setIsImprovingPrompt(true);
@@ -163,7 +206,6 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     event.target.value = ''; // Reset file input
   };
   
-  const currentStepInfo = wizardSteps[step];
   const progressValue = ((step + 1) / wizardSteps.length) * 100;
 
   const renderStepContent = () => {
@@ -229,17 +271,35 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     }
 
     return (
-      <div className="space-y-4">
-        {currentStepInfo.categories.map(category => (
-          <CategorySelection 
-            key={category}
-            category={category}
-            config={config}
-            getOptionsForCategory={getOptionsForCategory}
-            onSelect={handleOptionSelect}
-          />
-        ))}
-      </div>
+       <Accordion 
+          type="single" 
+          collapsible 
+          className="w-full space-y-2"
+          value={activeAccordionItem}
+          onValueChange={setActiveAccordionItem}
+       >
+        {currentStepInfo.categories.map(category => {
+          const isMulti = isCategoryMultiSelect(category);
+          return (
+            <AccordionItem value={category} key={category} className="border-b-0">
+              <AccordionTrigger>
+                 <CardHeader className="p-3 w-full text-left">
+                  <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
+                </CardHeader>
+              </AccordionTrigger>
+              <AccordionContent>
+                <CategorySelection 
+                  category={category}
+                  config={config}
+                  getOptionsForCategory={getOptionsForCategory}
+                  onSelect={handleSelectionAndAdvance}
+                  isMultiSelect={isMulti}
+                />
+              </AccordionContent>
+            </AccordionItem>
+          )
+        })}
+      </Accordion>
     );
   };
 
@@ -339,3 +399,5 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     </main>
   );
 }
+
+    

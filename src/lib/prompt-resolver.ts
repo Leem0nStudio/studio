@@ -23,10 +23,15 @@ const promptOrder = [
 ];
 
 export function resolvePrompt(config: CharacterConfiguration): string {
-  // Create a clean list of all selected features, filtering out empty ones.
-  const allFeatures = Object.entries(config)
-    .map(([key, value]) => ({ key, value: value?.trim() }))
-    .filter(item => item.value && item.value !== " ");
+  // Create a clean list of all selected features, filtering out empty or whitespace-only ones.
+  const allFeatures: { key: string; value: string | string[] }[] = Object.entries(config)
+    .map(([key, value]) => ({ key, value }))
+    .filter(item => {
+      if (Array.isArray(item.value)) {
+        return item.value.length > 0;
+      }
+      return typeof item.value === 'string' && item.value.trim() && item.value.trim() !== " ";
+    });
 
   if (allFeatures.length === 0) {
     return 'A fantasy character.';
@@ -53,10 +58,10 @@ export function resolvePrompt(config: CharacterConfiguration): string {
       if (indexB === -1) return -1;
       return indexA - indexB;
     })
-    .map(f => f.value);
+    .flatMap(f => (Array.isArray(f.value) ? f.value : [f.value])); // Flatten array values
   
-  let promptParts = ['A fantasy character'];
-  if (gender) {
+  let promptParts: (string | undefined)[] = ['A fantasy character'];
+  if (gender && typeof gender === 'string') {
     promptParts.push(gender);
   }
   
@@ -75,5 +80,7 @@ export function resolvePrompt(config: CharacterConfiguration): string {
 
   promptParts.push(...sortedOtherFeatures);
   
-  return `${promptParts.join(', ')}.`;
+  return `${promptParts.filter(Boolean).join(', ')}.`;
 }
+
+    

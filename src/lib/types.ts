@@ -14,7 +14,7 @@ export type GenderCharacterOptions = {
 };
 
 export type CharacterConfiguration = {
-  [category:string]: string;
+  [category:string]: string | string[]; // Allow string or array of strings for multi-select
 };
 
 export interface Preset {
@@ -29,5 +29,7 @@ export interface DataPack {
     name: string;
     yamlContent: string;
 }
+
+    
 
     
