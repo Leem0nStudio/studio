@@ -1,6 +1,6 @@
 'use client';
 
-import type { CharacterOptions, GenderCharacterOptions } from '@/lib/types';
+import type { GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -10,7 +10,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, Dices, Save, Copy, Loader, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal, Lock, Unlock, Share2, Import } from 'lucide-react';
 import {
   Dialog,
@@ -110,7 +109,9 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     handleSavePreset();
   }
   
-  const { packName: activePackName, options: activeOptions } = getOptionsForCategory(activeCategory);
+  const { options: categoryOptions, packSources } = getOptionsForCategory(activeCategory);
+  const currentSelection = config[activeCategory] || ' ';
+  const selectionSource = packSources[currentSelection] || (currentSelection === ' ' ? 'Base' : '');
 
   return (
     <main className="bg-background text-foreground min-h-screen font-body">
@@ -217,11 +218,13 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
 
           {/* Options Panel */}
           <Card className="w-[320px] flex flex-col">
+            <CardHeader className="p-2 border-b-3">
+                <CardTitle className="text-sm">{activeCategory.replace(/-/g, ' ')}</CardTitle>
+                <CardDescription className="text-xs pt-1">
+                  Selected: <span className="text-foreground">{currentSelection === ' ' ? 'None' : currentSelection}</span> ({selectionSource})
+                </CardDescription>
+            </CardHeader>
              {activeCategory === 'Gender' ? (
-                <>
-                <CardHeader className="p-2 border-b-3">
-                  <CardTitle className="text-sm">Gender</CardTitle>
-                </CardHeader>
                 <CardContent className="p-2">
                     <Select onValueChange={(value) => handleOptionSelect('Gender', value)} value={selectedGender || ''}>
                         <SelectTrigger className="w-full">
@@ -234,39 +237,36 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
                         </SelectContent>
                     </Select>
                 </CardContent>
-                </>
              ) : (
-                <Tabs value={activePackName} className="flex flex-col h-full">
-                    <CardHeader className="p-0 border-b-3">
-                        <TabsList className="w-full justify-start p-1 h-auto">
-                            <TabsTrigger value="base">Base</TabsTrigger>
-                            {dataPacks.map(pack => (
-                            <TabsTrigger key={pack.name} value={pack.name}>{pack.name}</TabsTrigger>
-                            ))}
-                        </TabsList>
-                    </CardHeader>
-                    <ScrollArea className="flex-1">
-                        <TabsContent value={activePackName} className="p-2 mt-0">
-                            <div className="grid grid-cols-2 gap-2">
-                                <Card 
-                                    className={`cursor-pointer hover:border-primary ${(!config[activeCategory] || config[activeCategory] === ' ') ? 'border-primary' : ''}`}
-                                    onClick={() => handleOptionSelect(activeCategory, ' ')}
-                                >
-                                    <CardContent className="p-2 text-center text-xs">None</CardContent>
-                                </Card>
-                                {Array.isArray(activeOptions) && activeOptions.map((option, index) => (
-                                    <Card 
-                                        key={`${activeCategory}-${index}`} 
-                                        className={`cursor-pointer hover:border-primary ${config[activeCategory] === option ? 'border-primary' : ''}`}
-                                        onClick={() => handleOptionSelect(activeCategory, option)}
-                                    >
-                                        <CardContent className="p-2 text-center text-xs">{option}</CardContent>
-                                    </Card>
-                                ))}
-                            </div>
-                        </TabsContent>
-                    </ScrollArea>
-                </Tabs>
+              <ScrollArea className="flex-1">
+                <CardContent className="p-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <Card 
+                      className={`cursor-pointer hover:border-primary ${currentSelection === ' ' ? 'border-primary' : 'border-border'}`}
+                      onClick={() => handleOptionSelect(activeCategory, ' ')}
+                    >
+                      <CardContent className="p-2 text-center text-xs">None</CardContent>
+                    </Card>
+                  </div>
+                  
+                  {Object.entries(categoryOptions).map(([packName, options]) => (
+                    <div key={packName} className="mt-2">
+                      <h4 className="text-xs uppercase text-muted-foreground mb-2 px-1">{packName}</h4>
+                      <div className="grid grid-cols-2 gap-2">
+                        {Array.isArray(options) && options.map((option) => (
+                          <Card 
+                            key={`${activeCategory}-${packName}-${option}`} 
+                            className={`cursor-pointer hover:border-primary ${currentSelection === option ? 'border-primary' : 'border-border'}`}
+                            onClick={() => handleOptionSelect(activeCategory, option)}
+                          >
+                            <CardContent className="p-2 text-center text-xs">{option}</CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </ScrollArea>
              )}
           </Card>
         </div>
@@ -336,3 +336,5 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     </main>
   );
 }
+
+    

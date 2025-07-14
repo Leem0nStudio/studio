@@ -3,6 +3,10 @@ export type CharacterOptions = {
   [category: string]: string[];
 };
 
+export type CategoryOptions = {
+  [packName: string]: string[];
+}
+
 export type GenderCharacterOptions = {
   Common: CharacterOptions;
   Male: CharacterOptions;
@@ -10,7 +14,7 @@ export type GenderCharacterOptions = {
 };
 
 export type CharacterConfiguration = {
-  [category: string]: string;
+  [category:string]: string;
 };
 
 export interface Preset {
@@ -25,3 +29,5 @@ export interface DataPack {
     name: string;
     yamlContent: string;
 }
+
+    
