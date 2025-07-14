@@ -221,51 +221,6 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
   );
 }
 
-function CharacterActionsDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate: (presetName: string, newStory: string) => void }) {
-    const { toast } = useToast();
-
-    const handleCopy = (text: string) => {
-        if(!text) return;
-        navigator.clipboard.writeText(text);
-        toast({ title: 'Copied to clipboard!' });
-    };
-    
-    return (
-        <DialogContent className="font-body w-[95vw] max-w-md">
-            <DialogHeader>
-                <DialogTitle>{preset.name}</DialogTitle>
-                <DialogDescription>Manage your character's story and prompt.</DialogDescription>
-            </DialogHeader>
-            <div className="grid grid-cols-1 gap-4 py-4">
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button variant="outline" className="justify-start"><Bot className="mr-2 h-4 w-4"/> View / Generate Story</Button>
-                    </DialogTrigger>
-                    <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} />
-                </Dialog>
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button variant="outline" className="justify-start"><FileText className="mr-2 h-4 w-4"/> View / Improve Prompt</Button>
-                    </DialogTrigger>
-                    <PromptDialog preset={preset} />
-                </Dialog>
-                {preset.seed && (
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase text-muted-foreground">Image Seed</label>
-                    <div className="flex items-center gap-2">
-                      <Input readOnly value={preset.seed} className="!text-sm" />
-                      <Button size="icon" variant="outline" onClick={() => handleCopy(preset.seed!)}>
-                          <Copy className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                )}
-            </div>
-        </DialogContent>
-    );
-}
-
-
 export default function GalleryClient() {
   const { toast } = useToast();
   const [presets, setPresets] = useState<Preset[]>([]);
@@ -318,38 +273,44 @@ export default function GalleryClient() {
       {presets.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {presets.map(preset => (
-             <Dialog key={preset.name}>
-                <Card className="flex flex-col">
-                <CardHeader>
-                    <CardTitle>{preset.name}</CardTitle>
-                    <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || 'No story generated yet.'}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex-grow flex items-center justify-center bg-black/20">
-                    {preset.image ? (
-                    <Image src={preset.image} alt={preset.name} width={250} height={250} className="object-contain max-h-[250px] w-auto"/>
-                    ) : (
-                    <div className="text-center text-muted-foreground text-sm p-8">
-                        <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
-                        <p>No Image</p>
-                    </div>
-                    )}
-                </CardContent>
-                <CardFooter className="flex justify-between mt-auto p-2 border-t-3">
-                    <Button variant="destructive" size="icon" onClick={() => handleDeletePreset(preset.name)}>
-                      <Trash2 className="h-4 w-4"/>
-                    </Button>
-                    <div className="flex gap-2">
-                         <DialogTrigger asChild>
-                            <Button size="sm" variant="outline"><Bot className="h-4 w-4 mr-1"/> Actions</Button>
-                        </DialogTrigger>
-                        <Button size="sm" onClick={() => handleLoadCharacter(preset)}>
-                            Load
-                        </Button>
-                    </div>
-                </CardFooter>
-                </Card>
-                <CharacterActionsDialog preset={preset} onStoryUpdate={handleStoryUpdate} />
-            </Dialog>
+             <Card key={preset.name} className="flex flex-col">
+              <CardHeader>
+                  <CardTitle>{preset.name}</CardTitle>
+                  <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || 'No story generated yet.'}</CardDescription>
+              </CardHeader>
+              <CardContent className="flex-grow flex items-center justify-center bg-black/20">
+                  {preset.image ? (
+                  <Image src={preset.image} alt={preset.name} width={250} height={250} className="object-contain max-h-[250px] w-auto"/>
+                  ) : (
+                  <div className="text-center text-muted-foreground text-sm p-8">
+                      <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
+                      <p>No Image</p>
+                  </div>
+                  )}
+              </CardContent>
+              <CardFooter className="flex justify-between mt-auto p-2 border-t-3">
+                  <Button variant="destructive" size="icon" onClick={() => handleDeletePreset(preset.name)}>
+                    <Trash2 className="h-4 w-4"/>
+                  </Button>
+                  <div className="flex gap-2">
+                      <Dialog>
+                          <DialogTrigger asChild>
+                              <Button size="sm" variant="outline"><Bot className="h-4 w-4 mr-1"/> Story</Button>
+                          </DialogTrigger>
+                          <StoryDialog preset={preset} onStoryUpdate={handleStoryUpdate} />
+                      </Dialog>
+                      <Dialog>
+                          <DialogTrigger asChild>
+                              <Button size="sm" variant="outline"><FileText className="h-4 w-4 mr-1"/> Prompt</Button>
+                          </DialogTrigger>
+                          <PromptDialog preset={preset} />
+                      </Dialog>
+                      <Button size="sm" onClick={() => handleLoadCharacter(preset)}>
+                          Load
+                      </Button>
+                  </div>
+              </CardFooter>
+            </Card>
           ))}
         </div>
       ) : (
