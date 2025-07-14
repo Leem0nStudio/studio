@@ -17,19 +17,26 @@ import { translateText } from '@/ai/flows/translate-text-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
+const API_KEY_STORAGE_KEY = 'google_api_key';
 
 function PromptDialog({ preset }: { preset: Preset }) {
     const { toast } = useToast();
     const [isImproving, setIsImproving] = useState(false);
     const [improvedPrompt, setImprovedPrompt] = useState('');
     const originalPrompt = resolvePrompt(preset.config);
+    const [apiKey, setApiKey] = useState<string | undefined>(undefined);
+
+    useEffect(() => {
+        setApiKey(localStorage.getItem(API_KEY_STORAGE_KEY) || undefined);
+    }, []);
 
     const handleImprovePrompt = async () => {
         setIsImproving(true);
         setImprovedPrompt('');
         try {
-            const result = await improvePrompt({ prompt: originalPrompt });
+            const result = await improvePrompt({ prompt: originalPrompt, apiKey });
             setImprovedPrompt(result.refinedPrompt);
         } catch (error) {
             console.error('Failed to improve prompt:', error);
@@ -102,6 +109,13 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
   const [isTranslating, setIsTranslating] = useState(false);
   const { toast } = useToast();
   const generatedPrompt = resolvePrompt(preset.config);
+  const [apiKey, setApiKey] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    setApiKey(localStorage.getItem(API_KEY_STORAGE_KEY) || undefined);
+    setStory(preset.story || '');
+    setTranslatedStory('');
+  }, [preset]);
   
   const languageOptions = [
       { value: 'Spanish', label: 'Spanish' },
@@ -115,7 +129,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
     setStory('');
     setTranslatedStory('');
     try {
-      const result = await generateStory({ prompt: generatedPrompt });
+      const result = await generateStory({ prompt: generatedPrompt, apiKey });
       setStory(result.story);
       onStoryUpdate(preset.name, result.story);
     } catch (error) {
@@ -131,7 +145,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
     setIsTranslating(true);
     setTranslatedStory('');
     try {
-      const result = await translateText({ text: story, targetLanguage });
+      const result = await translateText({ text: story, targetLanguage, apiKey });
       setTranslatedStory(result.translatedText);
     } catch (error) {
       console.error('Failed to translate story:', error);

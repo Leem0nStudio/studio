@@ -8,13 +8,14 @@
  * - ImprovePromptOutput - The output type for the improvePrompt function.
  */
 
-import {ai} from '@/ai/genkit';
+import {getAi} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const ImprovePromptInputSchema = z.object({
   prompt: z
     .string()
     .describe('The prompt to be improved for generating character art.'),
+  apiKey: z.string().optional().describe('The user provided Google AI API key.'),
 });
 export type ImprovePromptInput = z.infer<typeof ImprovePromptInputSchema>;
 
@@ -27,7 +28,7 @@ export async function improvePrompt(input: ImprovePromptInput): Promise<ImproveP
   return improvePromptFlow(input);
 }
 
-const prompt = ai.definePrompt({
+const prompt = getAi().definePrompt({
   name: 'improvePromptPrompt',
   input: {schema: ImprovePromptInputSchema},
   output: {schema: ImprovePromptOutputSchema},
@@ -41,14 +42,14 @@ const prompt = ai.definePrompt({
   Refined Prompt:`,
 });
 
-const improvePromptFlow = ai.defineFlow(
+const improvePromptFlow = getAi().defineFlow(
   {
     name: 'improvePromptFlow',
     inputSchema: ImprovePromptInputSchema,
     outputSchema: ImprovePromptOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    const {output} = await getAi(input.apiKey).run(prompt(input));
     return output!;
   }
 );

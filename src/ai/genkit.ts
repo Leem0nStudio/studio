@@ -1,7 +1,13 @@
-import {genkit} from 'genkit';
-import {googleAI} from '@genkit-ai/googleai';
+import {genkit, Genkit} from 'genkit';
+import {googleAI, GoogleAIPluginParams} from '@genkit-ai/googleai';
 
-export const ai = genkit({
-  plugins: [googleAI()],
-  model: 'googleai/gemini-1.5-flash-latest',
-});
+const basePlugins: GoogleAIPluginParams[] = [googleAI()];
+
+export function getAi(apiKey?: string): Genkit {
+  const plugins = apiKey ? [googleAI({apiKey})] : basePlugins;
+
+  return genkit({
+    plugins,
+    model: 'googleai/gemini-1.5-flash-latest',
+  });
+}

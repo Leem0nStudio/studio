@@ -9,12 +9,13 @@
  * - TranslateTextOutput - The return type for the translateText function.
  */
 
-import {ai} from '@/ai/genkit';
+import {getAi} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const TranslateTextInputSchema = z.object({
   text: z.string().describe('The text to be translated.'),
   targetLanguage: z.string().describe('The target language for translation (e.g., "Spanish", "French", "Japanese").'),
+  apiKey: z.string().optional().describe('The user provided Google AI API key.'),
 });
 export type TranslateTextInput = z.infer<typeof TranslateTextInputSchema>;
 
@@ -29,7 +30,7 @@ export async function translateText(
   return translateTextFlow(input);
 }
 
-const prompt = ai.definePrompt({
+const prompt = getAi().definePrompt({
   name: 'translateTextPrompt',
   input: {schema: TranslateTextInputSchema},
   output: {schema: TranslateTextOutputSchema},
@@ -40,14 +41,14 @@ Text:
 `,
 });
 
-const translateTextFlow = ai.defineFlow(
+const translateTextFlow = getAi().defineFlow(
   {
     name: 'translateTextFlow',
     inputSchema: TranslateTextInputSchema,
     outputSchema: TranslateTextOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    const {output} = await getAi(input.apiKey).run(prompt(input));
     return output!;
   }
 );

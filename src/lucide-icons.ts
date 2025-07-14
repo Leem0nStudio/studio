@@ -16,5 +16,8 @@ export {
     FileText,
     Wand2,
     AlertTriangle,
-    PlusCircle
+    PlusCircle,
+    KeyRound,
+    Eye,
+    EyeOff
 } from 'lucide-react';
