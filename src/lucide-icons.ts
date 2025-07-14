@@ -11,5 +11,6 @@ export {
     Sparkles,
     Languages,
     Image as ImageIcon,
-    GalleryHorizontal
+    GalleryHorizontal,
+    Bot
 } from 'lucide-react';

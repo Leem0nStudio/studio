@@ -21,15 +21,14 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogClose,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useCharacterCreator } from '@/hooks/useCharacterCreator';
 import { useState, useEffect, useRef } from 'react';
-import { generateStory } from '@/ai/flows/generate-story-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
-import { translateText } from '@/ai/flows/translate-text-flow';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
@@ -54,10 +53,6 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     handleRandomize,
   } = useCharacterCreator({ baseCharacterOptions });
 
-  const [story, setStory] = useState('');
-  const [translatedStory, setTranslatedStory] = useState('');
-  const [isGeneratingStory, setIsGeneratingStory] = useState(false);
-  const [isTranslating, setIsTranslating] = useState(false);
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const { toast } = useToast();
@@ -67,41 +62,6 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     setEditablePrompt(generatedPrompt);
   }, [generatedPrompt]);
   
-  useEffect(() => {
-    const preset = presets.find(p => p.name === presetName);
-    setStory(preset?.story || '');
-    setTranslatedStory('');
-  }, [presetName, presets]);
-
-  const handleGenerateStory = async () => {
-    setIsGeneratingStory(true);
-    setStory('');
-    setTranslatedStory('');
-    try {
-      const result = await generateStory({ prompt: editablePrompt });
-      setStory(result.story);
-    } catch (error) {
-      console.error('Failed to generate story:', error);
-      toast({ title: 'Error', description: 'Could not write a story for this character.', variant: 'destructive'});
-    } finally {
-      setIsGeneratingStory(false);
-    }
-  };
-  
-  const handleTranslateStory = async () => {
-    if (!story) return;
-    setIsTranslating(true);
-    setTranslatedStory('');
-    try {
-      const result = await translateText({ text: story, targetLanguage: 'Spanish' });
-      setTranslatedStory(result.translatedText);
-    } catch (error) {
-      console.error('Failed to translate story:', error);
-      toast({ title: 'Error', description: 'Could not translate the story.', variant: 'destructive'});
-    } finally {
-      setIsTranslating(false);
-    }
-  };
 
   const handleImprovePrompt = async () => {
     setIsImprovingPrompt(true);
@@ -135,12 +95,12 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     event.target.value = ''; // Reset file input
   };
   
-  const handleSaveWithStory = () => {
+  const handleSave = () => {
     if (!presetName) {
         toast({ title: 'Error', description: 'Please name your character before saving.', variant: 'destructive'});
         return;
     }
-    handleSavePreset(story);
+    handleSavePreset();
   }
 
   return (
@@ -246,39 +206,29 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
         </div>
         
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button className="w-full h-14 text-base">VIEW &amp; GENERATE</Button>
-            </DialogTrigger>
-            <DialogContent className="font-body w-[95vw] max-w-2xl max-h-[90vh] flex flex-col">
-              <DialogHeader>
-                <DialogTitle>Refine Prompt &amp; Generate Story</DialogTitle>
-              </DialogHeader>
-              <div className="flex-1 min-h-0">
-                <ScrollArea className="h-full pr-4 -mr-4">
-                  <div className="flex flex-col gap-4 py-4">
-                    {/* Character Name & Save */}
-                    <div className="flex gap-2 items-end">
-                         <div className="flex-1">
-                            <label className="text-xs uppercase">Character Name</label>
-                            <Input 
-                                value={presetName}
-                                onChange={(e) => setPresetName(e.target.value)}
-                                placeholder="My Awesome Character"
-                                className="!text-sm"
-                            />
-                        </div>
-                        <Button onClick={handleSaveWithStory} disabled={!presetName}><Save className="h-4 w-4 mr-1"/>Save</Button>
-                    </div>
-
-                    {/* Image & Prompt */}
-                    <div className="flex gap-4">
-                        {characterImage && (
-                            <div className="w-1/4">
-                                <Image src={characterImage} alt="Character" width={100} height={100} className="rounded-md object-cover aspect-square"/>
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button className="w-full h-14 text-base">VIEW &amp; SAVE</Button>
+                </DialogTrigger>
+                <DialogContent className="font-body w-[95vw] max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Save Character</DialogTitle>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-4 py-4">
+                        <div className="flex gap-2 items-end">
+                            <div className="flex-1">
+                                <label className="text-xs uppercase">Character Name</label>
+                                <Input 
+                                    value={presetName}
+                                    onChange={(e) => setPresetName(e.target.value)}
+                                    placeholder="My Awesome Character"
+                                    className="!text-sm"
+                                />
                             </div>
-                        )}
-                        <div className="flex-1 space-y-2">
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-xs uppercase">Prompt Preview</label>
                             <Textarea 
                               value={editablePrompt} 
                               onChange={(e) => setEditablePrompt(e.target.value)}
@@ -295,53 +245,16 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                             </div>
                         </div>
                     </div>
-
-                    {/* Generate Story Button */}
-                    <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full">
-                      {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                      {isGeneratingStory ? 'Generating Story...' : 'Generate Story'}
-                    </Button>
-                    
-                    {/* Story & Translation Results */}
-                    {(isGeneratingStory || story) && (
-                      <div className="space-y-4">
-                         {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
-                        {story && (
-                            <div className="relative p-4 border-4 border-black bg-white rounded-none space-y-2">
-                                <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
-                                <div className="flex justify-end gap-2 mt-2">
-                                  <Button size="icon" variant="ghost" className="shrink-0 h-8 w-8" onClick={() => handleCopy(story)}>
-                                    <Copy className="h-4 w-4" />
-                                  </Button>
-                                  <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" variant="outline" className="flex-1">
-                                    {isTranslating ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Languages className="mr-2 h-4 w-4" />}
-                                    {isTranslating ? 'Translating...' : 'Translate'}
-                                  </Button>
-                                </div>
-                            </div>
-                        )}
-
-                        {(isTranslating || translatedStory) && (
-                          <div className="relative p-4 border-4 border-black bg-white rounded-none">
-                            {isTranslating && !translatedStory && <p className="text-sm text-center animate-pulse">Translating...</p>}
-                            {translatedStory && <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>}
-                            <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
-                              <Copy className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </ScrollArea>
-              </div>
-              <DialogFooter className="!mt-auto pt-4 border-t border-border">
-                <DialogClose asChild>
-                  <Button variant="outline" className="w-full">Close</Button>
-                </DialogClose>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+                     <DialogFooter className="!mt-auto pt-4 border-t border-border">
+                        <DialogClose asChild>
+                            <Button variant="outline">Cancel</Button>
+                        </DialogClose>
+                        <DialogClose asChild>
+                            <Button onClick={handleSave} disabled={!presetName}><Save className="h-4 w-4 mr-1"/>Save Character</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
       </div>
     </main>

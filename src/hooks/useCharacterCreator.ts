@@ -6,7 +6,7 @@ import type { CharacterConfiguration, Preset, CharacterOptions, DataPack } from 
 import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
-import { characterOptions as baseCharacterOptionsData } from '@/lib/character-options';
+import { useSearchParams } from 'next/navigation';
 
 const PRESETS_STORAGE_KEY = 'character_presets';
 const DATAPACKS_STORAGE_KEY = 'character_datapacks';
@@ -23,7 +23,9 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const [presetName, setPresetName] = useState('');
   const [characterImage, setCharacterImage] = useState<string | undefined>(undefined);
   const { toast } = useToast();
+  const searchParams = useSearchParams();
 
+  // Effect for loading presets and data packs from localStorage
   useEffect(() => {
     try {
       const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
@@ -43,6 +45,28 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
       setDataPacks([]);
     }
   }, [toast]);
+  
+  // Effect for loading a specific preset from URL or localStorage
+  useEffect(() => {
+    const loadPresetFromStorage = (name: string) => {
+        const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
+        if (storedPresets) {
+            const allPresets: Preset[] = JSON.parse(storedPresets);
+            const presetToLoad = allPresets.find(p => p.name === name);
+            if (presetToLoad) {
+                handleLoadPreset(presetToLoad);
+            }
+        }
+    };
+
+    const presetToLoadName = searchParams.get('load') || localStorage.getItem('active_character_to_load');
+    
+    if (presetToLoadName) {
+        loadPresetFromStorage(presetToLoadName);
+        localStorage.removeItem('active_character_to_load'); // Clean up after loading
+    }
+  }, [searchParams]);
+
 
   const handleOptionSelect = (category: string, value: string) => {
     setConfig((prev) => ({
@@ -51,12 +75,20 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     }));
   };
 
-  const handleSavePreset = (story?: string) => {
+  const handleSavePreset = () => {
     if (!presetName.trim()) {
       toast({ title: 'Error', description: 'Please enter a name for the preset.', variant: 'destructive' });
       return;
     }
-    const newPreset: Preset = { name: presetName, config, image: characterImage, story };
+    const existingPreset = presets.find(p => p.name === presetName);
+
+    const newPreset: Preset = { 
+        name: presetName, 
+        config, 
+        image: characterImage, 
+        story: existingPreset?.story || '' // Preserve existing story on overwrite
+    };
+
     const updatedPresets = [...presets.filter(p => p.name !== presetName), newPreset];
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
@@ -67,14 +99,14 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     setConfig(presetToLoad.config);
     setCharacterImage(presetToLoad.image);
     setPresetName(presetToLoad.name);
-    toast({ title: 'Preset Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
+    toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
   };
 
   const handleDeletePreset = (presetToDelete: Preset) => {
     const updatedPresets = presets.filter(p => p.name !== presetToDelete.name);
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
-    toast({ title: 'Preset Deleted!', description: `"${presetToDelete.name}" has been deleted.` });
+    toast({ title: 'Character Deleted!', description: `"${presetToDelete.name}" has been deleted.` });
   };
 
   const currentCharacterOptions = useMemo(() => {
@@ -102,14 +134,8 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     return resolvePrompt(config);
   }, [config]);
 
-  const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast({ title: 'Prompt Copied!' });
-  };
-  
   const handleRandomize = () => {
     const randomConfig: CharacterConfiguration = {};
-    // Use a flat list of all available options for randomization across all tabs
     const allOptions: CharacterOptions = { ...baseCharacterOptions };
     dataPacks.forEach(pack => {
         try {
@@ -154,7 +180,6 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     presetName,
     setPresetName,
     characterImage,
-    setCharacterImage,
     handleImageUpload,
     handleOptionSelect,
     handleSavePreset,
@@ -162,7 +187,6 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     handleDeletePreset,
     currentCharacterOptions,
     generatedPrompt,
-    handleCopy,
     handleRandomize,
   };
 }

@@ -6,12 +6,128 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, ImageIcon } from 'lucide-react';
+import { ArrowLeft, Trash2, ImageIcon, Sparkles, Languages, Copy, Loader, Bot } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { generateStory } from '@/ai/flows/generate-story-flow';
+import { translateText } from '@/ai/flows/translate-text-flow';
+import { resolvePrompt } from '@/lib/prompt-resolver';
+
 
 const PRESETS_STORAGE_KEY = 'character_presets';
+
+function GenerateStoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate: (presetName: string, newStory: string) => void }) {
+  const [story, setStory] = useState(preset.story || '');
+  const [translatedStory, setTranslatedStory] = useState('');
+  const [isGeneratingStory, setIsGeneratingStory] = useState(false);
+  const [isTranslating, setIsTranslating] = useState(false);
+  const { toast } = useToast();
+  const generatedPrompt = resolvePrompt(preset.config);
+
+  const handleGenerateStory = async () => {
+    setIsGeneratingStory(true);
+    setStory('');
+    setTranslatedStory('');
+    try {
+      const result = await generateStory({ prompt: generatedPrompt });
+      setStory(result.story);
+      onStoryUpdate(preset.name, result.story); // Update parent state
+    } catch (error) {
+      console.error('Failed to generate story:', error);
+      toast({ title: 'Error', description: 'Could not write a story for this character.', variant: 'destructive'});
+    } finally {
+      setIsGeneratingStory(false);
+    }
+  };
+  
+  const handleTranslateStory = async () => {
+    if (!story) return;
+    setIsTranslating(true);
+    setTranslatedStory('');
+    try {
+      const result = await translateText({ text: story, targetLanguage: 'Spanish' });
+      setTranslatedStory(result.translatedText);
+    } catch (error) {
+      console.error('Failed to translate story:', error);
+      toast({ title: 'Error', description: 'Could not translate the story.', variant: 'destructive'});
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+  
+  const handleCopy = (text: string) => {
+    if(!text) return;
+    navigator.clipboard.writeText(text);
+    toast({ title: 'Copied to clipboard!' });
+  };
+
+  return (
+    <DialogContent className="font-body w-[95vw] max-w-2xl max-h-[90vh] flex flex-col">
+      <DialogHeader>
+        <DialogTitle>Story Generator: {preset.name}</DialogTitle>
+        <DialogDescription>Generate a backstory for your character based on their prompt.</DialogDescription>
+      </DialogHeader>
+      <div className="flex-1 min-h-0">
+        <ScrollArea className="h-full pr-4 -mr-4">
+          <div className="flex flex-col gap-4 py-4">
+             {/* Prompt Preview */}
+            <div className="space-y-1">
+                <p className="text-xs uppercase font-medium">Character Prompt</p>
+                <p className="text-xs p-2 border rounded bg-muted text-muted-foreground">{generatedPrompt}</p>
+            </div>
+
+            {/* Generate Story Button */}
+            <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full">
+              {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Bot className="mr-2 h-4 w-4" />}
+              {isGeneratingStory ? 'Generating Story...' : (story ? 'Regenerate Story' : 'Generate Story')}
+            </Button>
+            
+            {/* Story & Translation Results */}
+            {(isGeneratingStory || story) && (
+              <div className="space-y-4">
+                  {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
+                {story && (
+                    <div className="relative p-4 border-4 border-black bg-white rounded-none space-y-2">
+                        <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
+                        <div className="flex justify-end gap-2 mt-2">
+                          <Button size="icon" variant="ghost" className="shrink-0 h-8 w-8" onClick={() => handleCopy(story)}>
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                          <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" variant="outline" className="flex-1">
+                            {isTranslating ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Languages className="mr-2 h-4 w-4" />}
+                            {isTranslating ? 'Translating...' : 'Translate'}
+                          </Button>
+                        </div>
+                    </div>
+                )}
+
+                {(isTranslating || translatedStory) && (
+                  <div className="relative p-4 border-4 border-black bg-white rounded-none">
+                    {isTranslating && !translatedStory && <p className="text-sm text-center animate-pulse">Translating...</p>}
+                    {translatedStory && <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>}
+                    <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+      </div>
+      <DialogFooter className="!mt-auto pt-4 border-t border-border">
+        <DialogClose asChild>
+          <Button variant="outline" className="w-full">Close</Button>
+        </DialogClose>
+      </DialogFooter>
+    </DialogContent>
+  );
+}
+
 
 export default function GalleryClient() {
   const { toast } = useToast();
@@ -39,12 +155,17 @@ export default function GalleryClient() {
   };
 
   const handleLoadCharacter = (preset: Preset) => {
-    // This is a bit of a trick. We can't pass the object directly through navigation.
-    // So we tell the home page to load it by setting it as the "active" one.
-    // A more robust solution might use a global state manager (Zustand, Redux).
     localStorage.setItem('active_character_to_load', preset.name);
     router.push('/');
-  }
+  };
+
+  const handleStoryUpdate = (presetName: string, newStory: string) => {
+    const updatedPresets = presets.map(p => 
+      p.name === presetName ? { ...p, story: newStory } : p
+    );
+    setPresets(updatedPresets);
+    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
+  };
 
   return (
     <div className="container mx-auto max-w-6xl p-4 font-body">
@@ -60,32 +181,38 @@ export default function GalleryClient() {
       {presets.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {presets.map(preset => (
-            <Card key={preset.name} className="border-4 border-black flex flex-col">
-              <CardHeader>
-                <CardTitle>{preset.name}</CardTitle>
-                <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || 'No story generated yet.'}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex-grow flex items-center justify-center">
-                {preset.image ? (
-                  <Image src={preset.image} alt={preset.name} width={250} height={250} className="object-contain max-h-[250px] w-auto"/>
-                ) : (
-                  <div className="text-center text-muted-foreground text-sm p-8">
-                     <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
-                     <p>No Image</p>
-                  </div>
-                )}
-              </CardContent>
-              <CardFooter className="flex justify-between">
-                <Button variant="destructive" size="sm" onClick={() => handleDeletePreset(preset.name)}>
-                  <Trash2 className="h-4 w-4 mr-1"/> Delete
-                </Button>
-                <Link href={`/?load=${encodeURIComponent(preset.name)}`}>
-                    <Button size="sm">
-                        Load
+             <Dialog key={preset.name}>
+                <Card className="border-4 border-black flex flex-col">
+                <CardHeader>
+                    <CardTitle>{preset.name}</CardTitle>
+                    <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || 'No story generated yet.'}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-grow flex items-center justify-center">
+                    {preset.image ? (
+                    <Image src={preset.image} alt={preset.name} width={250} height={250} className="object-contain max-h-[250px] w-auto"/>
+                    ) : (
+                    <div className="text-center text-muted-foreground text-sm p-8">
+                        <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
+                        <p>No Image</p>
+                    </div>
+                    )}
+                </CardContent>
+                <CardFooter className="flex justify-between">
+                    <Button variant="destructive" size="sm" onClick={() => handleDeletePreset(preset.name)}>
+                    <Trash2 className="h-4 w-4 mr-1"/> Delete
                     </Button>
-                </Link>
-              </CardFooter>
-            </Card>
+                    <div className="flex gap-2">
+                        <DialogTrigger asChild>
+                            <Button size="sm" variant="outline"><Bot className="h-4 w-4"/></Button>
+                        </DialogTrigger>
+                        <Button size="sm" onClick={() => handleLoadCharacter(preset)}>
+                            Load
+                        </Button>
+                    </div>
+                </CardFooter>
+                </Card>
+                <GenerateStoryDialog preset={preset} onStoryUpdate={handleStoryUpdate} />
+            </Dialog>
           ))}
         </div>
       ) : (
