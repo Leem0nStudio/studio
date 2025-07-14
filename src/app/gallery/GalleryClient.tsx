@@ -155,13 +155,14 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
         <DialogTitle>Story: {preset.name}</DialogTitle>
         <DialogDescription>Generate or view the backstory for your character.</DialogDescription>
       </DialogHeader>
-      <ScrollArea className="flex-1 min-h-0 pr-4 -mr-4">
-        <div className="space-y-4 py-4">
-            <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full">
-              {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Bot className="mr-2 h-4 w-4" />}
-              {isGeneratingStory ? 'Generating...' : (story ? 'Regenerate Story' : 'Generate Story')}
-            </Button>
-            
+      <div className="flex-1 min-h-0 flex flex-col gap-4 py-4">
+        <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full shrink-0">
+          {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Bot className="mr-2 h-4 w-4" />}
+          {isGeneratingStory ? 'Generating...' : (story ? 'Regenerate Story' : 'Generate Story')}
+        </Button>
+        
+        <ScrollArea className="flex-1 min-h-0 pr-4 -mr-4">
+          <div className="space-y-4">
             {(isGeneratingStory || story) && (
               <div className="space-y-4">
                   {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
@@ -205,6 +206,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
             )}
           </div>
         </ScrollArea>
+      </div>
       <DialogFooter className="!mt-auto pt-4 border-t-3 border-border">
         <DialogClose asChild>
           <Button variant="outline" className="w-full">Close</Button>
@@ -357,3 +359,5 @@ export default function GalleryClient() {
     </div>
   );
 }
+
+    
