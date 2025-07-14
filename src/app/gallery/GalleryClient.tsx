@@ -309,7 +309,8 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
 
 function ExportDialog({ preset }: { preset: Preset }) {
   const { toast } = useToast();
-  const exportString = btoa(JSON.stringify(preset));
+  // Encode to Base64, ensuring UTF-8 characters are handled correctly.
+  const exportString = btoa(encodeURIComponent(JSON.stringify(preset)));
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -342,7 +343,8 @@ function ImportDialog({ onImport }: { onImport: (preset: Preset) => void }) {
             return;
         }
         try {
-            const decodedString = atob(importString);
+            // Decode from Base64 and then decode URI Component to handle UTF-8 characters.
+            const decodedString = decodeURIComponent(atob(importString));
             const preset = JSON.parse(decodedString) as Preset;
             
             if (preset.name && preset.config) {
@@ -536,3 +538,5 @@ export default function GalleryClient() {
     </div>
   );
 }
+
+    
