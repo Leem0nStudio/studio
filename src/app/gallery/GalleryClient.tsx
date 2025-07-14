@@ -68,8 +68,10 @@ function GenerateStoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStor
   return (
     <DialogContent className="font-body w-[95vw] max-w-2xl max-h-[90vh] flex flex-col">
       <DialogHeader>
-        <DialogTitle>Story Generator: {preset.name}</DialogTitle>
-        <DialogDescription>Generate a backstory for your character based on their prompt.</DialogDescription>
+        <DialogTitle>Story: {preset.name}</DialogTitle>
+        <DialogDescription className="text-xs">
+          Generate or view the backstory for your character.
+        </DialogDescription>
       </DialogHeader>
       <div className="flex-1 min-h-0">
         <ScrollArea className="h-full pr-4 -mr-4">
