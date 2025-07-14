@@ -412,7 +412,7 @@ export default function GalleryClient() {
   };
 
   const handleLoadCharacter = (preset: Preset) => {
-    router.push(`/creator?load=${encodeURIComponent(preset.name)}`);
+    router.push(`/gallery/edit?character=${encodeURIComponent(preset.name)}`);
   };
 
   const handleStoryUpdate = (presetName: string, newStory: string) => {
@@ -474,9 +474,9 @@ export default function GalleryClient() {
       </div>
 
       {presets.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 justify-items-center md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {presets.map(preset => (
-             <Card key={preset.name} className="flex flex-col">
+             <Card key={preset.name} className="flex flex-col w-full max-w-sm">
               <CardHeader>
                   <CardTitle>{preset.name}</CardTitle>
                   <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || 'No story generated yet.'}</CardDescription>
@@ -495,12 +495,9 @@ export default function GalleryClient() {
                   <Button variant="destructive" size="icon" onClick={() => handleDeletePreset(preset.name)}>
                     <Trash2 className="h-4 w-4"/>
                   </Button>
-                  <Dialog>
-                      <DialogTrigger asChild>
-                          <Button variant="outline" size="icon"><Pencil className="h-4 w-4"/></Button>
-                      </DialogTrigger>
-                      <EditDialog preset={preset} onPresetUpdate={handlePresetUpdate} />
-                  </Dialog>
+                  <Button variant="outline" size="icon" onClick={() => handleLoadCharacter(preset)}>
+                    <Pencil className="h-4 w-4"/>
+                  </Button>
                   <Dialog>
                       <DialogTrigger asChild>
                           <Button variant="outline" size="icon"><Bot className="h-4 w-4"/></Button>
@@ -519,7 +516,7 @@ export default function GalleryClient() {
                       </DialogTrigger>
                       <ExportDialog preset={preset} />
                   </Dialog>
-                  <Button size="icon" onClick={() => handleLoadCharacter(preset)}>
+                  <Button size="icon" onClick={() => router.push(`/creator?load=${encodeURIComponent(preset.name)}`)}>
                       <Upload className="h-4 w-4" />
                   </Button>
               </CardFooter>
@@ -538,5 +535,3 @@ export default function GalleryClient() {
     </div>
   );
 }
-
-    
