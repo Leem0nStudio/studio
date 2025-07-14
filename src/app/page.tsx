@@ -1,8 +1,20 @@
 
+
+'use client';
+import { Suspense } from 'react';
 import { characterOptions } from '@/lib/character-options';
 import CharacterCreatorClient from './CharacterCreatorClient';
 
-export default function CharacterCreatorPage() {
-  // This is now a Server Component. It can safely import server-side code.
+// A wrapper component to handle suspense boundary for useSearchParams
+function CharacterCreatorPageContent() {
   return <CharacterCreatorClient characterOptions={characterOptions} />;
+}
+
+
+export default function CharacterCreatorPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <CharacterCreatorPageContent />
+    </Suspense>
+  );
 }

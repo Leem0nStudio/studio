@@ -10,6 +10,8 @@ export type CharacterConfiguration = {
 export interface Preset {
   name: string;
   config: CharacterConfiguration;
+  image?: string; // Add optional image field
+  story?: string;
 }
 
 export interface DataPack {

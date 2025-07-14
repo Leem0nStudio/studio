@@ -9,5 +9,7 @@ export {
     Settings,
     Upload,
     Sparkles,
-    Languages
+    Languages,
+    Image as ImageIcon,
+    GalleryHorizontal
 } from 'lucide-react';

@@ -12,11 +12,10 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings, Sparkles, Languages } from 'lucide-react';
+import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -27,12 +26,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useCharacterCreator } from '@/hooks/useCharacterCreator';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { translateText } from '@/ai/flows/translate-text-flow';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import Image from 'next/image';
 
 export default function CharacterCreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
   const {
@@ -43,6 +43,8 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     setActiveTab,
     presetName,
     setPresetName,
+    characterImage,
+    handleImageUpload,
     handleOptionSelect,
     handleSavePreset,
     handleLoadPreset,
@@ -59,10 +61,17 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setEditablePrompt(generatedPrompt);
   }, [generatedPrompt]);
+  
+  useEffect(() => {
+    const preset = presets.find(p => p.name === presetName);
+    setStory(preset?.story || '');
+    setTranslatedStory('');
+  }, [presetName, presets]);
 
   const handleGenerateStory = async () => {
     setIsGeneratingStory(true);
@@ -109,9 +118,30 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
   };
 
   const handleCopy = (text: string) => {
+    if(!text) return;
     navigator.clipboard.writeText(text);
     toast({ title: 'Copied to clipboard!' });
   };
+
+  const triggerFileSelect = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      handleImageUpload(file);
+    }
+    event.target.value = ''; // Reset file input
+  };
+  
+  const handleSaveWithStory = () => {
+    if (!presetName) {
+        toast({ title: 'Error', description: 'Please name your character before saving.', variant: 'destructive'});
+        return;
+    }
+    handleSavePreset(story);
+  }
 
   return (
     <main className="bg-accent min-h-screen p-4 font-body" style={{paddingBottom: '100px'}}>
@@ -120,43 +150,23 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
           <Button variant="ghost" size="icon"><ArrowLeft/></Button>
           <h1 className="text-lg uppercase">New Char.</h1>
           <div className="flex items-center gap-2">
+            <Link href="/gallery">
+                <Button variant="ghost" size="icon"><GalleryHorizontal /></Button>
+            </Link>
             <Link href="/settings">
               <Button variant="ghost" size="icon"><Settings /></Button>
             </Link>
             <Button variant="ghost" size="icon" onClick={handleRandomize}><Dices /></Button>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="ghost" size="icon"><Save /></Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Save Preset</DialogTitle>
-                  <DialogDescription>Enter a name for your character preset.</DialogDescription>
-                </DialogHeader>
-                <Input 
-                  value={presetName}
-                  onChange={(e) => setPresetName(e.target.value)}
-                  placeholder="My Awesome Character"
-                  className="!text-sm"
-                />
-                <DialogFooter>
-                  <DialogClose asChild>
-                    <Button variant="outline">Cancel</Button>
-                  </DialogClose>
-                  <DialogClose asChild>
-                    <Button onClick={handleSavePreset}>Save</Button>
-                  </DialogClose>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+            <Button variant="ghost" size="icon" onClick={triggerFileSelect}><ImageIcon/></Button>
             <Dialog>
               <DialogTrigger asChild>
                 <Button variant="ghost" size="icon"><Loader /></Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Load Preset</DialogTitle>
-                  <DialogDescription>Select a saved preset to load.</DialogDescription>
+                  <DialogTitle>Load Character</DialogTitle>
+                  <DialogDescription>Select a saved character to load.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-2 max-h-60 overflow-y-auto">
                   {presets.length > 0 ? presets.map((preset) => (
@@ -170,77 +180,119 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                       </div>
                     </div>
                   )) : (
-                    <p className="text-sm text-muted-foreground">No presets saved yet.</p>
+                    <p className="text-sm text-muted-foreground">No characters saved yet.</p>
                   )}
                 </div>
               </DialogContent>
             </Dialog>
           </div>
         </header>
-
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList>
-            <TabsTrigger value="base">Base</TabsTrigger>
-            {dataPacks.map(pack => (
-              <TabsTrigger key={pack.name} value={pack.name}>{pack.name}</TabsTrigger>
-            ))}
-          </TabsList>
-          
-          <TabsContent value={activeTab} className="pt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {Object.entries(currentCharacterOptions).map(([category, options]) => (
-              <Card key={`${activeTab}-${category}`} className="bg-transparent border-4 border-black">
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-1">
+            <Card className="bg-transparent border-4 border-black h-full">
                 <CardHeader className="p-2 border-b-4 border-black">
-                  <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
+                    <CardTitle className="text-sm">Character Image</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4">
-                  <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category] || ''}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder={`Select ${category.replace(/-/g, ' ')}`} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value=" ">None</SelectItem>
-                      {Array.isArray(options) && options.map((option, index) => (
-                        <SelectItem key={`${category}-${index}`} value={option}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <CardContent className="p-4 flex items-center justify-center h-full">
+                    {characterImage ? (
+                        <Image src={characterImage} alt="Character" width={200} height={200} className="object-contain max-h-[250px] w-auto"/>
+                    ) : (
+                        <div className="text-center text-muted-foreground text-xs">
+                            <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
+                            <p>No Image</p>
+                            <p>Click icon above to upload</p>
+                        </div>
+                    )}
                 </CardContent>
-              </Card>
-            ))}
-          </TabsContent>
-          
-        </Tabs>
+            </Card>
+          </div>
+          <div className="md:col-span-2">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList>
+                <TabsTrigger value="base">Base</TabsTrigger>
+                {dataPacks.map(pack => (
+                  <TabsTrigger key={pack.name} value={pack.name}>{pack.name}</TabsTrigger>
+                ))}
+              </TabsList>
+              
+              <TabsContent value={activeTab} className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                {Object.entries(currentCharacterOptions).map(([category, options]) => (
+                  <Card key={`${activeTab}-${category}`} className="bg-transparent border-4 border-black">
+                    <CardHeader className="p-2 border-b-4 border-black">
+                      <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4">
+                      <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category] || ''}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder={`Select ${category.replace(/-/g, ' ')}`} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value=" ">None</SelectItem>
+                          {Array.isArray(options) && options.map((option, index) => (
+                            <SelectItem key={`${category}-${index}`} value={option}>
+                              {option}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </CardContent>
+                  </Card>
+                ))}
+              </TabsContent>
+              
+            </Tabs>
+          </div>
+        </div>
         
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
           <Dialog>
             <DialogTrigger asChild>
               <Button className="w-full h-14 text-base">VIEW &amp; GENERATE</Button>
             </DialogTrigger>
-            <DialogContent className="font-body w-[95vw] max-w-lg max-h-[90vh] flex flex-col">
+            <DialogContent className="font-body w-[95vw] max-w-2xl max-h-[90vh] flex flex-col">
               <DialogHeader>
                 <DialogTitle>Refine Prompt &amp; Generate Story</DialogTitle>
               </DialogHeader>
               <div className="flex-1 min-h-0">
                 <ScrollArea className="h-full pr-4 -mr-4">
                   <div className="flex flex-col gap-4 py-4">
-                    
-                    {/* Prompt Editor */}
-                    <div className="space-y-2">
-                        <Textarea 
-                          value={editablePrompt} 
-                          onChange={(e) => setEditablePrompt(e.target.value)}
-                          rows={4} 
-                          className="!text-sm" 
-                        />
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline" onClick={() => handleCopy(editablePrompt)} className="flex-1">
-                            <Copy className="h-4 w-4 mr-1" /> Copy
-                          </Button>
-                          <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt} className="flex-1">
-                            {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} Improve
-                          </Button>
+                    {/* Character Name & Save */}
+                    <div className="flex gap-2 items-end">
+                         <div className="flex-1">
+                            <label className="text-xs uppercase">Character Name</label>
+                            <Input 
+                                value={presetName}
+                                onChange={(e) => setPresetName(e.target.value)}
+                                placeholder="My Awesome Character"
+                                className="!text-sm"
+                            />
+                        </div>
+                        <Button onClick={handleSaveWithStory} disabled={!presetName}><Save className="h-4 w-4 mr-1"/>Save</Button>
+                    </div>
+
+                    {/* Image & Prompt */}
+                    <div className="flex gap-4">
+                        {characterImage && (
+                            <div className="w-1/4">
+                                <Image src={characterImage} alt="Character" width={100} height={100} className="rounded-md object-cover aspect-square"/>
+                            </div>
+                        )}
+                        <div className="flex-1 space-y-2">
+                            <Textarea 
+                              value={editablePrompt} 
+                              onChange={(e) => setEditablePrompt(e.target.value)}
+                              rows={4} 
+                              className="!text-sm" 
+                            />
+                            <div className="flex gap-2">
+                              <Button size="sm" variant="outline" onClick={() => handleCopy(editablePrompt)} className="flex-1">
+                                <Copy className="h-4 w-4 mr-1" /> Copy
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt} className="flex-1">
+                                {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} Improve
+                              </Button>
+                            </div>
                         </div>
                     </div>
 

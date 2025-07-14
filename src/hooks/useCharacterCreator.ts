@@ -6,6 +6,7 @@ import type { CharacterConfiguration, Preset, CharacterOptions, DataPack } from 
 import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
+import { characterOptions as baseCharacterOptionsData } from '@/lib/character-options';
 
 const PRESETS_STORAGE_KEY = 'character_presets';
 const DATAPACKS_STORAGE_KEY = 'character_datapacks';
@@ -20,6 +21,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const [dataPacks, setDataPacks] = useState<DataPack[]>([]);
   const [activeTab, setActiveTab] = useState('base');
   const [presetName, setPresetName] = useState('');
+  const [characterImage, setCharacterImage] = useState<string | undefined>(undefined);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -49,21 +51,22 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     }));
   };
 
-  const handleSavePreset = () => {
+  const handleSavePreset = (story?: string) => {
     if (!presetName.trim()) {
       toast({ title: 'Error', description: 'Please enter a name for the preset.', variant: 'destructive' });
       return;
     }
-    const newPreset: Preset = { name: presetName, config };
-    const updatedPresets = [...presets, newPreset];
+    const newPreset: Preset = { name: presetName, config, image: characterImage, story };
+    const updatedPresets = [...presets.filter(p => p.name !== presetName), newPreset];
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
-    toast({ title: 'Preset Saved!', description: `"${presetName}" has been saved.` });
-    setPresetName('');
+    toast({ title: 'Character Saved!', description: `"${presetName}" has been saved.` });
   };
   
   const handleLoadPreset = (presetToLoad: Preset) => {
     setConfig(presetToLoad.config);
+    setCharacterImage(presetToLoad.image);
+    setPresetName(presetToLoad.name);
     toast({ title: 'Preset Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
   };
 
@@ -125,7 +128,21 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
         }
     }
     setConfig(randomConfig);
+    setCharacterImage(undefined);
+    setPresetName('');
     toast({ title: 'Character Randomized!' });
+  };
+
+  const handleImageUpload = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setCharacterImage(e.target?.result as string);
+      toast({ title: 'Image Loaded!' });
+    };
+    reader.onerror = () => {
+      toast({ title: 'Error!', description: 'Failed to read the file.', variant: 'destructive' });
+    }
+    reader.readAsDataURL(file);
   };
 
   return {
@@ -136,6 +153,9 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     setActiveTab,
     presetName,
     setPresetName,
+    characterImage,
+    setCharacterImage,
+    handleImageUpload,
     handleOptionSelect,
     handleSavePreset,
     handleLoadPreset,
