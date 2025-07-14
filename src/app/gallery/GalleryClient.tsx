@@ -54,40 +54,42 @@ function PromptDialog({ preset }: { preset: Preset }) {
                 <DialogTitle>Character Prompt</DialogTitle>
                 <DialogDescription>View the original prompt and use AI to improve it.</DialogDescription>
             </DialogHeader>
-            <ScrollArea className="flex-1 min-h-0 pr-4 -mr-4">
-                <div className="space-y-4 py-4">
-                    <div>
-                        <h3 className="text-sm uppercase mb-2 text-muted-foreground">Original Prompt</h3>
-                        <div className="relative p-3 border-3 rounded bg-muted/30">
-                            <p className="text-xs whitespace-pre-wrap">{originalPrompt}</p>
-                             <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(originalPrompt)}>
-                                <Copy className="h-4 w-4" />
-                            </Button>
+            <div className="flex-1 min-h-0">
+                <ScrollArea className="h-full pr-4 -mr-4">
+                    <div className="space-y-4 py-4">
+                        <div>
+                            <h3 className="text-sm uppercase mb-2 text-muted-foreground">Original Prompt</h3>
+                            <div className="relative p-3 border-3 rounded bg-muted/30">
+                                <p className="text-xs whitespace-pre-wrap">{originalPrompt}</p>
+                                <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(originalPrompt)}>
+                                    <Copy className="h-4 w-4" />
+                                </Button>
+                            </div>
                         </div>
+
+                        <Button onClick={handleImprovePrompt} disabled={isImproving} className="w-full">
+                            {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                            {isImproving ? 'Improving...' : 'Improve with AI'}
+                        </Button>
+
+                        {(isImproving || improvedPrompt) && (
+                            <div>
+                                <h3 className="text-sm uppercase mb-2 text-muted-foreground">Improved Prompt</h3>
+                                {isImproving && <p className="text-xs text-center animate-pulse">Generating...</p>}
+                                {improvedPrompt && (
+                                    <div className="relative p-3 border-3 rounded bg-muted/30">
+                                        <p className="text-xs whitespace-pre-wrap">{improvedPrompt}</p>
+                                        <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(improvedPrompt)}>
+                                            <Copy className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
-
-                    <Button onClick={handleImprovePrompt} disabled={isImproving} className="w-full">
-                        {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                        {isImproving ? 'Improving...' : 'Improve with AI'}
-                    </Button>
-
-                    {(isImproving || improvedPrompt) && (
-                         <div>
-                            <h3 className="text-sm uppercase mb-2 text-muted-foreground">Improved Prompt</h3>
-                            {isImproving && <p className="text-xs text-center animate-pulse">Generating...</p>}
-                            {improvedPrompt && (
-                                <div className="relative p-3 border-3 rounded bg-muted/30">
-                                    <p className="text-xs whitespace-pre-wrap">{improvedPrompt}</p>
-                                    <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(improvedPrompt)}>
-                                        <Copy className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
-            </ScrollArea>
-             <DialogFooter className="!mt-auto pt-4 border-t-3 border-border">
+                </ScrollArea>
+            </div>
+            <DialogFooter className="pt-4 border-t-3 border-border">
                 <DialogClose asChild>
                     <Button variant="outline" className="w-full">Close</Button>
                 </DialogClose>
@@ -162,33 +164,35 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
           {isGeneratingStory ? 'Generating...' : (story ? 'Regenerate Story' : 'Generate Story')}
         </Button>
         
-        <ScrollArea className="flex-1 min-h-0 pr-4 -mr-4">
-          <div className="space-y-4">
-            {(isGeneratingStory || story) && (
-              <div className="space-y-2">
-                  {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
-                {story && (
-                    <div className="relative p-4 border-3 rounded bg-muted/30 space-y-2">
-                        <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
-                        <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(story)}>
-                            <Copy className="h-4 w-4" />
-                        </Button>
-                    </div>
-                )}
+        <div className="flex-1 min-h-0">
+            <ScrollArea className="h-full pr-4 -mr-4">
+              <div className="space-y-4">
+                {(isGeneratingStory || story) && (
+                  <div className="space-y-2">
+                      {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
+                    {story && (
+                        <div className="relative p-4 border-3 rounded bg-muted/30 space-y-2">
+                            <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
+                            <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(story)}>
+                                <Copy className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    )}
 
-                { (isTranslating || translatedStory) && (
-                  <div className="relative p-4 border-3 rounded bg-muted/30">
-                    {isTranslating && <p className="text-sm text-center animate-pulse">Translating...</p>}
-                    {translatedStory && <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>}
-                    <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
-                      <Copy className="h-4 w-4" />
-                    </Button>
+                    {(isTranslating || translatedStory) && (
+                      <div className="relative p-4 border-3 rounded bg-muted/30">
+                        {isTranslating && <p className="text-sm text-center animate-pulse">Translating...</p>}
+                        {translatedStory && <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>}
+                        <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            )}
-          </div>
-        </ScrollArea>
+            </ScrollArea>
+        </div>
       </div>
 
       {story && (
@@ -212,7 +216,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
         </div>
       )}
 
-      <DialogFooter className="!mt-auto pt-4 border-t-3 border-border">
+      <DialogFooter className="pt-4 border-t-3 border-border">
         <DialogClose asChild>
           <Button variant="outline" className="w-full">Close</Button>
         </DialogClose>
