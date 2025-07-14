@@ -76,16 +76,14 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
         // Ensure the loaded YAML is a valid object.
         if (typeof options === 'object' && options !== null) {
           return options;
-        } else {
-          toast({ title: 'Data Pack Warning', description: `Content of "${activeTab}" is not a valid set of options.`, variant: 'destructive' });
         }
       } catch (e) {
         console.error("Error parsing YAML from data pack:", e);
-        toast({ title: 'Data Pack Error', description: `Could not load options for "${activeTab}". The YAML might be invalid.`, variant: 'destructive' });
+        // Do not toast here to avoid re-render loops
       }
     }
     return {}; // Return empty options if pack is invalid or not found.
-  }, [activeTab, dataPacks, baseCharacterOptions, toast]);
+  }, [activeTab, dataPacks, baseCharacterOptions]);
 
   const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
     setConfig(presetToLoad.config);
