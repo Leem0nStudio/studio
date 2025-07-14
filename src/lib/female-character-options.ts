@@ -1,0 +1,82 @@
+import type { CharacterOptions } from './types';
+
+export const femaleCharacterOptions: CharacterOptions = {
+  "Body shape": [
+    "Slim",
+    "Petite",
+    "Curvy",
+    "Chubby",
+    "Voluptuous",
+    "Slender",
+    "plump",
+    "fat",
+    "skinny",
+    "short stack"
+  ],
+  "Upper Torso": [
+    "backless leotard",
+    "bunnysuit",
+    "fishnet bodysuit",
+    "fishnet leotard",
+    "highleg leotard",
+    "leotard",
+    "open robe",
+    "Playboy bunny",
+    "ribbed bodysuit",
+    "ribbed leotard",
+    "romper",
+    "side-tie leotard",
+    "sleeveless bodysuit",
+    "sleeveless turtleneck leotard",
+    "strapless leotard",
+    "thong leotard",
+    "tutu",
+    "armored leotard"
+  ],
+  "Lower Torso": [
+    "bikini armor",
+    "belt skirt",
+    "bike shorts",
+    "bloomers",
+    "dolphin shorts",
+    "fishnet skirt",
+    "frilled skirt",
+    "half-skirt",
+    "harem pants",
+    "high-low skirt",
+    "high-waist skirt",
+    "layered skirt",
+    "long skirt",
+    "lowleg shorts",
+    "lowleg skirt",
+    "medium skirt",
+    "micro shorts",
+    "microskirt",
+    "overskirt",
+    "pelvic curtain",
+    "pencil skirt",
+    "petticoat",
+    "pleated skirt",
+    "sarong",
+    "side-tie skirt",
+    "skirt",
+    "skirt suit"
+  ],
+  "Breast Shape": [
+    "featureless breasts",
+    "veiny breasts",
+    "Sagging breasts",
+    "Natural breasts",
+    "Asymmetrical breasts",
+    "Pointy breasts",
+    "breast implants",
+    "swollen breasts",
+    "Perky breasts",
+    "Round breasts"
+  ],
+  "Breast Size": [
+    "big breasts",
+    "medium breasts",
+    "small breasts"
+  ]
+};

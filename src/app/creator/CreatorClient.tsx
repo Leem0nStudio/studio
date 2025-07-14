@@ -1,6 +1,6 @@
 'use client';
 
-import type { CharacterOptions } from '@/lib/types';
+import type { CharacterOptions, GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -32,7 +32,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import Link from 'next/link';
 
-export default function CreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
+export default function CreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: GenderCharacterOptions }) {
   const {
     config,
     presets,
@@ -51,6 +51,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     handleRandomize,
     seed,
     setSeed,
+    selectedGender,
   } = useCharacterCreator({ baseCharacterOptions });
 
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
@@ -174,6 +175,20 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
             </Card>
           </div>
           <div className="md:col-span-2">
+            <div className="mb-4">
+              <label className="text-xs uppercase text-muted-foreground mb-2 block">Gender</label>
+              <Select onValueChange={(value) => handleOptionSelect('Gender', value)} value={selectedGender || ''}>
+                  <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select Gender..."/>
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="Female">Female</SelectItem>
+                      <SelectItem value="Male">Male</SelectItem>
+                      <SelectItem value="Non-binary">Non-binary</SelectItem>
+                  </SelectContent>
+              </Select>
+            </div>
+
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList>
                 <TabsTrigger value="base">Base</TabsTrigger>

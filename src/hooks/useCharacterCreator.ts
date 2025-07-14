@@ -1,17 +1,17 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import type { CharacterConfiguration, Preset, CharacterOptions, DataPack } from '@/lib/types';
+import type { CharacterConfiguration, Preset, CharacterOptions, DataPack, GenderCharacterOptions } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 
 const PRESETS_STORAGE_KEY = 'character_presets';
 const DATAPACKS_STORAGE_KEY = 'character_datapacks';
 
 interface UseCharacterCreatorProps {
-  baseCharacterOptions: CharacterOptions;
+  baseCharacterOptions: GenderCharacterOptions;
 }
 
 export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreatorProps) {
@@ -24,7 +24,6 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const [seed, setSeed] = useState('');
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   // Load presets, data packs, and character from URL search params on initial mount.
   useEffect(() => {
@@ -63,11 +62,22 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Empty dependency array ensures this runs only once on mount.
 
+  const selectedGender = useMemo(() => config['Gender'], [config]);
+
   // This memoized value calculates the currently available character options
   // based on the active tab (either base options or from a data pack).
   const currentCharacterOptions = useMemo<CharacterOptions>(() => {
     if (activeTab === 'base') {
-      return baseCharacterOptions;
+      const common = baseCharacterOptions.Common || {};
+      let genderSpecific = {};
+      if (selectedGender === 'Male') {
+        genderSpecific = baseCharacterOptions.Male || {};
+      } else if (selectedGender === 'Female') {
+        genderSpecific = baseCharacterOptions.Female || {};
+      } else { // Non-binary or unset gets both for max options
+        genderSpecific = {...baseCharacterOptions.Male, ...baseCharacterOptions.Female};
+      }
+      return { ...common, ...genderSpecific };
     }
     
     const activePack = dataPacks.find(p => p.name === activeTab);
@@ -84,7 +94,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
       }
     }
     return {}; // Return empty options if pack is invalid or not found.
-  }, [activeTab, dataPacks, baseCharacterOptions]);
+  }, [activeTab, dataPacks, baseCharacterOptions, selectedGender]);
 
   const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
     setConfig(presetToLoad.config);
@@ -139,21 +149,31 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   // This function randomizes the character's configuration.
   const handleRandomize = () => {
     const randomConfig: CharacterConfiguration = {};
-    const allOptions: CharacterOptions = { ...baseCharacterOptions };
-    // Combine base options with options from all valid data packs.
+    
+    // Pick a random gender first to guide the randomization
+    const genders = ['Male', 'Female'];
+    const randomGender = genders[Math.floor(Math.random() * genders.length)];
+    randomConfig['Gender'] = randomGender;
+
+    const optionsToUse: CharacterOptions = {
+      ...baseCharacterOptions.Common,
+      ...(randomGender === 'Male' ? baseCharacterOptions.Male : baseCharacterOptions.Female),
+    };
+
+    // Combine with datapacks for full randomization
     dataPacks.forEach(pack => {
         try {
             if (pack.yamlContent) {
               const packOptions = yaml.load(pack.yamlContent) as CharacterOptions;
               if (typeof packOptions === 'object' && packOptions !== null) {
-                  Object.assign(allOptions, packOptions);
+                  Object.assign(optionsToUse, packOptions);
               }
             }
         } catch {}
     });
 
-    for (const category in allOptions) {
-        const options = allOptions[category];
+    for (const category in optionsToUse) {
+        const options = optionsToUse[category];
         if (options && Array.isArray(options) && options.length > 0) {
             const randomIndex = Math.floor(Math.random() * options.length);
             randomConfig[category] = options[randomIndex];
@@ -184,5 +204,6 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     handleRandomize,
     seed,
     setSeed,
+    selectedGender,
   };
 }
