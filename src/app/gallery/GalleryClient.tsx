@@ -17,6 +17,7 @@ import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { resolvePrompt } from '@/lib/prompt-resolver';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 const PRESETS_STORAGE_KEY = 'character_presets';
@@ -57,7 +58,7 @@ function PromptDialog({ preset }: { preset: Preset }) {
                 <div className="space-y-4 py-4">
                     <div>
                         <h3 className="text-sm uppercase mb-2 text-muted-foreground">Original Prompt</h3>
-                        <div className="relative p-3 border rounded bg-muted/30">
+                        <div className="relative p-3 border-3 rounded bg-muted/30">
                             <p className="text-xs whitespace-pre-wrap">{originalPrompt}</p>
                              <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(originalPrompt)}>
                                 <Copy className="h-4 w-4" />
@@ -75,7 +76,7 @@ function PromptDialog({ preset }: { preset: Preset }) {
                             <h3 className="text-sm uppercase mb-2 text-muted-foreground">Improved Prompt</h3>
                             {isImproving && <p className="text-xs text-center animate-pulse">Generating...</p>}
                             {improvedPrompt && (
-                                <div className="relative p-3 border rounded bg-muted/30">
+                                <div className="relative p-3 border-3 rounded bg-muted/30">
                                     <p className="text-xs whitespace-pre-wrap">{improvedPrompt}</p>
                                     <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(improvedPrompt)}>
                                         <Copy className="h-4 w-4" />
@@ -86,7 +87,7 @@ function PromptDialog({ preset }: { preset: Preset }) {
                     )}
                 </div>
             </ScrollArea>
-             <DialogFooter className="!mt-auto pt-4 border-t border-border/50">
+             <DialogFooter className="!mt-auto pt-4 border-t-3 border-border">
                 <DialogClose asChild>
                     <Button variant="outline" className="w-full">Close</Button>
                 </DialogClose>
@@ -98,10 +99,18 @@ function PromptDialog({ preset }: { preset: Preset }) {
 function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate: (presetName: string, newStory: string) => void }) {
   const [story, setStory] = useState(preset.story || '');
   const [translatedStory, setTranslatedStory] = useState('');
+  const [targetLanguage, setTargetLanguage] = useState('Spanish');
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
   const { toast } = useToast();
   const generatedPrompt = resolvePrompt(preset.config);
+  
+  const languageOptions = [
+      { value: 'Spanish', label: 'Spanish' },
+      { value: 'French', label: 'French' },
+      { value: 'Japanese', label: 'Japanese' },
+      { value: 'German', label: 'German' },
+  ];
 
   const handleGenerateStory = async () => {
     setIsGeneratingStory(true);
@@ -124,7 +133,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
     setIsTranslating(true);
     setTranslatedStory('');
     try {
-      const result = await translateText({ text: story, targetLanguage: 'Spanish' });
+      const result = await translateText({ text: story, targetLanguage });
       setTranslatedStory(result.translatedText);
     } catch (error) {
       console.error('Failed to translate story:', error);
@@ -157,22 +166,34 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
               <div className="space-y-4">
                   {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
                 {story && (
-                    <div className="relative p-4 border rounded bg-muted/30 space-y-2">
+                    <div className="relative p-4 border-3 rounded bg-muted/30 space-y-2">
                         <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
-                        <div className="flex justify-end gap-2 mt-2">
+                        <div className="flex justify-end gap-2 mt-2 pt-2 border-t border-border">
                           <Button size="icon" variant="ghost" className="shrink-0 h-8 w-8" onClick={() => handleCopy(story)}>
                             <Copy className="h-4 w-4" />
                           </Button>
-                          <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" variant="outline" className="flex-1">
-                            {isTranslating ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Languages className="mr-2 h-4 w-4" />}
-                            {isTranslating ? 'Translating...' : 'Translate'}
+                          <Select onValueChange={setTargetLanguage} defaultValue={targetLanguage}>
+                                <SelectTrigger className="w-[150px] !text-xs h-8">
+                                    <Languages className="h-3 w-3 mr-1"/>
+                                    <SelectValue placeholder="Language" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {languageOptions.map(lang => (
+                                        <SelectItem key={lang.value} value={lang.value} className="!text-xs">
+                                            {lang.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                          <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" variant="outline" className="h-8">
+                            {isTranslating ? <Loader className="animate-spin h-4 w-4" /> : 'Translate'}
                           </Button>
                         </div>
                     </div>
                 )}
 
                 {(isTranslating || translatedStory) && (
-                  <div className="relative p-4 border rounded bg-muted/30">
+                  <div className="relative p-4 border-3 rounded bg-muted/30">
                     {isTranslating && !translatedStory && <p className="text-sm text-center animate-pulse">Translating...</p>}
                     {translatedStory && <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>}
                     <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
@@ -184,7 +205,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
             )}
           </div>
         </ScrollArea>
-      <DialogFooter className="!mt-auto pt-4 border-t border-border/50">
+      <DialogFooter className="!mt-auto pt-4 border-t-3 border-border">
         <DialogClose asChild>
           <Button variant="outline" className="w-full">Close</Button>
         </DialogClose>
