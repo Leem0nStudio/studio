@@ -43,6 +43,7 @@ import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 
 function UnsavedChangesDialog({ onConfirm, onCancel, open, onOpenChange }: { onConfirm: () => void, onCancel: () => void, open: boolean, onOpenChange: (open: boolean) => void }) {
   return (
@@ -91,6 +92,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
   const [navigationPath, setNavigationPath] = useState('');
@@ -100,12 +102,14 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
       e.preventDefault();
       setNavigationPath(path);
       setShowUnsavedDialog(true);
+    } else {
+      router.push(path);
     }
   };
 
   const confirmNavigation = () => {
     resetDirtyState();
-    window.location.href = navigationPath;
+    router.push(navigationPath);
   };
 
   const cancelNavigation = () => {
@@ -167,15 +171,11 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
           <Button variant="ghost" size="icon"><ArrowLeft/></Button>
           <h1 className="text-lg uppercase">New Char.</h1>
           <div className="flex items-center gap-2">
-            <Link href="/gallery" passHref legacyBehavior>
-              <a onClick={handleNavigation('/gallery')}>
+             <Link href="/gallery" onClick={handleNavigation('/gallery')}>
                 <Button variant="ghost" size="icon"><GalleryHorizontal /></Button>
-              </a>
-            </Link>
-             <Link href="/settings" passHref legacyBehavior>
-                <a onClick={handleNavigation('/settings')}>
+             </Link>
+             <Link href="/settings" onClick={handleNavigation('/settings')}>
                   <Button variant="ghost" size="icon"><Settings /></Button>
-                </a>
             </Link>
             <Button variant="ghost" size="icon" onClick={handleRandomize}><Dices /></Button>
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
@@ -189,14 +189,16 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                   <DialogTitle>Load Character</DialogTitle>
                   <DialogDescription>Select a saved character to load.</DialogDescription>
                 </DialogHeader>
-                <ScrollArea className="max-h-60 pr-4 -mr-4">
+                 <ScrollArea className="max-h-60 pr-4 -mr-4">
                   <div className="space-y-2">
                     {presets.length > 0 ? presets.map((preset) => (
                       <div key={preset.name} className="flex items-center justify-between p-2 border-3 rounded bg-card">
                         <span className="text-sm truncate pr-2">{preset.name}</span>
-                        <DialogClose asChild>
-                          <Button size="sm" onClick={() => handleLoadPreset(preset)}>Load</Button>
-                        </DialogClose>
+                        <div className="flex gap-2">
+                            <DialogClose asChild>
+                            <Button size="sm" onClick={() => handleLoadPreset(preset)}>Load</Button>
+                            </DialogClose>
+                        </div>
                       </div>
                     )) : (
                       <p className="text-sm text-muted-foreground text-center py-4">No characters saved yet.</p>
@@ -326,3 +328,5 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     </main>
   );
 }
+
+    
