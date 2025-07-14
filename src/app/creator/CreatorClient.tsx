@@ -55,14 +55,14 @@ const CategorySelection = ({ category, config, getOptionsForCategory, onSelect }
   
   return (
     <Card className="flex flex-col">
-      <CardHeader className="p-3 border-b-3">
+      <CardHeader className="p-3 border-b">
         <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
       </CardHeader>
       <ScrollArea className="h-64">
         <CardContent className="p-2">
             <div className="grid grid-cols-2 gap-2">
               <Card 
-                className={`cursor-pointer hover:border-primary ${currentSelection === ' ' ? 'border-primary' : 'border-border'}`}
+                className={`cursor-pointer hover:border-primary ${currentSelection === ' ' ? 'border-primary' : ''}`}
                 onClick={() => onSelect(category, ' ')}
               >
                 <CardContent className="p-2 text-center text-xs">None</CardContent>
@@ -75,7 +75,7 @@ const CategorySelection = ({ category, config, getOptionsForCategory, onSelect }
                 {Array.isArray(options) && options.map((option) => (
                   <Card 
                     key={`${category}-${packName}-${option}`} 
-                    className={`cursor-pointer hover:border-primary ${currentSelection === option ? 'border-primary' : 'border-border'}`}
+                    className={`cursor-pointer hover:border-primary ${currentSelection === option ? 'border-primary' : ''}`}
                     onClick={() => onSelect(category, option)}
                   >
                     <CardContent className="p-2 text-center text-xs">{option}</CardContent>
@@ -246,7 +246,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
   return (
     <main className="bg-background text-foreground min-h-screen font-body">
       <div className="container mx-auto max-w-2xl h-screen flex flex-col p-4">
-        <header className="flex items-center justify-between py-2 border-b-3 shrink-0">
+        <header className="flex items-center justify-between py-2 border-b shrink-0">
           <div className="flex items-center gap-2">
             <Link href="/gallery" passHref>
               <Button variant="ghost" size="icon"><ArrowLeft/></Button>
@@ -266,7 +266,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
                  <ScrollArea className="max-h-60 pr-4 -mr-4">
                   <div className="space-y-2">
                     {presets.length > 0 ? presets.map((preset) => (
-                      <div key={preset.name} className="flex items-center justify-between p-2 border-3 rounded bg-card">
+                      <div key={preset.name} className="flex items-center justify-between p-2 border rounded bg-card">
                         <span className="text-sm truncate pr-2">{preset.name}</span>
                         <div className="flex gap-2">
                           <DialogClose asChild>
@@ -295,7 +295,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
             </ScrollArea>
         </div>
 
-        <footer className="shrink-0 flex gap-2 items-center pt-4 border-t-3">
+        <footer className="shrink-0 flex gap-2 items-center pt-4 border-t">
             <Button 
                 variant="outline"
                 onClick={() => setStep(s => Math.max(0, s - 1))}
