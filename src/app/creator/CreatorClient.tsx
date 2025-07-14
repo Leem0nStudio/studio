@@ -5,7 +5,7 @@ import type { GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -28,11 +28,11 @@ import { Progress } from '@/components/ui/progress';
 
 const wizardSteps = [
   { 
-    title: 'Appearance', 
+    title: 'Apariencia', 
     categories: ['Gender', 'skin color', 'Hair Style', 'Hair Color', 'Body shape'] 
   },
   { 
-    title: 'Outfit', 
+    title: 'Atuendo', 
     categories: ['Head', 'Face', 'Neck', 'Shoulders', 'Upper Torso', 'Breast Shape', 'Breast Size', 'Arms', 'Hands', 'Waist', 'Lower Torso', 'Legs', 'Feet'] 
   },
   { 
@@ -40,7 +40,7 @@ const wizardSteps = [
     categories: ['Armor', 'Enhancer'] 
   },
   { 
-    title: 'Save Character', 
+    title: 'Guardar Personaje', 
     categories: [] 
   },
 ];
@@ -103,7 +103,7 @@ const CategorySelection = ({
 };
 
 
-export default function CreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: GenderCharacterOptions }) {
+export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions: GenderCharacterOptions, nsfwOptions: GenderCharacterOptions }) {
   const {
     config,
     presets,
@@ -120,7 +120,9 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     setSeed,
     getOptionsForCategory,
     isCategoryMultiSelect,
-  } = useCharacterCreator({ baseCharacterOptions });
+    contentMode,
+    setContentMode,
+  } = useCharacterCreator({ sfwOptions, nsfwOptions });
 
   const [step, setStep] = useState(0);
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
@@ -180,10 +182,10 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     try {
       const result = await improvePrompt({ prompt: editablePrompt });
       setEditablePrompt(result.refinedPrompt);
-      toast({ title: 'Prompt Improved!', description: 'The AI has refined your prompt.'});
+      toast({ title: 'Prompt mejorado!', description: 'La IA ha refinado tu prompt.'});
     } catch (error) {
       console.error('Failed to improve prompt:', error);
-      toast({ title: 'Error', description: 'Could not improve the prompt at this time.', variant: 'destructive'});
+      toast({ title: 'Error', description: 'No se pudo mejorar el prompt en este momento.', variant: 'destructive'});
     } finally {
       setIsImprovingPrompt(false);
     }
@@ -191,7 +193,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
   
   const handleSave = () => {
     if (!presetName) {
-        toast({ title: 'Error', description: 'Please name your character before saving.', variant: 'destructive'});
+        toast({ title: 'Error', description: 'Por favor, nombra a tu personaje antes de guardarlo.', variant: 'destructive'});
         return;
     }
     handleSavePreset();
@@ -200,7 +202,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
   const handleCopy = (text: string) => {
     if(!text) return;
     navigator.clipboard.writeText(text);
-    toast({ title: 'Copied to clipboard!' });
+    toast({ title: 'Copiado al portapapeles!' });
   };
 
   const triggerFileSelect = () => {
@@ -214,6 +216,15 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     }
     event.target.value = ''; // Reset file input
   };
+
+  const toggleContentMode = () => {
+    const newMode = contentMode === 'sfw' ? 'nsfw' : 'sfw';
+    setContentMode(newMode);
+    toast({
+        title: `Modo cambiado a ${newMode.toUpperCase()}`,
+        description: `Las opciones de personaje se han actualizado.`,
+    });
+  };
   
   const progressValue = ((step + 1) / wizardSteps.length) * 100;
 
@@ -222,25 +233,25 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
       return (
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs uppercase text-muted-foreground">Character Name</label>
+            <label className="text-xs uppercase text-muted-foreground">Nombre del Personaje</label>
             <Input 
                 value={presetName}
                 onChange={(e) => setPresetName(e.target.value)}
-                placeholder="My Awesome Character"
+                placeholder="Mi Personaje Increíble"
                 className="!text-sm"
             />
           </div>
           <div className="space-y-2">
-              <label className="text-xs uppercase text-muted-foreground">Image Seed (Optional)</label>
+              <label className="text-xs uppercase text-muted-foreground">Seed de Imagen (Opcional)</label>
               <Input
                   value={seed}
                   onChange={(e) => setSeed(e.target.value)}
-                  placeholder="Enter image seed..."
+                  placeholder="Introduce el seed de la imagen..."
                   className="!text-sm"
               />
           </div>
           <div className="space-y-2">
-            <label className="text-xs uppercase text-muted-foreground">Character Image</label>
+            <label className="text-xs uppercase text-muted-foreground">Imagen del Personaje</label>
             <Card>
                 <CardContent className="p-4 flex items-center justify-center min-h-[150px]">
                     {characterImage ? (
@@ -248,18 +259,18 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
                     ) : (
                         <div className="text-center text-muted-foreground text-xs">
                             <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
-                            <p>No Image</p>
+                            <p>Sin Imagen</p>
                         </div>
                     )}
                 </CardContent>
             </Card>
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
             <Button variant="outline" size="sm" className="w-full" onClick={triggerFileSelect}>
-                <Upload className="mr-2 h-4 w-4"/> Upload Image
+                <Upload className="mr-2 h-4 w-4"/> Subir Imagen
             </Button>
           </div>
           <div className="space-y-2">
-              <label className="text-xs uppercase text-muted-foreground">Prompt Preview</label>
+              <label className="text-xs uppercase text-muted-foreground">Vista Previa del Prompt</label>
               <Textarea 
                 value={editablePrompt} 
                 onChange={handleEditablePromptChange}
@@ -268,10 +279,10 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
               />
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => handleCopy(editablePrompt)} className="flex-1">
-                  <Copy className="h-4 w-4 mr-1" /> Copy
+                  <Copy className="h-4 w-4 mr-1" /> Copiar
                 </Button>
                 <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt} className="flex-1">
-                  {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} Improve
+                  {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} Mejorar
                 </Button>
               </div>
           </div>
@@ -325,9 +336,17 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
             <Link href="/gallery" passHref>
               <Button variant="ghost" size="icon"><ArrowLeft/></Button>
             </Link>
-            <h1 className="text-lg uppercase hidden sm:block">New Character</h1>
+            <h1 className="text-lg uppercase hidden sm:block">Nuevo Personaje</h1>
           </div>
           <div className="flex items-center gap-2">
+            <Button 
+                variant="ghost"
+                size="icon"
+                onClick={toggleContentMode}
+                title={`Cambiar a modo ${contentMode === 'sfw' ? 'NSFW' : 'SFW'}`}
+            >
+                {contentMode === 'sfw' ? <ShieldCheck /> : <ShieldAlert />}
+            </Button>
             <Button variant="ghost" size="icon" onClick={() => handleRandomize(currentStepInfo.categories)}><Dices /></Button>
             <Dialog>
               <DialogTrigger asChild>
@@ -335,7 +354,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Load Character</DialogTitle>
+                  <DialogTitle>Cargar Personaje</DialogTitle>
                 </DialogHeader>
                  <ScrollArea className="max-h-60 pr-4 -mr-4">
                   <div className="space-y-2">
@@ -344,12 +363,12 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
                         <span className="text-sm truncate pr-2">{preset.name}</span>
                         <div className="flex gap-2">
                           <DialogClose asChild>
-                            <Button size="sm" onClick={() => handleLoadPreset(preset)}>Load</Button>
+                            <Button size="sm" onClick={() => handleLoadPreset(preset)}>Cargar</Button>
                           </DialogClose>
                         </div>
                       </div>
                     )) : (
-                      <p className="text-sm text-muted-foreground text-center py-4">No characters saved yet.</p>
+                      <p className="text-sm text-muted-foreground text-center py-4">Aún no hay personajes guardados.</p>
                     )}
                   </div>
                 </ScrollArea>
@@ -377,11 +396,11 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
                 className="flex-1"
             >
               <ArrowLeft className="h-4 w-4 mr-2"/>
-              Back
+              Atrás
             </Button>
             {step < wizardSteps.length - 1 ? (
                 <Button onClick={() => setStep(s => Math.min(wizardSteps.length - 1, s + 1))} className="flex-1">
-                    Next
+                    Siguiente
                     <ArrowRight className="h-4 w-4 ml-2"/>
                 </Button>
             ) : (
@@ -389,20 +408,20 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
                     <DialogTrigger asChild>
                         <Button className="flex-1" disabled={!presetName}>
                           <Save className="h-4 w-4 mr-2"/>
-                          Save Character
+                          Guardar Personaje
                         </Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Confirm Save</DialogTitle>
+                            <DialogTitle>Confirmar Guardado</DialogTitle>
                         </DialogHeader>
-                        <p>Are you sure you want to save "{presetName}"?</p>
+                        <p>¿Estás seguro de que quieres guardar "{presetName}"?</p>
                         <DialogFooter>
                             <DialogClose asChild>
-                                <Button variant="outline">Cancel</Button>
+                                <Button variant="outline">Cancelar</Button>
                             </DialogClose>
                              <Link href="/gallery" passHref>
-                                <Button onClick={handleSave}>Confirm & Exit</Button>
+                                <Button onClick={handleSave}>Confirmar y Salir</Button>
                              </Link>
                         </DialogFooter>
                     </DialogContent>

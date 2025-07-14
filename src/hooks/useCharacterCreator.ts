@@ -10,19 +10,22 @@ import { useSearchParams, useRouter } from 'next/navigation';
 
 const PRESETS_STORAGE_KEY = 'character_presets';
 const DATAPACKS_STORAGE_KEY = 'character_datapacks';
+const CONTENT_MODE_KEY = 'content_mode';
 const MULTI_SELECT_CATEGORIES = ['Enhancer']; // Categories that allow multiple selections
 
 interface UseCharacterCreatorProps {
-  baseCharacterOptions: GenderCharacterOptions;
+  sfwOptions: GenderCharacterOptions;
+  nsfwOptions: GenderCharacterOptions;
 }
 
-export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreatorProps) {
+export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCreatorProps) {
   const [config, setConfig] = useState<CharacterConfiguration>({ Gender: 'Female' });
   const [presets, setPresets] = useState<Preset[]>([]);
   const [dataPacks, setDataPacks] = useState<DataPack[]>([]);
   const [presetName, setPresetName] = useState('');
   const [characterImage, setCharacterImage] = useState<string | undefined>(undefined);
   const [seed, setSeed] = useState('');
+  const [contentMode, setContentModeState] = useState<'sfw' | 'nsfw'>('sfw');
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -33,6 +36,16 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
 
   // Load presets, data packs, and character from URL search params on initial mount.
   useEffect(() => {
+    // Set content mode from localStorage
+    const savedMode = localStorage.getItem(CONTENT_MODE_KEY);
+    if (savedMode === 'nsfw' || savedMode === 'sfw') {
+      setContentModeState(savedMode);
+    } else {
+      // Default to SFW if nothing is set
+      localStorage.setItem(CONTENT_MODE_KEY, 'sfw');
+      setContentModeState('sfw');
+    }
+
     // Load presets from local storage.
     try {
       const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
@@ -51,7 +64,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
       }
     } catch (error) {
       console.error("Failed to load presets from localStorage", error);
-      toast({ title: 'Error', description: 'Could not load characters.', variant: 'destructive'});
+      toast({ title: 'Error', description: 'No se pudieron cargar los personajes.', variant: 'destructive'});
     }
 
     // Load data packs from local storage.
@@ -62,10 +75,21 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
       }
     } catch (error) {
       console.error("Failed to load data packs from localStorage", error);
-      toast({ title: 'Error', description: 'Could not load data packs.', variant: 'destructive'});
+      toast({ title: 'Error', description: 'No se pudieron cargar los paquetes de datos.', variant: 'destructive'});
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Empty dependency array ensures this runs only once on mount.
+
+  const setContentMode = (mode: 'sfw' | 'nsfw') => {
+      localStorage.setItem(CONTENT_MODE_KEY, mode);
+      setContentModeState(mode);
+      // Reset config when changing mode to avoid keeping NSFW items in SFW mode
+      setConfig({ Gender: config.Gender || 'Female' });
+  };
+
+  const characterOptions = useMemo(() => {
+    return contentMode === 'sfw' ? sfwOptions : nsfwOptions;
+  }, [contentMode, sfwOptions, nsfwOptions]);
 
   const selectedGender = useMemo(() => config['Gender'], [config]);
   
@@ -81,10 +105,10 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
         return result;
     }
 
-    // Process base options
-    const commonOptions = baseCharacterOptions.Common[category];
-    const maleOptions = baseCharacterOptions.Male[category];
-    const femaleOptions = baseCharacterOptions.Female[category];
+    // Process base options based on selected content mode
+    const commonOptions = characterOptions.Common[category];
+    const maleOptions = characterOptions.Male[category];
+    const femaleOptions = characterOptions.Female[category];
     
     let baseCombined = new Set<string>();
     if (commonOptions) commonOptions.forEach(o => baseCombined.add(o));
@@ -111,6 +135,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
                 const options = yaml.load(pack.yamlContent) as CharacterOptions;
                 if (typeof options === 'object' && options !== null && options[category]) {
                     const packOptions = options[category];
+                    // Here you could add NSFW filtering for data packs if they adopted the s/nsfw format
                     result.options[pack.name] = packOptions;
                     packOptions.forEach(opt => {
                         result.packSources[opt] = pack.name;
@@ -122,7 +147,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     
     return result;
 
-  }, [dataPacks, baseCharacterOptions, selectedGender]);
+  }, [dataPacks, characterOptions, selectedGender]);
 
 
   const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
@@ -131,7 +156,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     setPresetName(presetToLoad.name);
     setSeed(presetToLoad.seed || '');
     if (showToast) {
-        toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
+        toast({ title: 'Personaje Cargado!', description: `Se ha cargado "${presetToLoad.name}".` });
     }
   };
 
@@ -154,8 +179,8 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
 
     // Reset gender-specific options if gender changes
     if (category === 'Gender' && value !== config.Gender) {
-        Object.keys(baseCharacterOptions.Male).forEach(key => delete newConfig[key]);
-        Object.keys(baseCharacterOptions.Female).forEach(key => delete newConfig[key]);
+        Object.keys(characterOptions.Male).forEach(key => delete newConfig[key]);
+        Object.keys(characterOptions.Female).forEach(key => delete newConfig[key]);
     }
     setConfig(newConfig);
   };
@@ -164,17 +189,17 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     const reader = new FileReader();
     reader.onload = (e) => {
       setCharacterImage(e.target?.result as string);
-      toast({ title: 'Image Loaded!' });
+      toast({ title: '¡Imagen cargada!' });
     };
     reader.onerror = () => {
-      toast({ title: 'Error!', description: 'Failed to read the file.', variant: 'destructive' });
+      toast({ title: '¡Error!', description: 'No se pudo leer el archivo.', variant: 'destructive' });
     }
     reader.readAsDataURL(file);
   };
 
   const handleSavePreset = () => {
     if (!presetName.trim()) {
-      toast({ title: 'Error', description: 'Please enter a name for the preset.', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Por favor, introduce un nombre para el preset.', variant: 'destructive' });
       return;
     }
     const existingPreset = presets.find(p => p.name === presetName);
@@ -188,7 +213,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     const updatedPresets = [...presets.filter(p => p.name !== presetName), newPreset];
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
-    toast({ title: 'Character Saved!', description: `"${presetName}" has been saved.` });
+    toast({ title: '¡Personaje Guardado!', description: `"${presetName}" ha sido guardado.` });
   };
   
   const generatedPrompt = useMemo(() => {
@@ -219,7 +244,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
 
     setConfig(randomConfig);
 
-    toast({ title: 'Character Randomized!' });
+    toast({ title: '¡Personaje aleatorizado!' });
   };
 
   return {
@@ -237,8 +262,8 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     seed,
     setSeed,
     getOptionsForCategory,
-    isCategoryMultiSelect
+    isCategoryMultiSelect,
+    contentMode,
+    setContentMode,
   };
 }
-
-    
