@@ -114,7 +114,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
 
   const [step, setStep] = useState(0);
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
-  const [isImprovingPrompt, setIsImprovingPrompt] = useState(isImprovingPrompt);
+  const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
