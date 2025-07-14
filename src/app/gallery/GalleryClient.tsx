@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -6,7 +5,7 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, ImageIcon, Sparkles, Languages, Copy, Loader, Bot, FileText, Wand2 } from 'lucide-react';
+import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -56,9 +55,9 @@ function PromptDialog({ preset }: { preset: Preset }) {
             <ScrollArea className="flex-1 min-h-0 pr-4 -mr-4">
                 <div className="space-y-4 py-4">
                     <div>
-                        <h3 className="text-sm uppercase mb-2">Original Prompt</h3>
-                        <div className="relative p-3 border rounded bg-muted">
-                            <p className="text-xs text-muted-foreground whitespace-pre-wrap">{originalPrompt}</p>
+                        <h3 className="text-sm uppercase mb-2 text-muted-foreground">Original Prompt</h3>
+                        <div className="relative p-3 border rounded bg-muted/30">
+                            <p className="text-xs whitespace-pre-wrap">{originalPrompt}</p>
                              <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(originalPrompt)}>
                                 <Copy className="h-4 w-4" />
                             </Button>
@@ -72,11 +71,11 @@ function PromptDialog({ preset }: { preset: Preset }) {
 
                     {(isImproving || improvedPrompt) && (
                          <div>
-                            <h3 className="text-sm uppercase mb-2">Improved Prompt</h3>
+                            <h3 className="text-sm uppercase mb-2 text-muted-foreground">Improved Prompt</h3>
                             {isImproving && <p className="text-xs text-center animate-pulse">Generating...</p>}
                             {improvedPrompt && (
-                                <div className="relative p-3 border rounded bg-muted">
-                                    <p className="text-xs text-muted-foreground whitespace-pre-wrap">{improvedPrompt}</p>
+                                <div className="relative p-3 border rounded bg-muted/30">
+                                    <p className="text-xs whitespace-pre-wrap">{improvedPrompt}</p>
                                     <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(improvedPrompt)}>
                                         <Copy className="h-4 w-4" />
                                     </Button>
@@ -86,7 +85,7 @@ function PromptDialog({ preset }: { preset: Preset }) {
                     )}
                 </div>
             </ScrollArea>
-             <DialogFooter className="!mt-auto pt-4 border-t border-border">
+             <DialogFooter className="!mt-auto pt-4 border-t border-border/50">
                 <DialogClose asChild>
                     <Button variant="outline" className="w-full">Close</Button>
                 </DialogClose>
@@ -157,8 +156,8 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
               <div className="space-y-4">
                   {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
                 {story && (
-                    <div className="relative p-4 border rounded bg-muted space-y-2">
-                        <p className="text-xs text-muted-foreground whitespace-pre-wrap flex-1">{story}</p>
+                    <div className="relative p-4 border rounded bg-muted/30 space-y-2">
+                        <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
                         <div className="flex justify-end gap-2 mt-2">
                           <Button size="icon" variant="ghost" className="shrink-0 h-8 w-8" onClick={() => handleCopy(story)}>
                             <Copy className="h-4 w-4" />
@@ -172,9 +171,9 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
                 )}
 
                 {(isTranslating || translatedStory) && (
-                  <div className="relative p-4 border rounded bg-muted">
+                  <div className="relative p-4 border rounded bg-muted/30">
                     {isTranslating && !translatedStory && <p className="text-sm text-center animate-pulse">Translating...</p>}
-                    {translatedStory && <p className="text-xs text-muted-foreground whitespace-pre-wrap">{translatedStory}</p>}
+                    {translatedStory && <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>}
                     <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
                       <Copy className="h-4 w-4" />
                     </Button>
@@ -184,7 +183,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
             )}
           </div>
         </ScrollArea>
-      <DialogFooter className="!mt-auto pt-4 border-t border-border">
+      <DialogFooter className="!mt-auto pt-4 border-t border-border/50">
         <DialogClose asChild>
           <Button variant="outline" className="w-full">Close</Button>
         </DialogClose>
@@ -272,12 +271,12 @@ export default function GalleryClient() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {presets.map(preset => (
              <Dialog key={preset.name}>
-                <Card className="border-4 border-black flex flex-col">
+                <Card className="flex flex-col">
                 <CardHeader>
                     <CardTitle>{preset.name}</CardTitle>
                     <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || 'No story generated yet.'}</CardDescription>
                 </CardHeader>
-                <CardContent className="flex-grow flex items-center justify-center">
+                <CardContent className="flex-grow flex items-center justify-center bg-black/20">
                     {preset.image ? (
                     <Image src={preset.image} alt={preset.name} width={250} height={250} className="object-contain max-h-[250px] w-auto"/>
                     ) : (
@@ -287,9 +286,9 @@ export default function GalleryClient() {
                     </div>
                     )}
                 </CardContent>
-                <CardFooter className="flex justify-between">
-                    <Button variant="destructive" size="sm" onClick={() => handleDeletePreset(preset.name)}>
-                    <Trash2 className="h-4 w-4 mr-1"/> Delete
+                <CardFooter className="flex justify-between mt-auto p-2 border-t-3">
+                    <Button variant="destructive" size="icon" onClick={() => handleDeletePreset(preset.name)}>
+                      <Trash2 className="h-4 w-4"/>
                     </Button>
                     <div className="flex gap-2">
                          <DialogTrigger asChild>
@@ -306,7 +305,7 @@ export default function GalleryClient() {
           ))}
         </div>
       ) : (
-        <div className="text-center py-16 border-4 border-dashed border-black">
+        <div className="text-center py-16 border-3 border-dashed border-border">
           <h2 className="text-xl uppercase">No Characters Found</h2>
           <p className="text-muted-foreground mt-2">You haven&apos;t saved any characters yet.</p>
           <Link href="/" passHref>

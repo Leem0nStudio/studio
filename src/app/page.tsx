@@ -1,5 +1,3 @@
-
-
 'use client';
 import { Suspense } from 'react';
 import { characterOptions } from '@/lib/character-options';
@@ -13,7 +11,7 @@ function CharacterCreatorPageContent() {
 
 export default function CharacterCreatorPage() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<div className="h-screen w-full flex items-center justify-center bg-background text-foreground">Loading...</div>}>
       <CharacterCreatorPageContent />
     </Suspense>
   );

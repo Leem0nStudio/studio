@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -109,7 +108,7 @@ export default function SettingsClient() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Left Column: Create New Pack */}
-        <Card className="border-4 border-black">
+        <Card>
           <CardHeader>
             <CardTitle>Create New Data Pack</CardTitle>
             <CardDescription>
@@ -150,7 +149,7 @@ export default function SettingsClient() {
         </Card>
 
         {/* Right Column: Existing Packs */}
-        <Card className="border-4 border-black">
+        <Card>
           <CardHeader>
             <CardTitle>Existing Data Packs</CardTitle>
             <CardDescription>
@@ -160,7 +159,7 @@ export default function SettingsClient() {
           <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
             {dataPacks.length > 0 ? (
               dataPacks.map(pack => (
-                <div key={pack.name} className="flex items-center justify-between p-2 border rounded bg-background">
+                <div key={pack.name} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
                    <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
                    <Dialog>
                     <DialogTrigger asChild>

@@ -1,9 +1,8 @@
-
 import GalleryClient from './GalleryClient';
 
 export default function GalleryPage() {
   return (
-    <main className="bg-accent min-h-screen">
+    <main className="bg-background text-foreground min-h-screen">
       <GalleryClient />
     </main>
   );

@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { CharacterOptions } from '@/lib/types';
@@ -104,7 +103,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
   }
 
   return (
-    <main className="bg-accent min-h-screen p-4 font-body" style={{paddingBottom: '100px'}}>
+    <main className="bg-background text-foreground min-h-screen p-4 font-body">
       <div className="container mx-auto max-w-4xl">
         <header className="flex items-center justify-between mb-4">
           <Button variant="ghost" size="icon"><ArrowLeft/></Button>
@@ -150,8 +149,8 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-1">
-            <Card className="bg-transparent border-4 border-black h-full">
-                <CardHeader className="p-2 border-b-4 border-black">
+            <Card className="h-full">
+                <CardHeader className="p-2 border-b-3">
                     <CardTitle className="text-sm">Character Image</CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 flex items-center justify-center h-full">
@@ -176,16 +175,13 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                 ))}
               </TabsList>
               
-              <TabsContent value={activeTab} className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <TabsContent value={activeTab} className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {Object.entries(currentCharacterOptions).map(([category, options]) => (
-                  <Card key={`${activeTab}-${category}`} className="bg-transparent border-4 border-black">
-                    <CardHeader className="p-2 border-b-4 border-black">
-                      <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="p-4">
+                  <div key={`${activeTab}-${category}`}>
+                     <label className="text-xs uppercase text-muted-foreground mb-2 block">{category.replace(/-/g, ' ')}</label>
                       <Select onValueChange={(value) => handleOptionSelect(category, value)} value={config[category] || ''}>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder={`Select ${category.replace(/-/g, ' ')}`} />
+                          <SelectValue placeholder={`Select...`} />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value=" ">None</SelectItem>
@@ -196,8 +192,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                           ))}
                         </SelectContent>
                       </Select>
-                    </CardContent>
-                  </Card>
+                  </div>
                 ))}
               </TabsContent>
               
@@ -205,10 +200,10 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
           </div>
         </div>
         
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-accent border-t-4 border-black">
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t-3 border-border">
             <Dialog>
                 <DialogTrigger asChild>
-                    <Button className="w-full h-14 text-base">VIEW &amp; SAVE</Button>
+                    <Button className="w-full h-14 text-base" size="lg">VIEW &amp; SAVE</Button>
                 </DialogTrigger>
                 <DialogContent className="font-body w-[95vw] max-w-2xl">
                     <DialogHeader>
@@ -217,7 +212,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                     <div className="flex flex-col gap-4 py-4">
                         <div className="flex gap-2 items-end">
                             <div className="flex-1">
-                                <label className="text-xs uppercase">Character Name</label>
+                                <label className="text-xs uppercase text-muted-foreground">Character Name</label>
                                 <Input 
                                     value={presetName}
                                     onChange={(e) => setPresetName(e.target.value)}
@@ -228,7 +223,7 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-xs uppercase">Prompt Preview</label>
+                            <label className="text-xs uppercase text-muted-foreground">Prompt Preview</label>
                             <Textarea 
                               value={editablePrompt} 
                               onChange={(e) => setEditablePrompt(e.target.value)}
