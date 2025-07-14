@@ -22,65 +22,90 @@ const promptOrder = [
   'Armor',
 ];
 
-export function resolvePrompt(config: CharacterConfiguration): string {
-  // Create a clean list of all selected features, filtering out empty or whitespace-only ones.
-  const allFeatures: { key: string; value: string | string[] }[] = Object.entries(config)
-    .map(([key, value]) => ({ key, value }))
-    .filter(item => {
-      if (Array.isArray(item.value)) {
-        return item.value.length > 0;
-      }
-      return typeof item.value === 'string' && item.value.trim() && item.value.trim() !== " ";
-    });
+const cleanValue = (value: string | string[] | undefined): (string | string[]) | undefined => {
+    if (!value) return undefined;
+    if (Array.isArray(value)) {
+        return value.length > 0 ? value : undefined;
+    }
+    if (typeof value === 'string' && value.trim() && value.trim() !== " ") {
+        return value.trim();
+    }
+    return undefined;
+}
 
-  if (allFeatures.length === 0) {
+
+export function resolvePrompt(config: CharacterConfiguration): string {
+  // Create a clean copy of the config, filtering out empty/whitespace values.
+  const cleanConfig: { [key: string]: (string | string[]) } = {};
+  for (const key in config) {
+      const value = cleanValue(config[key]);
+      if (value) {
+          cleanConfig[key] = value;
+      }
+  }
+
+  if (Object.keys(cleanConfig).length === 0) {
     return 'A fantasy character.';
   }
 
-  const findAndRemove = (key: string) => {
-    const index = allFeatures.findIndex(f => f.key === key);
-    if (index > -1) {
-      return allFeatures.splice(index, 1)[0].value;
+  const features = { ...cleanConfig };
+
+  const buildInitialPhrase = (): string => {
+    const gender = features['Gender'] as string || 'character';
+    delete features['Gender'];
+    const bodyShape = features['Body shape'] as string;
+    delete features['Body shape'];
+    
+    if (bodyShape) {
+        return `A fantasy ${gender} with a ${bodyShape.toLowerCase()} build`;
     }
-    return undefined;
+    return `A fantasy ${gender}`;
   };
 
-  const gender = findAndRemove('Gender');
-  const hairStyle = findAndRemove('Hair Style');
-  const hairColor = findAndRemove('Hair Color');
+  const addHairDescription = (): string => {
+      const style = features['Hair Style'] as string;
+      delete features['Hair Style'];
+      const color = features['Hair Color'] as string;
+      delete features['Hair Color'];
 
-  // Sort the remaining features based on the desired prompt order.
-  const sortedOtherFeatures = allFeatures
+      if (!style && !color) return '';
+      if (style && color) return `with ${style.toLowerCase()} ${color.toLowerCase()} hair`;
+      if (style) return `with ${style.toLowerCase()} hair`;
+      return `with ${color.toLowerCase()} hair`; // color only
+  };
+
+  const addSkinColor = (): string => {
+    const skin = features['skin color'] as string;
+    delete features['skin color'];
+    return skin ? `, ${skin.toLowerCase()}` : '';
+  };
+
+
+  let promptParts: string[] = [buildInitialPhrase()];
+
+  const hair = addHairDescription();
+  if (hair) promptParts.push(hair);
+  
+  const skin = addSkinColor();
+  if(skin) promptParts.push(skin);
+
+  // Get remaining features and sort them
+  const remainingFeatures = Object.keys(features)
     .sort((a, b) => {
-      const indexA = promptOrder.indexOf(a.key);
-      const indexB = promptOrder.indexOf(b.key);
+      const indexA = promptOrder.indexOf(a);
+      const indexB = promptOrder.indexOf(b);
       if (indexA === -1) return 1;
       if (indexB === -1) return -1;
       return indexA - indexB;
     })
-    .flatMap(f => (Array.isArray(f.value) ? f.value : [f.value])); // Flatten array values
-  
-  let promptParts: (string | undefined)[] = ['A fantasy character'];
-  if (gender && typeof gender === 'string') {
-    promptParts.push(gender);
-  }
-  
-  let hairDescription = '';
-  if (hairStyle && hairColor) {
-    hairDescription = `with ${hairStyle} ${hairColor} hair`;
-  } else if (hairStyle) {
-    hairDescription = `with ${hairStyle} hair`;
-  } else if (hairColor) {
-    hairDescription = `with ${hairColor} hair`;
-  }
+    .flatMap(key => features[key]); // Flatten array values
 
-  if (hairDescription) {
-    promptParts.push(hairDescription);
-  }
+  // Join the initial parts and add the rest
+  let finalPrompt = promptParts.filter(Boolean).join(' ');
 
-  promptParts.push(...sortedOtherFeatures);
+  if (remainingFeatures.length > 0) {
+    finalPrompt += `, wearing ${remainingFeatures.join(', ')}`;
+  }
   
-  return `${promptParts.filter(Boolean).join(', ')}.`;
+  return `${finalPrompt}.`;
 }
-
-    
