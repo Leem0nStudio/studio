@@ -12,7 +12,18 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal } from 'lucide-react';
+import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal, AlertTriangle } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import {
   Dialog,
   DialogContent,
@@ -32,6 +43,25 @@ import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
+
+function UnsavedChangesDialog({ onConfirm, onCancel, open, onOpenChange }: { onConfirm: () => void, onCancel: () => void, open: boolean, onOpenChange: (open: boolean) => void }) {
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle/> You have unsaved changes</AlertDialogTitle>
+          <AlertDialogDescription>
+            Are you sure you want to leave? Any changes you've made will be lost.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={onCancel}>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>Leave</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 export default function CharacterCreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
   const {
@@ -53,12 +83,36 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     handleRandomize,
     seed,
     setSeed,
+    isDirty,
+    resetDirtyState,
   } = useCharacterCreator({ baseCharacterOptions });
 
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
+  const [navigationPath, setNavigationPath] = useState('');
+
+  const handleNavigation = (path: string) => (e: React.MouseEvent) => {
+    if (isDirty) {
+      e.preventDefault();
+      setNavigationPath(path);
+      setShowUnsavedDialog(true);
+    }
+  };
+
+  const confirmNavigation = () => {
+    resetDirtyState();
+    window.location.href = navigationPath;
+  };
+
+  const cancelNavigation = () => {
+    setShowUnsavedDialog(false);
+    setNavigationPath('');
+  };
+
 
   useEffect(() => {
     setEditablePrompt(generatedPrompt);
@@ -107,16 +161,21 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
 
   return (
     <main className="bg-background text-foreground min-h-screen p-4 font-body">
+      <UnsavedChangesDialog open={showUnsavedDialog} onOpenChange={setShowUnsavedDialog} onConfirm={confirmNavigation} onCancel={cancelNavigation} />
       <div className="container mx-auto max-w-4xl">
         <header className="flex items-center justify-between mb-4">
           <Button variant="ghost" size="icon"><ArrowLeft/></Button>
           <h1 className="text-lg uppercase">New Char.</h1>
           <div className="flex items-center gap-2">
-            <Link href="/gallery">
+            <Link href="/gallery" passHref legacyBehavior>
+              <a onClick={handleNavigation('/gallery')}>
                 <Button variant="ghost" size="icon"><GalleryHorizontal /></Button>
+              </a>
             </Link>
-            <Link href="/settings">
-              <Button variant="ghost" size="icon"><Settings /></Button>
+             <Link href="/settings" passHref legacyBehavior>
+                <a onClick={handleNavigation('/settings')}>
+                  <Button variant="ghost" size="icon"><Settings /></Button>
+                </a>
             </Link>
             <Button variant="ghost" size="icon" onClick={handleRandomize}><Dices /></Button>
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
@@ -130,21 +189,20 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                   <DialogTitle>Load Character</DialogTitle>
                   <DialogDescription>Select a saved character to load.</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-2 max-h-60 overflow-y-auto">
-                  {presets.length > 0 ? presets.map((preset) => (
-                    <div key={preset.name} className="flex items-center justify-between p-2 border rounded">
-                      <span className="text-sm">{preset.name}</span>
-                      <div className="flex gap-2">
+                <ScrollArea className="max-h-60 pr-4 -mr-4">
+                  <div className="space-y-2">
+                    {presets.length > 0 ? presets.map((preset) => (
+                      <div key={preset.name} className="flex items-center justify-between p-2 border-3 rounded bg-card">
+                        <span className="text-sm truncate pr-2">{preset.name}</span>
                         <DialogClose asChild>
                           <Button size="sm" onClick={() => handleLoadPreset(preset)}>Load</Button>
                         </DialogClose>
-                        <Button size="sm" variant="destructive" onClick={() => handleDeletePreset(preset)}><Trash2 className="h-4 w-4"/></Button>
                       </div>
-                    </div>
-                  )) : (
-                    <p className="text-sm text-muted-foreground">No characters saved yet.</p>
-                  )}
-                </div>
+                    )) : (
+                      <p className="text-sm text-muted-foreground text-center py-4">No characters saved yet.</p>
+                    )}
+                  </div>
+                </ScrollArea>
               </DialogContent>
             </Dialog>
           </div>

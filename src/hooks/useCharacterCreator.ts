@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { CharacterConfiguration, Preset, CharacterOptions, DataPack } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
@@ -25,6 +25,28 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const [seed, setSeed] = useState('');
   const { toast } = useToast();
   const searchParams = useSearchParams();
+
+  // State for tracking unsaved changes
+  const [originalState, setOriginalState] = useState<string>('');
+  const [isDirty, setIsDirty] = useState(false);
+
+  const captureState = useCallback(() => {
+    return JSON.stringify({ config, presetName, characterImage, seed });
+  }, [config, presetName, characterImage, seed]);
+
+  const resetDirtyState = useCallback(() => {
+    setOriginalState(captureState());
+  }, [captureState]);
+
+  useEffect(() => {
+    const currentState = captureState();
+    if (originalState && currentState !== originalState) {
+      setIsDirty(true);
+    } else {
+      setIsDirty(false);
+    }
+  }, [config, presetName, characterImage, seed, originalState, captureState]);
+
 
   // Effect for loading presets and data packs from localStorage
   useEffect(() => {
@@ -55,7 +77,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
             const allPresets: Preset[] = JSON.parse(storedPresets);
             const presetToLoad = allPresets.find(p => p.name === name);
             if (presetToLoad) {
-                handleLoadPreset(presetToLoad);
+                handleLoadPreset(presetToLoad, false); // don't show toast on initial load
             }
         }
     };
@@ -66,8 +88,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
         loadPresetFromStorage(presetToLoadName);
         localStorage.removeItem('active_character_to_load'); // Clean up after loading
     }
-  }, [searchParams]);
-
+  }, [searchParams]); // depends on handleLoadPreset, but adding it creates a loop
 
   const handleOptionSelect = (category: string, value: string) => {
     setConfig((prev) => ({
@@ -95,14 +116,26 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
     toast({ title: 'Character Saved!', description: `"${presetName}" has been saved.` });
+    resetDirtyState(); // After saving, the state is no longer dirty
   };
   
-  const handleLoadPreset = (presetToLoad: Preset) => {
+  const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
     setConfig(presetToLoad.config);
     setCharacterImage(presetToLoad.image);
     setPresetName(presetToLoad.name);
     setSeed(presetToLoad.seed || '');
-    toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
+
+    // Set the original state after loading
+    setOriginalState(JSON.stringify({
+        config: presetToLoad.config,
+        presetName: presetToLoad.name,
+        characterImage: presetToLoad.image,
+        seed: presetToLoad.seed || ''
+    }));
+
+    if (showToast) {
+        toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
+    }
   };
 
   const handleDeletePreset = (presetToDelete: Preset) => {
@@ -194,5 +227,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     handleRandomize,
     seed,
     setSeed,
+    isDirty,
+    resetDirtyState,
   };
 }

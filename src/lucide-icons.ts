@@ -14,5 +14,6 @@ export {
     GalleryHorizontal,
     Bot,
     FileText,
-    Wand2
+    Wand2,
+    AlertTriangle
 } from 'lucide-react';
