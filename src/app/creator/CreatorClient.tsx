@@ -109,7 +109,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
 
   return (
     <main className="bg-background text-foreground min-h-screen p-4 font-body">
-      <div className="container mx-auto max-w-4xl">
+      <div className="container mx-auto max-w-4xl pb-24">
         <header className="flex items-center justify-between mb-4">
           <Link href="/" passHref>
             <Button variant="ghost" size="icon"><ArrowLeft/></Button>
