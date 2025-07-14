@@ -6,7 +6,7 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, ImageIcon, Sparkles, Languages, Copy, Loader, Bot } from 'lucide-react';
+import { ArrowLeft, Trash2, ImageIcon, Sparkles, Languages, Copy, Loader, Bot, FileText, Wand2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -15,12 +15,87 @@ import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
+import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 
 
 const PRESETS_STORAGE_KEY = 'character_presets';
 
-function GenerateStoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate: (presetName: string, newStory: string) => void }) {
+function PromptDialog({ preset }: { preset: Preset }) {
+    const { toast } = useToast();
+    const [isImproving, setIsImproving] = useState(false);
+    const [improvedPrompt, setImprovedPrompt] = useState('');
+    const originalPrompt = resolvePrompt(preset.config);
+
+    const handleImprovePrompt = async () => {
+        setIsImproving(true);
+        setImprovedPrompt('');
+        try {
+            const result = await improvePrompt({ prompt: originalPrompt });
+            setImprovedPrompt(result.refinedPrompt);
+        } catch (error) {
+            console.error('Failed to improve prompt:', error);
+            toast({ title: 'Error', description: 'Could not improve the prompt.', variant: 'destructive'});
+        } finally {
+            setIsImproving(false);
+        }
+    };
+    
+    const handleCopy = (text: string) => {
+        if(!text) return;
+        navigator.clipboard.writeText(text);
+        toast({ title: 'Copied to clipboard!' });
+    };
+
+    return (
+        <DialogContent className="font-body w-[95vw] max-w-2xl max-h-[90vh] flex flex-col">
+            <DialogHeader>
+                <DialogTitle>Character Prompt</DialogTitle>
+                <DialogDescription>View the original prompt and use AI to improve it.</DialogDescription>
+            </DialogHeader>
+            <ScrollArea className="flex-1 min-h-0 pr-4 -mr-4">
+                <div className="space-y-4 py-4">
+                    <div>
+                        <h3 className="text-sm uppercase mb-2">Original Prompt</h3>
+                        <div className="relative p-3 border rounded bg-muted">
+                            <p className="text-xs text-muted-foreground whitespace-pre-wrap">{originalPrompt}</p>
+                             <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(originalPrompt)}>
+                                <Copy className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </div>
+
+                    <Button onClick={handleImprovePrompt} disabled={isImproving} className="w-full">
+                        {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                        {isImproving ? 'Improving...' : 'Improve with AI'}
+                    </Button>
+
+                    {(isImproving || improvedPrompt) && (
+                         <div>
+                            <h3 className="text-sm uppercase mb-2">Improved Prompt</h3>
+                            {isImproving && <p className="text-xs text-center animate-pulse">Generating...</p>}
+                            {improvedPrompt && (
+                                <div className="relative p-3 border rounded bg-muted">
+                                    <p className="text-xs text-muted-foreground whitespace-pre-wrap">{improvedPrompt}</p>
+                                    <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(improvedPrompt)}>
+                                        <Copy className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </ScrollArea>
+             <DialogFooter className="!mt-auto pt-4 border-t border-border">
+                <DialogClose asChild>
+                    <Button variant="outline" className="w-full">Close</Button>
+                </DialogClose>
+            </DialogFooter>
+        </DialogContent>
+    )
+}
+
+function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate: (presetName: string, newStory: string) => void }) {
   const [story, setStory] = useState(preset.story || '');
   const [translatedStory, setTranslatedStory] = useState('');
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
@@ -69,32 +144,21 @@ function GenerateStoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStor
     <DialogContent className="font-body w-[95vw] max-w-2xl max-h-[90vh] flex flex-col">
       <DialogHeader>
         <DialogTitle>Story: {preset.name}</DialogTitle>
-        <DialogDescription className="text-xs">
-          Generate or view the backstory for your character.
-        </DialogDescription>
+        <DialogDescription>Generate or view the backstory for your character.</DialogDescription>
       </DialogHeader>
-      <div className="flex-1 min-h-0">
-        <ScrollArea className="h-full pr-4 -mr-4">
-          <div className="flex flex-col gap-4 py-4">
-             {/* Prompt Preview */}
-            <div className="space-y-1">
-                <p className="text-xs uppercase font-medium">Character Prompt</p>
-                <p className="text-xs p-2 border rounded bg-muted text-muted-foreground">{generatedPrompt}</p>
-            </div>
-
-            {/* Generate Story Button */}
+      <ScrollArea className="flex-1 min-h-0 pr-4 -mr-4">
+        <div className="space-y-4 py-4">
             <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full">
               {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Bot className="mr-2 h-4 w-4" />}
-              {isGeneratingStory ? 'Generating Story...' : (story ? 'Regenerate Story' : 'Generate Story')}
+              {isGeneratingStory ? 'Generating...' : (story ? 'Regenerate Story' : 'Generate Story')}
             </Button>
             
-            {/* Story & Translation Results */}
             {(isGeneratingStory || story) && (
               <div className="space-y-4">
                   {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">Writing a story...</p>}
                 {story && (
-                    <div className="relative p-4 border-4 border-black bg-white rounded-none space-y-2">
-                        <p className="text-xs whitespace-pre-wrap flex-1">{story}</p>
+                    <div className="relative p-4 border rounded bg-muted space-y-2">
+                        <p className="text-xs text-muted-foreground whitespace-pre-wrap flex-1">{story}</p>
                         <div className="flex justify-end gap-2 mt-2">
                           <Button size="icon" variant="ghost" className="shrink-0 h-8 w-8" onClick={() => handleCopy(story)}>
                             <Copy className="h-4 w-4" />
@@ -108,9 +172,9 @@ function GenerateStoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStor
                 )}
 
                 {(isTranslating || translatedStory) && (
-                  <div className="relative p-4 border-4 border-black bg-white rounded-none">
+                  <div className="relative p-4 border rounded bg-muted">
                     {isTranslating && !translatedStory && <p className="text-sm text-center animate-pulse">Translating...</p>}
-                    {translatedStory && <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>}
+                    {translatedStory && <p className="text-xs text-muted-foreground whitespace-pre-wrap">{translatedStory}</p>}
                     <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
                       <Copy className="h-4 w-4" />
                     </Button>
@@ -120,7 +184,6 @@ function GenerateStoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStor
             )}
           </div>
         </ScrollArea>
-      </div>
       <DialogFooter className="!mt-auto pt-4 border-t border-border">
         <DialogClose asChild>
           <Button variant="outline" className="w-full">Close</Button>
@@ -128,6 +191,31 @@ function GenerateStoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStor
       </DialogFooter>
     </DialogContent>
   );
+}
+
+function CharacterActionsDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate: (presetName: string, newStory: string) => void }) {
+    return (
+        <DialogContent className="font-body w-[95vw] max-w-md">
+            <DialogHeader>
+                <DialogTitle>{preset.name}</DialogTitle>
+                <DialogDescription>Manage your character's story and prompt.</DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-1 gap-4 py-4">
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" className="justify-start"><Bot className="mr-2 h-4 w-4"/> View / Generate Story</Button>
+                    </DialogTrigger>
+                    <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} />
+                </Dialog>
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" className="justify-start"><FileText className="mr-2 h-4 w-4"/> View / Improve Prompt</Button>
+                    </DialogTrigger>
+                    <PromptDialog preset={preset} />
+                </Dialog>
+            </div>
+        </DialogContent>
+    );
 }
 
 
@@ -204,8 +292,8 @@ export default function GalleryClient() {
                     <Trash2 className="h-4 w-4 mr-1"/> Delete
                     </Button>
                     <div className="flex gap-2">
-                        <DialogTrigger asChild>
-                            <Button size="sm" variant="outline"><Bot className="h-4 w-4"/></Button>
+                         <DialogTrigger asChild>
+                            <Button size="sm" variant="outline"><Bot className="h-4 w-4 mr-1"/> Actions</Button>
                         </DialogTrigger>
                         <Button size="sm" onClick={() => handleLoadCharacter(preset)}>
                             Load
@@ -213,7 +301,7 @@ export default function GalleryClient() {
                     </div>
                 </CardFooter>
                 </Card>
-                <GenerateStoryDialog preset={preset} onStoryUpdate={handleStoryUpdate} />
+                <CharacterActionsDialog preset={preset} onStoryUpdate={handleStoryUpdate} />
             </Dialog>
           ))}
         </div>

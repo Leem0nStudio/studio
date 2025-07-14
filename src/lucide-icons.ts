@@ -12,5 +12,7 @@ export {
     Languages,
     Image as ImageIcon,
     GalleryHorizontal,
-    Bot
+    Bot,
+    FileText,
+    Wand2
 } from 'lucide-react';
