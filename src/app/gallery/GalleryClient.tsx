@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -17,7 +18,7 @@ import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 
-function EditDialog({ preset, onPresetUpdate }: { preset: Preset, onPresetUpdate: (updatedPreset: Preset) => void }) {
+function EditDialog({ preset, onPresetUpdate }: { preset: Preset, onPresetUpdate: (originalName: string, updatedPreset: Preset) => void }) {
     const { toast } = useToast();
     const [name, setName] = useState(preset.name);
     const [seed, setSeed] = useState(preset.seed || '');
@@ -50,7 +51,7 @@ function EditDialog({ preset, onPresetUpdate }: { preset: Preset, onPresetUpdate
             return;
         }
         const updatedPreset = { ...preset, name: name.trim(), seed, image };
-        onPresetUpdate(updatedPreset);
+        onPresetUpdate(preset.name, updatedPreset);
         toast({ title: 'Character Updated!', description: `"${name}" has been saved.` });
     };
 
@@ -344,9 +345,9 @@ export default function GalleryClient() {
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
   };
 
-  const handlePresetUpdate = (updatedPreset: Preset) => {
+  const handlePresetUpdate = (originalName: string, updatedPreset: Preset) => {
       const updatedPresets = presets.map(p =>
-          p.name === preset.name ? updatedPreset : p
+          p.name === originalName ? updatedPreset : p
       );
       setPresets(updatedPresets);
       localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
