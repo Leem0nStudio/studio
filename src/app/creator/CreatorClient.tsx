@@ -44,6 +44,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 export default function CreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
+  const router = useRouter();
   const {
     config,
     presets,
@@ -70,11 +71,11 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
   const [isImprovingPrompt, setIsImprovingPrompt] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const router = useRouter();
-
+  
   const handleNavigation = (path: string) => {
     router.push(path);
   };
+
 
   useEffect(() => {
     setEditablePrompt(generatedPrompt);

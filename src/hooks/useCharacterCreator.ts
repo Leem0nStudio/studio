@@ -26,16 +26,12 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
-
-  // State for tracking unsaved changes
   const [isDirty, setIsDirty] = useState(false);
 
-  const resetDirtyState = useCallback(() => {
-    setIsDirty(false);
-  }, []);
+  // State to hold the parsed and validated options
+  const [validCharacterOptions, setValidCharacterOptions] = useState<CharacterOptions>({});
 
-
-  // Effect for loading presets and data packs from localStorage
+  // Load presets and data packs from localStorage on mount
   useEffect(() => {
     let isMounted = true;
 
@@ -46,16 +42,19 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
             if (isMounted) setPresets(loadedPresets);
 
             const storedDataPacks = localStorage.getItem(DATAPACKS_STORAGE_KEY);
-            if (storedDataPacks) {
-                if(isMounted) setDataPacks(JSON.parse(storedDataPacks));
+            if (storedDataPacks && isMounted) {
+                setDataPacks(JSON.parse(storedDataPacks));
             }
 
             const presetToLoadName = searchParams.get('load');
             if (presetToLoadName) {
                 const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
                 if (presetToLoad) {
-                    handleLoadPreset(presetToLoad, false); // Load without showing toast
-                    // Clean up URL
+                    setConfig(presetToLoad.config);
+                    setCharacterImage(presetToLoad.image);
+                    setPresetName(presetToLoad.name);
+                    setSeed(presetToLoad.seed || '');
+                    setIsDirty(false); 
                     router.replace('/creator', { scroll: false });
                 }
             }
@@ -67,12 +66,14 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     
     loadData();
 
-    return () => {
-        isMounted = false;
-    };
+    return () => { isMounted = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Run only once on mount
+
+  const resetDirtyState = useCallback(() => {
+    setIsDirty(false);
   }, []);
-  
+
   const handleLoadPreset = useCallback((presetToLoad: Preset, showToast = true) => {
     setConfig(presetToLoad.config);
     setCharacterImage(presetToLoad.image);
@@ -87,22 +88,19 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
 
 
   const handleOptionSelect = (category: string, value: string) => {
-    setConfig((prev) => ({
-      ...prev,
-      [category]: value,
-    }));
+    setConfig((prev) => ({ ...prev, [category]: value }));
     setIsDirty(true);
   };
   
   const handlePresetNameChange = (name: string) => {
     setPresetName(name);
     setIsDirty(true);
-  }
+  };
 
   const handleSeedChange = (newSeed: string) => {
     setSeed(newSeed);
     setIsDirty(true);
-  }
+  };
   
   const handleImageUpload = (file: File) => {
     const reader = new FileReader();
@@ -117,27 +115,23 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     reader.readAsDataURL(file);
   };
 
-
   const handleSavePreset = () => {
     if (!presetName.trim()) {
       toast({ title: 'Error', description: 'Please enter a name for the preset.', variant: 'destructive' });
       return;
     }
     const existingPreset = presets.find(p => p.name === presetName);
-
     const newPreset: Preset = { 
         name: presetName, 
         config, 
         image: characterImage, 
-        story: existingPreset?.story || '', // Preserve existing story on overwrite
+        story: existingPreset?.story || '',
         seed: seed,
     };
-
     const updatedPresets = [...presets.filter(p => p.name !== presetName), newPreset];
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
     toast({ title: 'Character Saved!', description: `"${presetName}" has been saved.` });
-    
     resetDirtyState();
   };
   
@@ -147,29 +141,34 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
     toast({ title: 'Character Deleted!', description: `"${presetToDelete.name}" has been deleted.` });
   };
-
-  const currentCharacterOptions = useMemo(() => {
+  
+  // This useEffect handles parsing YAML and showing toasts, which are side effects
+  useEffect(() => {
     if (activeTab === 'base') {
-      return baseCharacterOptions;
+      setValidCharacterOptions(baseCharacterOptions);
+      return;
     }
+    
     const activePack = dataPacks.find(p => p.name === activeTab);
     if (activePack && activePack.yamlContent) {
       try {
         const options = yaml.load(activePack.yamlContent) as CharacterOptions;
         if (typeof options === 'object' && options !== null) {
-          return options;
+          setValidCharacterOptions(options);
         } else {
-             toast({ title: 'Data Pack Warning', description: `Content of "${activeTab}" is not a valid set of options.`, variant: 'destructive'});
-             return {};
+          toast({ title: 'Data Pack Warning', description: `Content of "${activeTab}" is not a valid set of options.`, variant: 'destructive' });
+          setValidCharacterOptions({});
         }
       } catch (e) {
         console.error("Error parsing YAML from data pack:", e);
-        toast({ title: 'Data Pack Error', description: `Could not load options for "${activeTab}". The YAML might be invalid.`, variant: 'destructive'});
-        return {}; // Return empty options on error
+        toast({ title: 'Data Pack Error', description: `Could not load options for "${activeTab}". The YAML might be invalid.`, variant: 'destructive' });
+        setValidCharacterOptions({});
       }
+    } else {
+        setValidCharacterOptions({});
     }
-    return {};
   }, [activeTab, dataPacks, baseCharacterOptions, toast]);
+
 
   const generatedPrompt = useMemo(() => {
     return resolvePrompt(config);
@@ -219,7 +218,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     handleSavePreset,
     handleLoadPreset,
     handleDeletePreset,
-    currentCharacterOptions,
+    currentCharacterOptions: validCharacterOptions,
     generatedPrompt,
     handleRandomize,
     seed,
