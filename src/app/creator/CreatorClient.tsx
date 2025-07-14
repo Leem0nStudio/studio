@@ -43,25 +43,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-function UnsavedChangesDialog({ onConfirm, onCancel, open, onOpenChange }: { onConfirm: () => void, onCancel: () => void, open: boolean, onOpenChange: (open: boolean) => void }) {
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle/> You have unsaved changes</AlertDialogTitle>
-          <AlertDialogDescription>
-            Are you sure you want to leave? Any changes you've made will be lost.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={onCancel}>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>Leave</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
-
 export default function CreatorClient({ characterOptions: baseCharacterOptions }: { characterOptions: CharacterOptions }) {
   const {
     config,
@@ -91,29 +72,9 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
-  const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
-  const [navigationPath, setNavigationPath] = useState('');
-
   const handleNavigation = (path: string) => {
-    if (isDirty) {
-      setNavigationPath(path);
-      setShowUnsavedDialog(true);
-    } else {
-      router.push(path);
-    }
+    router.push(path);
   };
-
-  const confirmNavigation = () => {
-    resetDirtyState();
-    // A bit of a hack to prevent the dirty state from re-triggering on the new page
-    setTimeout(() => router.push(navigationPath), 50);
-  };
-
-  const cancelNavigation = () => {
-    setShowUnsavedDialog(false);
-    setNavigationPath('');
-  };
-
 
   useEffect(() => {
     setEditablePrompt(generatedPrompt);
@@ -121,8 +82,6 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
   
   const handleEditablePromptChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setEditablePrompt(e.target.value);
-    // Note: We don't mark as dirty here, as prompt is derived state.
-    // Saving will use the current editablePrompt.
   }
 
   const handleImprovePrompt = async () => {
@@ -167,7 +126,6 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
 
   return (
     <main className="bg-background text-foreground min-h-screen p-4 font-body">
-      <UnsavedChangesDialog open={showUnsavedDialog} onOpenChange={setShowUnsavedDialog} onConfirm={confirmNavigation} onCancel={cancelNavigation} />
       <div className="container mx-auto max-w-4xl">
         <header className="flex items-center justify-between mb-4">
           <Button variant="ghost" size="icon" onClick={() => handleNavigation('/')}><ArrowLeft/></Button>
