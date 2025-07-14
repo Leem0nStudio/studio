@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Dices, Save, Copy, Loader, Trash2, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal, AlertTriangle, PlusCircle } from 'lucide-react';
+import { ArrowLeft, Dices, Save, Copy, Loader, Settings, Sparkles, Languages, ImageIcon, GalleryHorizontal, AlertTriangle } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +22,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import {
   Dialog,
@@ -36,7 +35,6 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import Link from 'next/link';
 import { useCharacterCreator } from '@/hooks/useCharacterCreator';
 import { useState, useEffect, useRef } from 'react';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
@@ -78,7 +76,6 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     handleOptionSelect,
     handleSavePreset,
     handleLoadPreset,
-    handleDeletePreset,
     currentCharacterOptions,
     generatedPrompt,
     handleRandomize,

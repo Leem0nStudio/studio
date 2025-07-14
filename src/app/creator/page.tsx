@@ -10,7 +10,7 @@ function CharacterCreatorPageContent() {
 }
 
 
-export default function CharacterCreatorPage() {
+export default function CreatorPage() {
   return (
     <Suspense fallback={<div className="h-screen w-full flex items-center justify-center bg-background text-foreground">Loading...</div>}>
       <CharacterCreatorPageContent />
