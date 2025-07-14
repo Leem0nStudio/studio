@@ -62,7 +62,7 @@ const CategorySelection = ({ category, config, getOptionsForCategory, onSelect }
         <CardContent className="p-2">
             <div className="grid grid-cols-2 gap-2">
               <Card 
-                className={`cursor-pointer hover:border-primary ${currentSelection === ' ' ? 'border-primary' : ''}`}
+                className={`cursor-pointer hover:bg-muted ${currentSelection === ' ' ? 'bg-primary text-primary-foreground' : ''}`}
                 onClick={() => onSelect(category, ' ')}
               >
                 <CardContent className="p-2 text-center text-xs">None</CardContent>
@@ -75,7 +75,7 @@ const CategorySelection = ({ category, config, getOptionsForCategory, onSelect }
                 {Array.isArray(options) && options.map((option) => (
                   <Card 
                     key={`${category}-${packName}-${option}`} 
-                    className={`cursor-pointer hover:border-primary ${currentSelection === option ? 'border-primary' : ''}`}
+                    className={`cursor-pointer hover:bg-muted ${currentSelection === option ? 'bg-primary text-primary-foreground' : ''}`}
                     onClick={() => onSelect(category, option)}
                   >
                     <CardContent className="p-2 text-center text-xs">{option}</CardContent>
