@@ -41,7 +41,8 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
         if (presetToLoad) {
           handleLoadPreset(presetToLoad, false); // Load without showing a toast.
           // Remove the 'load' param from URL to prevent re-loading on refresh.
-          router.replace('/creator', { scroll: false });
+          const newPath = window.location.pathname;
+          window.history.replaceState({...window.history.state, as: newPath, url: newPath}, '', newPath);
         }
       }
     } catch (error) {
