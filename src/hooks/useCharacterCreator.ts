@@ -25,7 +25,6 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [lockedCategories, setLockedCategories] = useState<string[]>([]);
 
   // Load presets, data packs, and character from URL search params on initial mount.
   useEffect(() => {
@@ -65,24 +64,6 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
 
   const selectedGender = useMemo(() => config['Gender'], [config]);
   
-  const allCategories = useMemo(() => {
-    const baseCats = Object.keys(baseCharacterOptions.Common)
-        .concat(Object.keys(baseCharacterOptions.Male))
-        .concat(Object.keys(baseCharacterOptions.Female));
-    
-    const packCats = dataPacks.flatMap(pack => {
-        try {
-            const opts = yaml.load(pack.yamlContent) as CharacterOptions;
-            return typeof opts === 'object' && opts !== null ? Object.keys(opts) : [];
-        } catch {
-            return [];
-        }
-    });
-
-    return ['Gender', ...Array.from(new Set(baseCats.concat(packCats)))];
-  }, [baseCharacterOptions, dataPacks]);
-
-
   const getOptionsForCategory = useCallback((category: string): { options: CategoryOptions; packSources: Record<string, string> } => {
     const result: { options: CategoryOptions; packSources: Record<string, string> } = {
         options: {},
@@ -138,24 +119,12 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
 
   }, [dataPacks, baseCharacterOptions, selectedGender]);
 
-  const allCharacterOptions = useMemo<CharacterOptions>(() => {
-    const combinedOptions: CharacterOptions = {};
-    allCategories.forEach(category => {
-      if (category === 'Gender') return;
-      const { options } = getOptionsForCategory(category);
-      const allOptsForCategory = Object.values(options).flat();
-      combinedOptions[category] = Array.from(new Set(allOptsForCategory));
-    });
-    return combinedOptions;
-  }, [allCategories, getOptionsForCategory]);
-
 
   const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
     setConfig(presetToLoad.config);
     setCharacterImage(presetToLoad.image);
     setPresetName(presetToLoad.name);
     setSeed(presetToLoad.seed || '');
-    setLockedCategories([]);
     if (showToast) {
         toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
     }
@@ -206,22 +175,16 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     return resolvePrompt(config);
   }, [config]);
 
-  const handleRandomize = () => {
-    const randomConfig: CharacterConfiguration = { ...config }; // Start with current config to respect locks
-    
-    // Determine the gender for randomization
-    let genderToUse = randomConfig['Gender'] || 'Female';
-    if (!lockedCategories.includes('Gender')) {
-        const genders = ['Male', 'Female', 'Non-binary'];
-        genderToUse = genders[Math.floor(Math.random() * genders.length)];
-        randomConfig['Gender'] = genderToUse;
-    }
+  const handleRandomize = (categoriesToRandomize: string[]) => {
+    const randomConfig: CharacterConfiguration = { ...config }; 
 
-    const categoriesToRandomize = allCategories.filter(
-      cat => !lockedCategories.includes(cat) && cat !== 'Gender'
-    );
-    
     categoriesToRandomize.forEach(category => {
+      if (category === 'Gender') { // Handle gender separately if needed
+        const genders = ['Male', 'Female', 'Non-binary'];
+        randomConfig['Gender'] = genders[Math.floor(Math.random() * genders.length)];
+        return;
+      }
+
       const { options } = getOptionsForCategory(category);
       const flattenedOptions = Object.values(options).flat();
 
@@ -234,14 +197,6 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     setConfig(randomConfig);
 
     toast({ title: 'Character Randomized!' });
-  };
-  
-  const toggleLockCategory = (category: string) => {
-    setLockedCategories(prev => 
-        prev.includes(category) 
-            ? prev.filter(c => c !== category) 
-            : [...prev, category]
-    );
   };
 
   return {
@@ -258,8 +213,6 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     handleRandomize,
     seed,
     setSeed,
-    lockedCategories,
-    toggleLockCategory,
     getOptionsForCategory,
   };
 }

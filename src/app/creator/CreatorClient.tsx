@@ -44,13 +44,11 @@ const wizardSteps = [
   },
 ];
 
-const CategorySelection = ({ category, config, getOptionsForCategory, onSelect, isLocked, onToggleLock }: {
+const CategorySelection = ({ category, config, getOptionsForCategory, onSelect }: {
   category: string;
   config: CharacterConfiguration;
   getOptionsForCategory: (category: string) => { options: any; packSources: any; };
   onSelect: (category: string, value: string) => void;
-  isLocked: boolean;
-  onToggleLock: (category: string) => void;
 }) => {
   const { options: categoryOptions } = getOptionsForCategory(category);
   const currentSelection = config[category] || ' ';
@@ -108,8 +106,6 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
     handleRandomize,
     seed,
     setSeed,
-    lockedCategories,
-    toggleLockCategory,
     getOptionsForCategory,
   } = useCharacterCreator({ baseCharacterOptions });
 
@@ -241,8 +237,6 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
             config={config}
             getOptionsForCategory={getOptionsForCategory}
             onSelect={handleOptionSelect}
-            isLocked={lockedCategories.includes(category)}
-            onToggleLock={toggleLockCategory}
           />
         ))}
       </div>
@@ -260,7 +254,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
             <h1 className="text-lg uppercase hidden sm:block">New Character</h1>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={handleRandomize}><Dices /></Button>
+            <Button variant="ghost" size="icon" onClick={() => handleRandomize(currentStepInfo.categories)}><Dices /></Button>
             <Dialog>
               <DialogTrigger asChild>
                 <Button variant="ghost" size="icon"><Loader /></Button>
