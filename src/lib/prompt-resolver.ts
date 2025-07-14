@@ -1,12 +1,10 @@
 
 import type { CharacterConfiguration } from './types';
 
-// The desired order for a more coherent prompt.
+// The desired order for the rest of the features.
 const promptOrder = [
-  'Gender',
   'Body shape',
   'skin color',
-  // Hair is handled separately
   'Head',
   'Face',
   'Neck',
@@ -26,26 +24,31 @@ const promptOrder = [
 
 export function resolvePrompt(config: CharacterConfiguration): string {
   // Create a clean list of all selected features, filtering out empty ones.
-  const features = Object.entries(config)
+  const allFeatures = Object.entries(config)
     .map(([key, value]) => ({ key, value: value?.trim() }))
     .filter(item => item.value && item.value !== " ");
 
-  if (features.length === 0) {
+  if (allFeatures.length === 0) {
     return 'A fantasy character.';
   }
 
-  const hairStyle = features.find(f => f.key === 'Hair Style')?.value;
-  const hairColor = features.find(f => f.key === 'Hair Color')?.value;
+  const findAndRemove = (key: string) => {
+    const index = allFeatures.findIndex(f => f.key === key);
+    if (index > -1) {
+      return allFeatures.splice(index, 1)[0].value;
+    }
+    return undefined;
+  };
 
-  // Filter out hair-related features to avoid duplication in the main list.
-  const otherFeatures = features.filter(f => f.key !== 'Hair Style' && f.key !== 'Hair Color');
+  const gender = findAndRemove('Gender');
+  const hairStyle = findAndRemove('Hair Style');
+  const hairColor = findAndRemove('Hair Color');
 
   // Sort the remaining features based on the desired prompt order.
-  const sortedFeatures = otherFeatures
+  const sortedOtherFeatures = allFeatures
     .sort((a, b) => {
       const indexA = promptOrder.indexOf(a.key);
       const indexB = promptOrder.indexOf(b.key);
-      // If a key is not in promptOrder, push it to the end.
       if (indexA === -1) return 1;
       if (indexB === -1) return -1;
       return indexA - indexB;
@@ -53,20 +56,24 @@ export function resolvePrompt(config: CharacterConfiguration): string {
     .map(f => f.value);
   
   let promptParts = ['A fantasy character'];
-  promptParts.push(...sortedFeatures);
+  if (gender) {
+    promptParts.push(gender);
+  }
   
-  let prompt = promptParts.join(', ');
-
   let hairDescription = '';
   if (hairStyle && hairColor) {
-    hairDescription = ` with ${hairStyle} ${hairColor} hair`;
+    hairDescription = `with ${hairStyle} ${hairColor} hair`;
   } else if (hairStyle) {
-    hairDescription = ` with ${hairStyle} hair`;
+    hairDescription = `with ${hairStyle} hair`;
   } else if (hairColor) {
-    hairDescription = ` with ${hairColor} hair`;
+    hairDescription = `with ${hairColor} hair`;
   }
 
-  prompt += hairDescription;
+  if (hairDescription) {
+    promptParts.push(hairDescription);
+  }
 
-  return `${prompt}.`;
+  promptParts.push(...sortedOtherFeatures);
+  
+  return `${promptParts.join(', ')}.`;
 }
