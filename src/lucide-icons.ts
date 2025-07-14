@@ -19,5 +19,6 @@ export {
     PlusCircle,
     KeyRound,
     Eye,
-    EyeOff
+    EyeOff,
+    Pencil
 } from 'lucide-react';

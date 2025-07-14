@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle } from 'lucide-react';
+import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -15,6 +15,92 @@ import { translateText } from '@/ai/flows/translate-text-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+
+function EditDialog({ preset, onPresetUpdate }: { preset: Preset, onPresetUpdate: (updatedPreset: Preset) => void }) {
+    const { toast } = useToast();
+    const [name, setName] = useState(preset.name);
+    const [seed, setSeed] = useState(preset.seed || '');
+    const [image, setImage] = useState(preset.image);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                setImage(e.target?.result as string);
+                toast({ title: 'Image Loaded!' });
+            };
+            reader.onerror = () => {
+                toast({ title: 'Error!', description: 'Failed to read the file.', variant: 'destructive' });
+            }
+            reader.readAsDataURL(file);
+        }
+        event.target.value = '';
+    };
+
+    const triggerFileSelect = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleSaveChanges = () => {
+        if (!name.trim()) {
+            toast({ title: 'Error', description: 'Character name cannot be empty.', variant: 'destructive' });
+            return;
+        }
+        const updatedPreset = { ...preset, name: name.trim(), seed, image };
+        onPresetUpdate(updatedPreset);
+        toast({ title: 'Character Updated!', description: `"${name}" has been saved.` });
+    };
+
+    return (
+        <DialogContent className="font-body w-[95vw] max-w-2xl">
+            <DialogHeader>
+                <DialogTitle>Edit Character: {preset.name}</DialogTitle>
+                <DialogDescription>Update the details for your character.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                    <label className="text-xs uppercase text-muted-foreground">Character Name</label>
+                    <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Character Name" />
+                </div>
+                <div className="space-y-2">
+                    <label className="text-xs uppercase text-muted-foreground">Image Seed</label>
+                    <Input value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="Enter image seed..." />
+                </div>
+                <div className="space-y-2">
+                    <label className="text-xs uppercase text-muted-foreground">Character Image</label>
+                    <Card>
+                        <CardContent className="p-4 flex items-center justify-center min-h-[150px]">
+                            {image ? (
+                                <Image src={image} alt="Character" width={150} height={150} className="object-contain max-h-[150px] w-auto"/>
+                            ) : (
+                                <div className="text-center text-muted-foreground text-xs">
+                                    <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
+                                    <p>No Image</p>
+                                </div>
+                            )}
+                        </CardContent>
+                        <CardFooter className="flex gap-2 p-2 border-t-3">
+                            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+                            <Button variant="outline" size="sm" className="flex-1" onClick={triggerFileSelect}>Upload Image</Button>
+                            <Button variant="destructive" size="sm" className="flex-1" onClick={() => setImage(undefined)} disabled={!image}>Remove Image</Button>
+                        </CardFooter>
+                    </Card>
+                </div>
+            </div>
+            <DialogFooter className="pt-4 border-t-3">
+                <DialogClose asChild>
+                    <Button variant="outline">Cancel</Button>
+                </DialogClose>
+                <DialogClose asChild>
+                    <Button onClick={handleSaveChanges}>Save Changes</Button>
+                </DialogClose>
+            </DialogFooter>
+        </DialogContent>
+    );
+}
 
 function PromptDialog({ preset }: { preset: Preset }) {
     const { toast } = useToast();
@@ -26,8 +112,8 @@ function PromptDialog({ preset }: { preset: Preset }) {
         setIsImproving(true);
         setImprovedPrompt('');
         try {
-            const result = await improvePrompt({ prompt: originalPrompt });
-            setImprovedPrompt(result.refinedPrompt);
+            const { refinedPrompt } = await improvePrompt({ prompt: originalPrompt });
+            setImprovedPrompt(refinedPrompt);
         } catch (error) {
             console.error('Failed to improve prompt:', error);
             toast({ title: 'Error', description: 'Could not improve the prompt.', variant: 'destructive'});
@@ -117,9 +203,9 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
     setStory('');
     setTranslatedStory('');
     try {
-      const result = await generateStory({ prompt: generatedPrompt });
-      setStory(result.story);
-      onStoryUpdate(preset.name, result.story);
+      const { story } = await generateStory({ prompt: generatedPrompt });
+      setStory(story);
+      onStoryUpdate(preset.name, story);
     } catch (error) {
       console.error('Failed to generate story:', error);
       toast({ title: 'Error', description: 'Could not write a story for this character.', variant: 'destructive'});
@@ -133,8 +219,8 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
     setIsTranslating(true);
     setTranslatedStory('');
     try {
-      const result = await translateText({ text: story, targetLanguage });
-      setTranslatedStory(result.translatedText);
+      const { translatedText } = await translateText({ text: story, targetLanguage });
+      setTranslatedStory(translatedText);
     } catch (error) {
       console.error('Failed to translate story:', error);
       toast({ title: 'Error', description: 'Could not translate the story.', variant: 'destructive'});
@@ -258,6 +344,15 @@ export default function GalleryClient() {
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
   };
 
+  const handlePresetUpdate = (updatedPreset: Preset) => {
+      const updatedPresets = presets.map(p =>
+          p.name === preset.name ? updatedPreset : p
+      );
+      setPresets(updatedPresets);
+      localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
+  };
+
+
   return (
     <div className="container mx-auto max-w-6xl p-4 font-body">
       <div className="flex items-center justify-between mb-4">
@@ -295,27 +390,31 @@ export default function GalleryClient() {
                   </div>
                   )}
               </CardContent>
-              <CardFooter className="flex justify-between mt-auto p-2 border-t-3">
+              <CardFooter className="grid grid-cols-5 gap-1 mt-auto p-2 border-t-3">
                   <Button variant="destructive" size="icon" onClick={() => handleDeletePreset(preset.name)}>
                     <Trash2 className="h-4 w-4"/>
                   </Button>
-                  <div className="flex gap-2">
-                      <Dialog>
-                          <DialogTrigger asChild>
-                              <Button size="sm" variant="outline"><Bot className="h-4 w-4 mr-1"/> Story</Button>
-                          </DialogTrigger>
-                          <StoryDialog preset={preset} onStoryUpdate={handleStoryUpdate} />
-                      </Dialog>
-                      <Dialog>
-                          <DialogTrigger asChild>
-                              <Button size="sm" variant="outline"><FileText className="h-4 w-4 mr-1"/> Prompt</Button>
-                          </DialogTrigger>
-                          <PromptDialog preset={preset} />
-                      </Dialog>
-                      <Button size="sm" onClick={() => handleLoadCharacter(preset)}>
-                          Load
-                      </Button>
-                  </div>
+                  <Dialog>
+                      <DialogTrigger asChild>
+                          <Button variant="outline" size="icon"><Pencil className="h-4 w-4"/></Button>
+                      </DialogTrigger>
+                      <EditDialog preset={preset} onPresetUpdate={handlePresetUpdate} />
+                  </Dialog>
+                  <Dialog>
+                      <DialogTrigger asChild>
+                          <Button variant="outline" size="icon"><Bot className="h-4 w-4"/></Button>
+                      </DialogTrigger>
+                      <StoryDialog preset={preset} onStoryUpdate={handleStoryUpdate} />
+                  </Dialog>
+                  <Dialog>
+                      <DialogTrigger asChild>
+                           <Button variant="outline" size="icon"><FileText className="h-4 w-4"/></Button>
+                      </DialogTrigger>
+                      <PromptDialog preset={preset} />
+                  </Dialog>
+                  <Button size="icon" onClick={() => handleLoadCharacter(preset)}>
+                      Load
+                  </Button>
               </CardFooter>
             </Card>
           ))}
