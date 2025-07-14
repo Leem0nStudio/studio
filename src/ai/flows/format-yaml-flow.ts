@@ -71,9 +71,10 @@ const formatYamlFlow = ai.defineFlow(
     inputSchema: FormatYamlInputSchema,
     outputSchema: FormatYamlOutputSchema,
   },
-  async input => {
+  async (input) => {
     const {output} = await ai.generate({
-      prompt: formatYamlPrompt.compile({input}),
+      prompt: formatYamlPrompt,
+      input,
       output: {schema: FormatYamlOutputSchema},
     });
     return output!;

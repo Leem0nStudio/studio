@@ -46,11 +46,12 @@ const generateStoryFlow = ai.defineFlow(
     inputSchema: GenerateStoryInputSchema,
     outputSchema: GenerateStoryOutputSchema,
   },
-  async input => {
-    const response = await ai.generate({
-      prompt: prompt.compile({input}),
+  async (input) => {
+    const {output} = await ai.generate({
+      prompt: prompt,
+      input,
       output: {schema: GenerateStoryOutputSchema},
     });
-    return response.output!;
+    return output!;
   }
 );

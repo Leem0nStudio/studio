@@ -45,11 +45,12 @@ const translateTextFlow = ai.defineFlow(
     inputSchema: TranslateTextInputSchema,
     outputSchema: TranslateTextOutputSchema,
   },
-  async input => {
-    const response = await ai.generate({
-      prompt: prompt.compile({input}),
+  async (input) => {
+    const {output} = await ai.generate({
+      prompt: prompt,
+      input,
       output: {schema: TranslateTextOutputSchema},
     });
-    return response.output!;
+    return output!;
   }
 );

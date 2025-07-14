@@ -47,11 +47,12 @@ const improvePromptFlow = ai.defineFlow(
     inputSchema: ImprovePromptInputSchema,
     outputSchema: ImprovePromptOutputSchema,
   },
-  async input => {
-    const response = await ai.generate({
-      prompt: prompt.compile({input}),
+  async (input) => {
+    const {output} = await ai.generate({
+      prompt: prompt,
+      input,
       output: {schema: ImprovePromptOutputSchema},
     });
-    return response.output!;
+    return output!;
   }
 );
