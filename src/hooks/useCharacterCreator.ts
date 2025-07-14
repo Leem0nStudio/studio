@@ -34,7 +34,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const captureState = useCallback(() => {
     return JSON.stringify({ config, presetName, characterImage, seed });
   }, [config, presetName, characterImage, seed]);
-
+  
   const resetDirtyState = useCallback(() => {
     // We set it in a timeout to allow the state to update after a navigation
     setTimeout(() => setOriginalState(captureState()), 50);
@@ -48,24 +48,6 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
       setIsDirty(false);
     }
   }, [config, presetName, characterImage, seed, originalState, captureState]);
-
-  const handleLoadPreset = useCallback((presetToLoad: Preset, showToast = true) => {
-    setConfig(presetToLoad.config);
-    setCharacterImage(presetToLoad.image);
-    setPresetName(presetToLoad.name);
-    setSeed(presetToLoad.seed || '');
-
-    setOriginalState(JSON.stringify({
-        config: presetToLoad.config,
-        presetName: presetToLoad.name,
-        characterImage: presetToLoad.image,
-        seed: presetToLoad.seed || ''
-    }));
-
-    if (showToast) {
-        toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
-    }
-  }, [toast]);
 
 
   // Effect for loading presets and data packs from localStorage
@@ -81,17 +63,26 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
       }
 
       const presetToLoadName = searchParams.get('load');
+      let initialState = {};
+      
       if (presetToLoadName) {
         const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
         if (presetToLoad) {
-          handleLoadPreset(presetToLoad, false);
-          // Clean up URL
-          router.replace('/creator', { scroll: false });
+           setConfig(presetToLoad.config);
+           setCharacterImage(presetToLoad.image);
+           setPresetName(presetToLoad.name);
+           setSeed(presetToLoad.seed || '');
+           initialState = {
+             config: presetToLoad.config,
+             presetName: presetToLoad.name,
+             characterImage: presetToLoad.image,
+             seed: presetToLoad.seed || ''
+           };
+           // Clean up URL
+           router.replace('/creator', { scroll: false });
         }
-      } else {
-        // Set initial state on first load without query param
-        resetDirtyState();
       }
+      setOriginalState(JSON.stringify(initialState));
 
     } catch (error) {
       console.error("Failed to load data from localStorage", error);
@@ -101,8 +92,28 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
       setPresets([]);
       setDataPacks([]);
     }
-  }, [searchParams, toast, handleLoadPreset, resetDirtyState, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // This effect should only run once on mount
   
+  const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
+    setConfig(presetToLoad.config);
+    setCharacterImage(presetToLoad.image);
+    setPresetName(presetToLoad.name);
+    setSeed(presetToLoad.seed || '');
+
+    setOriginalState(JSON.stringify({
+        config: presetToLoad.config,
+        presetName: presetToLoad.name,
+        characterImage: presetToLoad.image,
+        seed: presetToLoad.seed || ''
+    }));
+
+    if (showToast) {
+        toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
+    }
+  };
+
+
   const handleOptionSelect = (category: string, value: string) => {
     setConfig((prev) => ({
       ...prev,
@@ -129,7 +140,9 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
     toast({ title: 'Character Saved!', description: `"${presetName}" has been saved.` });
-    resetDirtyState(); // After saving, the state is no longer dirty
+    
+    // After saving, the current state becomes the new "original" state.
+    setOriginalState(captureState());
   };
   
   const handleDeletePreset = (presetToDelete: Preset) => {
