@@ -168,9 +168,7 @@ export default function CreatorClient({ characterOptions: baseCharacterOptions }
       <UnsavedChangesDialog open={showUnsavedDialog} onOpenChange={setShowUnsavedDialog} onConfirm={confirmNavigation} onCancel={cancelNavigation} />
       <div className="container mx-auto max-w-4xl">
         <header className="flex items-center justify-between mb-4">
-          <Link href="/">
-              <Button variant="ghost" size="icon"><ArrowLeft/></Button>
-          </Link>
+          <Button variant="ghost" size="icon" onClick={() => handleNavigation('/')}><ArrowLeft/></Button>
           <h1 className="text-lg uppercase">New Char.</h1>
           <div className="flex items-center gap-2">
              <Button variant="ghost" size="icon" onClick={() => handleNavigation('/gallery')}><GalleryHorizontal /></Button>

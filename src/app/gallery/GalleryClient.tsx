@@ -19,8 +19,6 @@ import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
-const PRESETS_STORAGE_KEY = 'character_presets';
-
 function PromptDialog({ preset }: { preset: Preset }) {
     const { toast } = useToast();
     const [isImproving, setIsImproving] = useState(false);
@@ -218,6 +216,8 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
     </DialogContent>
   );
 }
+
+const PRESETS_STORAGE_KEY = 'character_presets';
 
 export default function GalleryClient() {
   const { toast } = useToast();
