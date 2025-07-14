@@ -2,7 +2,12 @@
 import type { CharacterConfiguration } from './types';
 
 export function resolvePrompt(config: CharacterConfiguration): string {
-  const { 'Hair Style': hairStyle, 'Hair Color': hairColor, ...otherConfig } = config;
+  // Correctly destructure BOTH hair-related properties first.
+  const { 
+    'Hair Style': hairStyle, 
+    'Hair Color': hairColor, 
+    ...otherConfig 
+  } = config;
 
   const otherParts = Object.values(otherConfig)
     .map(value => value?.trim())
@@ -16,15 +21,21 @@ export function resolvePrompt(config: CharacterConfiguration): string {
 
   const hairStyleStr = hairStyle?.trim();
   const hairColorStr = hairColor?.trim();
-
+  
+  let hairDescription = '';
   if (hairStyleStr && hairStyleStr !== " " && hairColorStr && hairColorStr !== " ") {
-    prompt += `, with ${hairStyleStr} ${hairColorStr} hair`;
+    // Both style and color are present
+    hairDescription = `, with ${hairStyleStr} ${hairColorStr} hair`;
   } else if (hairStyleStr && hairStyleStr !== " ") {
-    prompt += `, with ${hairStyleStr} hair`;
+    // Only style is present
+    hairDescription = `, with ${hairStyleStr} hair`;
   } else if (hairColorStr && hairColorStr !== " ") {
-    prompt += `, with ${hairColorStr} hair`;
+    // Only color is present
+    hairDescription = `, with ${hairColorStr} hair`;
   }
   
+  prompt += hairDescription;
+
   if (prompt === 'A fantasy character') {
     return 'A fantasy character.';
   }
