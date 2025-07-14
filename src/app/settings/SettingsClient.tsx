@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader } from 'lucide-react';
+import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader, KeyRound, Eye, EyeOff } from 'lucide-react';
 import type { DataPack } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,6 +19,8 @@ import {
 import { formatYaml } from '@/ai/flows/format-yaml-flow';
 
 const DATAPACKS_STORAGE_KEY = 'character_datapacks';
+const API_KEY_STORAGE_KEY = 'google_api_key';
+
 
 export default function SettingsClient() {
   const { toast } = useToast();
@@ -26,8 +28,10 @@ export default function SettingsClient() {
   const [newPackContent, setNewPackContent] = useState('');
   const [newPackName, setNewPackName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isSaving, setIsSaving] = useState(false);
   const [isFormatting, setIsFormatting] = useState(false);
+  const [apiKey, setApiKey] = useState('');
+  const [showApiKey, setShowApiKey] = useState(false);
+
 
   useEffect(() => {
     try {
@@ -35,9 +39,12 @@ export default function SettingsClient() {
       if (storedPacks) {
         setDataPacks(JSON.parse(storedPacks));
       }
+      const storedApiKey = localStorage.getItem(API_KEY_STORAGE_KEY);
+      if (storedApiKey) {
+        setApiKey(storedApiKey);
+      }
     } catch (error) {
-      console.error("Failed to load data packs from localStorage", error);
-      setDataPacks([]);
+      console.error("Failed to load data from localStorage", error);
     }
   }, []);
 
@@ -73,7 +80,6 @@ export default function SettingsClient() {
       return;
     }
 
-    setIsSaving(true);
     const newPack: DataPack = {
       name: newPackName.trim(),
       yamlContent: newPackContent,
@@ -81,7 +87,6 @@ export default function SettingsClient() {
     const updatedPacks = [...dataPacks, newPack];
     localStorage.setItem(DATAPACKS_STORAGE_KEY, JSON.stringify(updatedPacks));
     setDataPacks(updatedPacks);
-    setIsSaving(false);
     setNewPackName('');
     setNewPackContent('');
     toast({ title: 'Success!', description: `Data pack "${newPack.name}" was saved.`});
@@ -112,9 +117,24 @@ export default function SettingsClient() {
     }
   };
 
+  const handleSaveApiKey = () => {
+    if (apiKey) {
+      localStorage.setItem(API_KEY_STORAGE_KEY, apiKey);
+      toast({ title: 'API Key Saved!', description: 'Your Google AI API Key has been saved locally.' });
+    } else {
+        handleDeleteApiKey();
+    }
+  };
+
+  const handleDeleteApiKey = () => {
+    localStorage.removeItem(API_KEY_STORAGE_KEY);
+    setApiKey('');
+    toast({ title: 'API Key Deleted', description: 'Your API Key has been removed from local storage.' });
+  };
+
 
   return (
-    <div className="container mx-auto max-w-4xl p-4 font-body">
+    <div className="container mx-auto max-w-6xl p-4 font-body">
       <div className="flex items-center mb-4">
         <Link href="/" passHref>
           <Button variant="ghost" size="icon" className="mr-2">
@@ -125,41 +145,85 @@ export default function SettingsClient() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>Existing Data Packs</CardTitle>
-            <CardDescription>
-              Manage your locally stored data packs.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
-            {dataPacks.length > 0 ? (
-              dataPacks.map(pack => (
-                <div key={pack.name} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
-                   <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
-                   <div className="flex items-center gap-1">
-                     <Dialog>
-                      <DialogTrigger asChild>
-                        <Button variant="ghost" size="sm">View</Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Viewing: {pack.name}</DialogTitle>
-                        </DialogHeader>
-                        <Textarea readOnly value={pack.yamlContent} rows={15} className="!text-xs font-mono"/>
-                      </DialogContent>
-                     </Dialog>
-                     <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleDeleteDataPack(pack.name)}>
-                       <Trash2 className="h-4 w-4"/>
-                     </Button>
+        
+        <div className="space-y-8">
+            <Card>
+              <CardHeader>
+                <CardTitle>API Key Management</CardTitle>
+                <CardDescription>
+                  Your Google AI API Key is stored locally in your browser and is required for all AI features.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-grow">
+                      <Input
+                        type={showApiKey ? 'text' : 'password'}
+                        value={apiKey}
+                        onChange={(e) => setApiKey(e.target.value)}
+                        placeholder="Enter your Google AI API Key..."
+                        className="pr-10"
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+                        onClick={() => setShowApiKey(!showApiKey)}
+                      >
+                        {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
                   </div>
                 </div>
-              ))
-            ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">No data packs imported yet.</p>
-            )}
-          </CardContent>
-        </Card>
+              </CardContent>
+              <CardFooter className="flex gap-2">
+                <Button onClick={handleSaveApiKey} className="flex-1">
+                  <Save className="mr-2 h-4 w-4"/>
+                  Save Key
+                </Button>
+                <Button onClick={handleDeleteApiKey} variant="destructive" className="flex-1">
+                  <Trash2 className="mr-2 h-4 w-4"/>
+                  Delete Key
+                </Button>
+              </CardFooter>
+            </Card>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Existing Data Packs</CardTitle>
+                <CardDescription>
+                  Manage your locally stored data packs.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
+                {dataPacks.length > 0 ? (
+                  dataPacks.map(pack => (
+                    <div key={pack.name} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
+                       <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
+                       <div className="flex items-center gap-1">
+                         <Dialog>
+                          <DialogTrigger asChild>
+                            <Button variant="ghost" size="sm">View</Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Viewing: {pack.name}</DialogTitle>
+                            </DialogHeader>
+                            <Textarea readOnly value={pack.yamlContent} rows={15} className="!text-xs font-mono"/>
+                          </DialogContent>
+                         </Dialog>
+                         <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleDeleteDataPack(pack.name)}>
+                           <Trash2 className="h-4 w-4"/>
+                         </Button>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-8">No data packs imported yet.</p>
+                )}
+              </CardContent>
+            </Card>
+        </div>
+
 
         <Card className="md:col-span-1">
           <CardHeader>
@@ -206,9 +270,9 @@ export default function SettingsClient() {
             </div>
           </CardContent>
           <CardFooter>
-             <Button onClick={handleSaveDataPack} disabled={isSaving || !newPackName || !newPackContent} className="w-full">
+             <Button onClick={handleSaveDataPack} disabled={!newPackContent || !newPackName} className="w-full">
               <Save className="mr-2 h-4 w-4" />
-              {isSaving ? 'Saving...' : 'Save New Data Pack'}
+              Save New Data Pack
             </Button>
           </CardFooter>
         </Card>

@@ -27,7 +27,7 @@ export async function formatYaml(input: FormatYamlInput): Promise<FormatYamlOutp
   return formatYamlFlow(input);
 }
 
-const prompt = ai.definePrompt({
+const formatYamlPrompt = ai.definePrompt({
   name: 'formatYamlPrompt',
   input: {schema: FormatYamlInputSchema},
   output: {schema: FormatYamlOutputSchema},
@@ -72,10 +72,10 @@ const formatYamlFlow = ai.defineFlow(
     outputSchema: FormatYamlOutputSchema,
   },
   async input => {
-    const response = await ai.generate({
-      prompt: prompt.compile({input}),
+    const {output} = await ai.generate({
+      prompt: formatYamlPrompt.compile({input}),
       output: {schema: FormatYamlOutputSchema},
     });
-    return response.output!;
+    return output!;
   }
 );
