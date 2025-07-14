@@ -204,7 +204,7 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
     setStory('');
     setTranslatedStory('');
     try {
-      const { story } = await generateStory({ prompt: generatedPrompt });
+      const { story } = await generateStory({ prompt: generatedPrompt, characterName: preset.name });
       setStory(story);
       onStoryUpdate(preset.name, story);
     } catch (error) {

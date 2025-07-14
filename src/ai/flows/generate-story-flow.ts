@@ -12,6 +12,9 @@ import {z} from 'genkit';
 
 const GenerateStoryInputSchema = z.object({
   prompt: z.string().describe('The character prompt to generate a story from.'),
+  characterName: z
+    .string()
+    .describe("The character's name to use in the story."),
 });
 export type GenerateStoryInput = z.infer<typeof GenerateStoryInputSchema>;
 
@@ -34,7 +37,7 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateStoryOutputSchema},
   prompt: `You are a creative writer and storyteller. Based on the following character description, write a compelling and imaginative biography for them.
 
-Give them a fitting name, a rich backstory, and a distinct personality. The story should be a few paragraphs long.
+The character's name is {{{characterName}}}. Use this name in the story. Give them a rich backstory and a distinct personality. The story should be a few paragraphs long.
 
 Character Description: {{{prompt}}}
 `,
