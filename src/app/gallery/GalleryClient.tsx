@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -10,7 +11,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
-import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
@@ -193,6 +194,14 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
 }
 
 function CharacterActionsDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate: (presetName: string, newStory: string) => void }) {
+    const { toast } = useToast();
+
+    const handleCopy = (text: string) => {
+        if(!text) return;
+        navigator.clipboard.writeText(text);
+        toast({ title: 'Copied to clipboard!' });
+    };
+    
     return (
         <DialogContent className="font-body w-[95vw] max-w-md">
             <DialogHeader>
@@ -212,6 +221,17 @@ function CharacterActionsDialog({ preset, onStoryUpdate }: { preset: Preset, onS
                     </DialogTrigger>
                     <PromptDialog preset={preset} />
                 </Dialog>
+                {preset.seed && (
+                  <div className="space-y-2">
+                    <label className="text-xs uppercase text-muted-foreground">Image Seed</label>
+                    <div className="flex items-center gap-2">
+                      <Input readOnly value={preset.seed} className="!text-sm" />
+                      <Button size="icon" variant="outline" onClick={() => handleCopy(preset.seed!)}>
+                          <Copy className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
             </div>
         </DialogContent>
     );

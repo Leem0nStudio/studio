@@ -22,6 +22,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
   const [activeTab, setActiveTab] = useState('base');
   const [presetName, setPresetName] = useState('');
   const [characterImage, setCharacterImage] = useState<string | undefined>(undefined);
+  const [seed, setSeed] = useState('');
   const { toast } = useToast();
   const searchParams = useSearchParams();
 
@@ -86,7 +87,8 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
         name: presetName, 
         config, 
         image: characterImage, 
-        story: existingPreset?.story || '' // Preserve existing story on overwrite
+        story: existingPreset?.story || '', // Preserve existing story on overwrite
+        seed: seed,
     };
 
     const updatedPresets = [...presets.filter(p => p.name !== presetName), newPreset];
@@ -99,6 +101,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     setConfig(presetToLoad.config);
     setCharacterImage(presetToLoad.image);
     setPresetName(presetToLoad.name);
+    setSeed(presetToLoad.seed || '');
     toast({ title: 'Character Loaded!', description: `"${presetToLoad.name}" has been loaded.` });
   };
 
@@ -156,6 +159,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     setConfig(randomConfig);
     setCharacterImage(undefined);
     setPresetName('');
+    setSeed('');
     toast({ title: 'Character Randomized!' });
   };
 
@@ -188,5 +192,7 @@ export function useCharacterCreator({ baseCharacterOptions }: UseCharacterCreato
     currentCharacterOptions,
     generatedPrompt,
     handleRandomize,
+    seed,
+    setSeed,
   };
 }

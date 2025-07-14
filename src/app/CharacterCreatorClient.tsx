@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { CharacterOptions } from '@/lib/types';
@@ -50,6 +51,8 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
     currentCharacterOptions,
     generatedPrompt,
     handleRandomize,
+    seed,
+    setSeed,
   } = useCharacterCreator({ baseCharacterOptions });
 
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
@@ -220,6 +223,16 @@ export default function CharacterCreatorClient({ characterOptions: baseCharacter
                                     className="!text-sm"
                                 />
                             </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-xs uppercase text-muted-foreground">Image Seed (Optional)</label>
+                            <Input
+                                value={seed}
+                                onChange={(e) => setSeed(e.target.value)}
+                                placeholder="Enter image seed..."
+                                className="!text-sm"
+                            />
                         </div>
 
                         <div className="space-y-2">
