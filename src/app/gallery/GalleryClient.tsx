@@ -176,9 +176,9 @@ function StoryDialog({ preset, onStoryUpdate }: { preset: Preset, onStoryUpdate:
                     </div>
                 )}
 
-                {(isTranslating || translatedStory) && (
+                { (isTranslating || translatedStory) && (
                   <div className="relative p-4 border-3 rounded bg-muted/30">
-                    {isTranslating && !translatedStory && <p className="text-sm text-center animate-pulse">Translating...</p>}
+                    {isTranslating && <p className="text-sm text-center animate-pulse">Translating...</p>}
                     {translatedStory && <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>}
                     <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
                       <Copy className="h-4 w-4" />
