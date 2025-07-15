@@ -17,11 +17,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { defineFormatYamlFlow } from '@/ai/flows/format-yaml-flow';
+import { formatYaml } from '@/ai/flows/format-yaml-flow';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getAiClient } from '@/ai/genkit-client';
 
 const API_KEY_STORAGE_KEY = 'google_api_key';
 
@@ -105,21 +104,14 @@ export default function ProfileClient() {
       return;
     }
 
-    const ai = getAiClient();
-    if (!ai) {
-        toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
-        return;
-    }
-    const formatYamlFlow = defineFormatYamlFlow(ai);
-
     setIsFormatting(true);
     try {
-      const result = await formatYamlFlow({ text: newPackContent });
+      const result = await formatYaml({ text: newPackContent });
       setNewPackContent(result.formattedYaml);
       toast({ title: t('toastContentFormatted'), description: t('toastContentFormattedDesc') });
     } catch (error) {
       console.error('Failed to format YAML:', error);
-      toast({ title: t('error'), description: t('toastFormatError'), variant: 'destructive'});
+      toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
     } finally {
       setIsFormatting(false);
     }
@@ -129,6 +121,9 @@ export default function ProfileClient() {
     if (apiKey) {
       localStorage.setItem(API_KEY_STORAGE_KEY, apiKey);
       toast({ title: t('toastApiKeySaved'), description: t('toastApiKeySavedDesc') });
+       // Recommend reloading to apply the new key system-wide
+      toast({ title: 'Reload Recommended', description: 'Please reload the page for the new API key to take effect everywhere.' });
+
     } else {
         handleDeleteApiKey();
     }

@@ -1,3 +1,4 @@
+'use server';
 /**
  * @fileOverview AI flow to refine a user-provided prompt for generating character art.
  *
@@ -6,8 +7,8 @@
  * - ImprovePromptOutput - The output type for the improvePrompt function.
  */
 
-import type { Genkit } from 'genkit';
-import { z } from 'genkit/zod';
+import {z} from 'zod';
+import {ai} from '@/ai/genkit';
 
 const ImprovePromptInputSchema = z.object({
   prompt: z
@@ -17,17 +18,17 @@ const ImprovePromptInputSchema = z.object({
 export type ImprovePromptInput = z.infer<typeof ImprovePromptInputSchema>;
 
 const ImprovePromptOutputSchema = z.object({
-  refinedPrompt: z.string().describe('The refined prompt for generating character art.'),
+  refinedPrompt: z
+    .string()
+    .describe('The refined prompt for generating character art.'),
 });
 export type ImprovePromptOutput = z.infer<typeof ImprovePromptOutputSchema>;
 
-
-export function defineImprovePromptFlow(ai: Genkit) {
-    const prompt = ai.definePrompt({
-    name: 'improvePromptPrompt',
-    input: {schema: ImprovePromptInputSchema},
-    output: {schema: ImprovePromptOutputSchema},
-    prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
+const prompt = ai.definePrompt({
+  name: 'improvePromptPrompt',
+  input: {schema: ImprovePromptInputSchema},
+  output: {schema: ImprovePromptOutputSchema},
+  prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
 
     Your goal is to take the user-provided prompt and enhance it to produce the best possible image.
     Consider adding details about lighting, composition, art style (e.g., "digital painting", "cinematic", "concept art"), and more specific descriptive keywords. Make the prompt more vivid and detailed.
@@ -35,17 +36,20 @@ export function defineImprovePromptFlow(ai: Genkit) {
     Original Prompt: {{{prompt}}}
 
     Refined Prompt:`,
-    });
+});
 
-    return ai.defineFlow(
-        {
-            name: 'improvePromptFlow',
-            inputSchema: ImprovePromptInputSchema,
-            outputSchema: ImprovePromptOutputSchema,
-        },
-        async (input) => {
-            const {output} = await prompt(input);
-            return output!;
-        }
-    );
+const improvePromptFlow = ai.defineFlow(
+  {
+    name: 'improvePromptFlow',
+    inputSchema: ImprovePromptInputSchema,
+    outputSchema: ImprovePromptOutputSchema,
+  },
+  async input => {
+    const {output} = await prompt(input);
+    return output!;
+  }
+);
+
+export async function improvePrompt(input: ImprovePromptInput): Promise<ImprovePromptOutput> {
+  return improvePromptFlow(input);
 }
