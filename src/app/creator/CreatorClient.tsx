@@ -30,6 +30,7 @@ import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { useApiKey } from '@/hooks/useApiKey';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/firebase';
 
 const wizardSteps = [
   { 
@@ -116,6 +117,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   const { dataPacks } = useDataPacks();
   const { apiKey, isLoaded: isApiKeyLoaded } = useApiKey();
   const router = useRouter();
+  const { loading: authLoading } = useAuth();
 
   const {
     config,
@@ -434,7 +436,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
             ) : (
                 <Dialog>
                     <DialogTrigger asChild>
-                        <Button className="flex-1" disabled={!presetName}>
+                        <Button className="flex-1" disabled={!presetName || authLoading}>
                           <Save className="h-4 w-4 mr-2"/>
                           {t('saveCharacter')}
                         </Button>
@@ -460,3 +462,4 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     </main>
   );
 }
+
