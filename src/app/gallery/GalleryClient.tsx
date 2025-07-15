@@ -404,13 +404,16 @@ export default function GalleryClient() {
                   <Carousel className="w-full" setApi={(api) => setCarouselApis(prev => ({...prev, [preset.name]: api}))}>
                     <CarouselContent>
                       {preset.images && preset.images.length > 0 ? (
-                        preset.images.map((img, index) => (
-                          <CarouselItem key={index}>
-                            <div className="p-1 flex items-center justify-center h-[250px]">
-                              <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} width={250} height={250} className="object-contain max-h-full w-auto"/>
-                            </div>
-                          </CarouselItem>
-                        ))
+                        preset.images.map((img, index) => {
+                          if (!img || !img.url) return null; // FIX: Prevent rendering if image or url is invalid
+                          return (
+                            <CarouselItem key={index}>
+                              <div className="p-1 flex items-center justify-center h-[250px]">
+                                <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} width={250} height={250} className="object-contain max-h-full w-auto"/>
+                              </div>
+                            </CarouselItem>
+                          )
+                        })
                       ) : (
                         <CarouselItem>
                           <div className="flex items-center justify-center h-[250px] text-center text-muted-foreground text-sm p-8">
@@ -472,5 +475,3 @@ export default function GalleryClient() {
     </div>
   );
 }
-
-    
