@@ -30,6 +30,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
   const router = useRouter();
   const [contentMode, setContentModeState] = useState<'sfw' | 'nsfw'>('sfw');
   const [seed, setSeed] = useState('');
+  const [originalLoadedPreset, setOriginalLoadedPreset] = useState<Preset | null>(null);
   
   const isCategoryMultiSelect = useCallback((category: string) => {
     return MULTI_SELECT_CATEGORIES.includes(category);
@@ -149,6 +150,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
 
   const handleLoadPreset = (presetToLoad: Preset, imageToLoad?: CharacterImage, showToast = true) => {
     setPresetName(presetToLoad.name);
+    setOriginalLoadedPreset(presetToLoad); // Track original preset
     if (imageToLoad) {
       setConfig(imageToLoad.config);
       setCharacterImage(imageToLoad);
@@ -205,44 +207,61 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
       return;
     }
 
-    const imageToSave: CharacterImage = characterImage ? 
-      { ...characterImage, config, seed } : 
-      { url: `https://placehold.co/400x400.png?text=${encodeURIComponent(presetName)}`, config, seed };
-
     let updatedPresets;
-    const existingPresetIndex = presets.findIndex(p => p.name === presetName.trim());
+    const trimmedName = presetName.trim();
+
+    // Use originalLoadedPreset's name to find the character, in case the name was changed.
+    const findName = originalLoadedPreset ? originalLoadedPreset.name : trimmedName;
+    const existingPresetIndex = presets.findIndex(p => p.name === findName);
 
     if (existingPresetIndex > -1) {
-      // Update existing preset
-      const updatedPreset = { ...presets[existingPresetIndex] };
-      updatedPreset.baseConfig = { ...updatedPreset.baseConfig, ...config }; // Update base config
+        // Update existing preset
+        const updatedPreset = { ...presets[existingPresetIndex] };
+        updatedPreset.name = trimmedName; // Update name to the new one
+        updatedPreset.baseConfig = { ...updatedPreset.baseConfig, ...config };
 
-      const existingImageIndex = updatedPreset.images.findIndex(img => img.url === characterImage?.url);
+        const imageToUpdate: CharacterImage = { 
+            url: characterImage?.url || `https://placehold.co/400x400.png?text=${encodeURIComponent(trimmedName)}`,
+            config,
+            seed 
+        };
 
-      if (existingImageIndex > -1) {
-        // This exact image URL exists, update it.
-        updatedPreset.images[existingImageIndex] = imageToSave;
-      } else {
-        // This is a new image for an existing character.
-        updatedPreset.images.push(imageToSave);
-      }
-      updatedPresets = [...presets];
-      updatedPresets[existingPresetIndex] = updatedPreset;
+        const existingImageIndex = updatedPreset.images.findIndex(img => img.url === characterImage?.url);
+
+        if (characterImage && existingImageIndex > -1) {
+            // Update existing image
+            updatedPreset.images[existingImageIndex] = imageToUpdate;
+        } else if (characterImage) {
+            // This is a new image for an existing character, or replacing a placeholder
+             const isPlaceholder = updatedPreset.images.length === 1 && updatedPreset.images[0].url.includes('placehold.co');
+            if (isPlaceholder) {
+                updatedPreset.images = [imageToUpdate];
+            } else {
+                updatedPreset.images.push(imageToUpdate);
+            }
+        }
+        
+        updatedPresets = [...presets];
+        updatedPresets[existingPresetIndex] = updatedPreset;
     } else {
-      // Create new preset
-      const newPreset: Preset = {
-        name: presetName.trim(),
-        baseConfig: config,
-        images: [imageToSave],
-        story: ''
-      };
-      updatedPresets = [...presets, newPreset];
+        // Create new preset
+        const imageToSave: CharacterImage = characterImage ? 
+          { ...characterImage, config, seed } : 
+          { url: `https://placehold.co/400x400.png?text=${encodeURIComponent(trimmedName)}`, config, seed };
+
+        const newPreset: Preset = {
+            name: trimmedName,
+            baseConfig: config,
+            images: [imageToSave],
+            story: ''
+        };
+        updatedPresets = [...presets, newPreset];
     }
     
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
-    toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: presetName }) });
-  };
+    toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: trimmedName }) });
+};
   
   const generatedPrompt = useMemo(() => {
     return resolvePrompt(config);
