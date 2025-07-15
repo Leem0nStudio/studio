@@ -127,7 +127,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     setContentMode,
     loadPresetForEditing,
     savePreset
-  } = useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: addPreset, updatePreset, presets });
+  } = useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPreset, updatePreset });
 
   const [step, setStep] = useState(0);
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);

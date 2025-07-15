@@ -8,7 +8,6 @@ import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useDataPacks } from './useDataPacks';
-import { useCharacterPresets } from './useCharacterPresets';
 
 const CONTENT_MODE_KEY = 'content_mode';
 const MULTI_SELECT_CATEGORIES = ['Enhancer'];
@@ -17,12 +16,14 @@ interface UseCharacterCreatorProps {
   sfwOptions: GenderCharacterOptions;
   nsfwOptions: GenderCharacterOptions;
   t: (key: string, options?: any) => string;
+  presets: Preset[];
+  addPreset: (preset: Omit<Preset, 'id' | 'userId'>) => Promise<any>;
+  updatePreset: (preset: Preset) => Promise<any>;
 }
 
-export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacterCreatorProps) {
+export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPreset, updatePreset }: UseCharacterCreatorProps) {
   const [config, setConfig] = useState<CharacterConfiguration>({ Gender: 'Female' });
-  const { dataPacks } = useDataPacks();
-  const { presets, loading, addPreset, updatePreset } = useCharacterPresets();
+  const { dataPacks, loading: dataPacksLoading } = useDataPacks();
   const [presetName, setPresetName] = useState('');
   const [characterImage, setCharacterImage] = useState<CharacterImage | undefined>(undefined);
   const { toast } = useToast();
@@ -45,10 +46,10 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
       setContentModeState('sfw');
     }
     
-    if (loading) return;
+    if (!presets) return;
 
     const presetToLoadId = searchParams.get('load');
-    if (presetToLoadId && presets) {
+    if (presetToLoadId) {
       const presetToLoad = presets.find((p: Preset) => p.id === decodeURIComponent(presetToLoadId));
       if (presetToLoad) {
         const imageIndexToLoad = searchParams.get('imageIndex');
@@ -64,7 +65,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
     }
   // We only want to run this when presets have loaded.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, presets]);
+  }, [presets]);
 
   const setContentMode = (mode: 'sfw' | 'nsfw') => {
       localStorage.setItem(CONTENT_MODE_KEY, mode);
