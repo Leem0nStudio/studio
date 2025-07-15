@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -114,10 +114,10 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   const { apiKey, isLoaded } = useApiKey();
   const generatedPrompt = resolvePrompt(preset.baseConfig);
 
-  useEffect(() => {
+  useState(() => {
     setStory(preset.story || '');
     setTranslatedStory('');
-  }, [preset]);
+  });
   
   const languageOptions = [
       { value: 'Spanish', label: 'Spanish' },

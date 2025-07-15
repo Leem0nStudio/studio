@@ -21,9 +21,10 @@ import { formatYaml } from '@/ai/flows/format-yaml-flow';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth } from '@/lib/firebase';
+import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { useUserData } from '@/hooks/useUserData';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useApiKey } from '@/hooks/useApiKey';
 
 
 export default function ProfileClient() {
@@ -31,7 +32,8 @@ export default function ProfileClient() {
   const { toast } = useToast();
   const { dataPacks, loading, error, addDataPack, deleteDataPack } = useDataPacks();
   const { user, signOut } = useAuth();
-  const { userData, updateUserData, loading: userDataLoading } = useUserData();
+  const { userData, updateUserData } = useUserData();
+  const { apiKey, setApiKey, deleteApiKey, isLoaded: isApiKeyLoaded } = useApiKey();
   
   const [newPackContent, setNewPackContent] = useState('');
   const [newPackName, setNewPackName] = useState('');
@@ -41,12 +43,12 @@ export default function ProfileClient() {
   const [tempApiKey, setTempApiKey] = useState('');
   
   useEffect(() => {
-    if (userData?.apiKey) {
-      setTempApiKey(userData.apiKey);
+    if (apiKey) {
+      setTempApiKey(apiKey);
     } else {
       setTempApiKey('');
     }
-  }, [userData]);
+  }, [apiKey]);
 
 
   const triggerFileSelect = () => {
@@ -104,7 +106,7 @@ export default function ProfileClient() {
       return;
     }
 
-    if (!userData?.apiKey) {
+    if (!apiKey) {
       toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
       return;
     }
@@ -123,20 +125,22 @@ export default function ProfileClient() {
   };
 
   const handleSaveApiKey = () => {
-    updateUserData({ apiKey: tempApiKey });
+    setApiKey(tempApiKey);
     toast({ title: t('toastApiKeySaved'), description: t('toastApiKeySavedDesc') });
   };
 
   const handleDeleteApiKey = () => {
-    updateUserData({ apiKey: '' });
+    deleteApiKey();
     setTempApiKey('');
     toast({ title: t('toastApiKeyDeleted'), description: t('toastApiKeyDeletedDesc') });
   };
   
-  const toggleLanguage = () => {
+  const handleLanguageChange = () => {
     const newLang = currentLanguage === 'en' ? 'es' : 'en';
     setLanguage(newLang);
-    updateUserData({ language: newLang });
+    if(isFirebaseConfigured && userData) {
+        updateUserData({ language: newLang });
+    }
   }
 
   const renderDataPacks = () => {
@@ -191,8 +195,8 @@ export default function ProfileClient() {
             <h1 className="text-2xl uppercase">{t('profile')}</h1>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
-            <Button variant="outline" size="sm" onClick={signOut}><LogOut className="h-4 w-4 mr-2"/> {t('signOut')}</Button>
+            <Button variant="ghost" size="icon" onClick={handleLanguageChange} title={t('toggleLanguage')}><Languages /></Button>
+            {user && <Button variant="outline" size="sm" onClick={signOut}><LogOut className="h-4 w-4 mr-2"/> {t('signOut')}</Button>}
         </div>
       </div>
       
@@ -228,7 +232,7 @@ export default function ProfileClient() {
                         onChange={(e) => setTempApiKey(e.target.value)}
                         placeholder={t('apiKeyPlaceholder')}
                         className="pr-10"
-                        disabled={userDataLoading}
+                        disabled={!isApiKeyLoaded}
                       />
                       <Button
                         variant="ghost"
@@ -242,11 +246,11 @@ export default function ProfileClient() {
                 </div>
               </CardContent>
               <CardFooter className="flex gap-2">
-                <Button onClick={handleSaveApiKey} className="flex-1" disabled={userDataLoading}>
+                <Button onClick={handleSaveApiKey} className="flex-1" disabled={!isApiKeyLoaded}>
                   <Save className="mr-2 h-4 w-4"/>
                   {t('saveKey')}
                 </Button>
-                <Button onClick={handleDeleteApiKey} variant="destructive" className="flex-1" disabled={userDataLoading || !tempApiKey}>
+                <Button onClick={handleDeleteApiKey} variant="destructive" className="flex-1" disabled={!isApiKeyLoaded || !tempApiKey}>
                   <Trash2 className="mr-2 h-4 w-4"/>
                   {t('deleteKey')}
                 </Button>
@@ -303,7 +307,7 @@ export default function ProfileClient() {
                 variant="outline" 
                 size="sm" 
                 onClick={handleFormatYaml} 
-                disabled={isFormatting || !newPackContent || !userData?.apiKey}
+                disabled={isFormatting || !newPackContent || !apiKey}
                 className="absolute top-2 right-2"
               >
                 {isFormatting ? <Loader className="animate-spin h-4 w-4" /> : <Wand2 className="h-4 w-4 mr-1"/>}
