@@ -3,6 +3,7 @@
 
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { useUserData } from '@/hooks/useUserData';
+import { isFirebaseConfigured } from '@/lib/firebase';
 
 const translations = {
   en: {
@@ -124,11 +125,12 @@ const translations = {
     // Profile Page
     'apiKeyManagement': 'API Key Management',
     'apiKeyManagementDesc': 'Provide your own Google AI API key to use the generative features. This key is stored securely in your user profile.',
+    'apiKeyManagementDescLocal': 'Provide your own Google AI API key to use the generative features. This key is stored locally in your browser.',
     'apiKeyPlaceholder': 'Enter your Google AI API key',
     'saveKey': 'Save Key',
     'deleteKey': 'Delete Key',
     'existingDataPacks': 'Existing Data Packs',
-    'existingDataPacksDesc': 'Manage your cloud-synced data packs.',
+    'existingDataPacksDesc': 'Manage your custom data packs. In local mode, these are stored in your browser.',
     'viewing': 'Viewing: {name}',
     'noDataPacks': 'No data packs imported yet.',
     'createNewDataPack': 'Create New Data Pack',
@@ -142,9 +144,9 @@ const translations = {
     // Toasts
     'toastApiKeyMissing': 'API Key Missing. Please set your Google AI API key in your profile.',
     'toastApiKeySaved': 'API Key Saved!',
-    'toastApiKeySavedDesc': 'Your key has been saved to your profile.',
+    'toastApiKeySavedDesc': 'Your key has been saved.',
     'toastApiKeyDeleted': 'API Key Deleted!',
-    'toastApiKeyDeletedDesc': 'Your key has been removed from your profile.',
+    'toastApiKeyDeletedDesc': 'Your key has been removed.',
     'toastPromptImproved': 'Prompt improved!',
     'toastPromptImprovedDesc': 'The AI has refined your prompt.',
     'toastPromptImproveError': 'Could not improve the prompt at this time.',
@@ -303,11 +305,12 @@ const translations = {
     // Profile Page
     'apiKeyManagement': 'Gestión de Clave de API',
     'apiKeyManagementDesc': 'Proporciona tu propia clave de API de Google AI para usar las funciones generativas. Esta clave se almacena de forma segura en tu perfil de usuario.',
+    'apiKeyManagementDescLocal': 'Proporciona tu propia clave de API de Google AI para usar las funciones generativas. Esta clave se almacena localmente en tu navegador.',
     'apiKeyPlaceholder': 'Introduce tu clave de API de Google AI',
     'saveKey': 'Guardar Clave',
     'deleteKey': 'Eliminar Clave',
     'existingDataPacks': 'Paquetes de Datos Existentes',
-    'existingDataPacksDesc': 'Gestiona tus paquetes de datos sincronizados en la nube.',
+    'existingDataPacksDesc': 'Gestiona tus paquetes de datos personalizados. En modo local, estos se almacenan en tu navegador.',
     'viewing': 'Viendo: {name}',
     'noDataPacks': 'Aún no se han importado paquetes de datos.',
     'createNewDataPack': 'Crear Nuevo Paquete de Datos',
@@ -321,9 +324,9 @@ const translations = {
     // Toasts
     'toastApiKeyMissing': 'Falta la Clave de API. Por favor, configura tu clave de API de Google AI en tu perfil.',
     'toastApiKeySaved': '¡Clave de API Guardada!',
-    'toastApiKeySavedDesc': 'Tu clave ha sido guardada en tu perfil.',
+    'toastApiKeySavedDesc': 'Tu clave ha sido guardada.',
     'toastApiKeyDeleted': '¡Clave de API Eliminada!',
-    'toastApiKeyDeletedDesc': 'Tu clave ha sido eliminada de tu perfil.',
+    'toastApiKeyDeletedDesc': 'Tu clave ha sido eliminada.',
     'toastPromptImproved': '¡Prompt mejorado!',
     'toastPromptImprovedDesc': 'La IA ha refinado tu prompt.',
     'toastPromptImproveError': 'No se pudo mejorar el prompt en este momento.',
@@ -376,18 +379,19 @@ const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
 export const I18nProvider = ({ children }: { children: React.ReactNode }) => {
   const [currentLanguage, setCurrentLanguage] = useState<Language>('en');
-  const { userData } = useUserData();
+  const { userData, updateUserData } = useUserData();
 
   useEffect(() => {
-    if (userData?.language) {
+    if (isFirebaseConfigured && userData?.language) {
       setCurrentLanguage(userData.language);
     }
   }, [userData?.language]);
 
   const setLanguage = (lang: Language) => {
-    // The actual update is now handled by the component calling this,
-    // which will then trigger the useEffect above.
     setCurrentLanguage(lang);
+    if (isFirebaseConfigured && userData) {
+        updateUserData({ language: lang });
+    }
   };
 
   const t = (key: string, options?: Record<string, string | number>): string => {

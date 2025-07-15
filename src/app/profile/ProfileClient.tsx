@@ -196,11 +196,11 @@ export default function ProfileClient() {
         </div>
         <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={handleLanguageChange} title={t('toggleLanguage')}><Languages /></Button>
-            {user && <Button variant="outline" size="sm" onClick={signOut}><LogOut className="h-4 w-4 mr-2"/> {t('signOut')}</Button>}
+            {isFirebaseConfigured && user && <Button variant="outline" size="sm" onClick={signOut}><LogOut className="h-4 w-4 mr-2"/> {t('signOut')}</Button>}
         </div>
       </div>
       
-      {user && (
+      {isFirebaseConfigured && user && (
          <div className="flex items-center gap-4 p-4 mb-8 border-2 bg-card">
             <Avatar className="h-16 w-16">
                 <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'User'} />
@@ -220,7 +220,7 @@ export default function ProfileClient() {
               <CardHeader>
                 <CardTitle>{t('apiKeyManagement')}</CardTitle>
                 <CardDescription>
-                  {t('apiKeyManagementDesc')}
+                  {t(isFirebaseConfigured ? 'apiKeyManagementDesc' : 'apiKeyManagementDescLocal')}
                 </CardDescription>
               </CardHeader>
               <CardContent>

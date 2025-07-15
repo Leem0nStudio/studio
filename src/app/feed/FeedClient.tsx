@@ -56,7 +56,8 @@ export default function FeedClient() {
   const { toast } = useToast();
 
   const presetsQuery = useMemo(() => {
-    if (!firestore) return undefined;
+    // Only query if firebase is configured.
+    if (!isFirebaseConfigured || !firestore) return undefined;
     return query(collection(firestore, 'presets'), where('isPublic', '==', true));
   }, []);
 
@@ -84,7 +85,8 @@ export default function FeedClient() {
   };
 
   const renderContent = () => {
-    if (collectionLoading || authLoading) {
+    // Show loading skeleton only if firebase is configured and we are fetching
+    if (isFirebaseConfigured && (collectionLoading || authLoading)) {
       return (
         <div className="grid grid-cols-1 justify-items-center md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {[...Array(8)].map((_, i) => (
@@ -127,14 +129,20 @@ export default function FeedClient() {
         <h1 className="text-2xl uppercase">{t('communityFeed')}</h1>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
-          {user ? (
-             <Link href="/dashboard">
-              <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('myDashboard')}</Button>
-            </Link>
+          {isFirebaseConfigured ? (
+             user ? (
+                <Link href="/dashboard">
+                 <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('myDashboard')}</Button>
+               </Link>
+             ) : (
+               <Button onClick={handleSignIn}>
+                 <LogIn className="mr-2 h-4 w-4" /> {t('signIn')}
+               </Button>
+             )
           ) : (
-            <Button onClick={handleSignIn} disabled={!isFirebaseConfigured}>
-              <LogIn className="mr-2 h-4 w-4" /> {t('signIn')}
-            </Button>
+            <Link href="/gallery">
+                 <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('characterGallery')}</Button>
+            </Link>
           )}
         </div>
       </div>
