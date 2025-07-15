@@ -6,7 +6,7 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import, Globe, User } from 'lucide-react';
+import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import, Globe, User, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from '@/components/ui/carousel';
 import Image from 'next/image';
@@ -289,7 +289,7 @@ function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: 
             }
         } catch (error) {
             console.error("Import failed:", error);
-            toast({ title: t('toastImportFailed'), description: t('toastImportFailedDesc'), variant: "destructive" });
+            toast({ title: t('error'), description: t('toastImportFailed'), description: t('toastImportFailedDesc'), variant: "destructive" });
         }
     };
 
@@ -494,7 +494,24 @@ export default function GalleryClient() {
     }
     
     if (error) {
-        return <div className="text-center text-destructive">{t('errorLoading', { entity: t('characters') })}: {error.message}</div>
+        return (
+            <Card className="col-span-full mt-4 bg-destructive/10 border-destructive">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <AlertTriangle />
+                        {t('errorLoading', { entity: t('characters') })}
+                    </CardTitle>
+                    <CardDescription className="text-destructive-foreground/80">
+                        {error.message}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-sm">
+                        Please check your internet connection and try again. If the problem persists, the service may be temporarily unavailable.
+                    </p>
+                </CardContent>
+            </Card>
+        )
     }
 
     if (presets.length > 0) {
