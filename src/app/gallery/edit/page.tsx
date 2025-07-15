@@ -202,7 +202,9 @@ function EditClient() {
                         <Button onClick={handleSaveChanges}>
                             <Save className="mr-2 h-4 w-4"/> {t('saveChanges')}
                         </Button>
-                        <Button variant="outline" onClick={() => router.push('/gallery')}>{t('cancel')}</Button>
+                        <Link href="/gallery" passHref>
+                           <Button variant="outline" className="w-full">{t('backToGallery')}</Button>
+                        </Link>
                     </div>
                 </div>
             </div>

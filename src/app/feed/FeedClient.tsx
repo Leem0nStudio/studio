@@ -131,11 +131,11 @@ export default function FeedClient() {
           <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
           {isFirebaseConfigured ? (
              user ? (
-                <Link href="/dashboard">
-                 <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('myDashboard')}</Button>
+                <Link href="/gallery">
+                 <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('characterGallery')}</Button>
                </Link>
              ) : (
-               <Button onClick={handleSignIn}>
+               <Button onClick={handleSignIn} disabled={!isFirebaseConfigured}>
                  <LogIn className="mr-2 h-4 w-4" /> {t('signIn')}
                </Button>
              )
