@@ -19,6 +19,7 @@ import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n.tsx';
+import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
@@ -299,7 +300,6 @@ function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: 
     );
 }
 
-const PRESETS_STORAGE_KEY = 'character_presets';
 
 // We extract the CharacterCard into its own component to prevent re-rendering issues with the carousel's setApi callback.
 function CharacterCard({
@@ -318,7 +318,6 @@ function CharacterCard({
   t: (key: string, options?: any) => string;
 }) {
   const [api, setApi] = useState<CarouselApi>();
-  const router = useRouter();
 
   const handleLoad = () => {
     const imageIndex = api ? api.selectedScrollSnap() : 0;
@@ -399,26 +398,11 @@ function CharacterCard({
 export default function GalleryClient() {
   const { toast } = useToast();
   const { t, setLanguage, currentLanguage } = useI18n();
-  const [presets, setPresets] = useState<Preset[]>([]);
+  const { presets, deletePreset, updatePreset, addPreset } = useCharacterPresets();
   const router = useRouter();
 
-  useEffect(() => {
-    try {
-      const storedPacks = localStorage.getItem(PRESETS_STORAGE_KEY);
-      if (storedPacks) {
-        setPresets(JSON.parse(storedPacks));
-      }
-    } catch (error) {
-      console.error("Failed to load presets from localStorage", error);
-      toast({ title: t('error'), description: t('toastLoadError'), variant: "destructive" });
-      setPresets([]);
-    }
-  }, [toast, t]);
-
   const handleDeletePreset = (packNameToDelete: string) => {
-    const updatedPacks = presets.filter(p => p.name !== packNameToDelete);
-    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPacks));
-    setPresets(updatedPacks);
+    deletePreset(packNameToDelete);
     toast({ title: t('toastDeleted'), description: t('toastDeletedDesc', { name: packNameToDelete })});
   };
 
@@ -431,24 +415,15 @@ export default function GalleryClient() {
   }, [router]);
 
   const handleStoryUpdate = (presetName: string, newStory: string) => {
-    const updatedPresets = presets.map(p => 
-      p.name === presetName ? { ...p, story: newStory } : p
-    );
-    setPresets(updatedPresets);
-    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
+    const preset = presets.find(p => p.name === presetName);
+    if (preset) {
+        updatePreset({ ...preset, story: newStory });
+    }
   };
   
   const handleImportPreset = (newPreset: Preset) => {
-    const existingIndex = presets.findIndex(p => p.name === newPreset.name);
-    let updatedPresets;
-    if (existingIndex > -1) {
-        updatedPresets = [...presets];
-        updatedPresets[existingIndex] = newPreset;
-    } else {
-        updatedPresets = [...presets, newPreset];
-    }
-    setPresets(updatedPresets);
-    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
+    addPreset(newPreset);
+    toast({ title: t('toastImportSuccess'), description: t('toastImportSuccessDesc', { name: newPreset.name }) });
   };
   
   const toggleLanguage = () => {

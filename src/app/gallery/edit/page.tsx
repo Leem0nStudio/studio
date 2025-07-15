@@ -13,8 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n } from '@/lib/i18n.tsx';
 import Image from 'next/image';
-
-const PRESETS_STORAGE_KEY = 'character_presets';
+import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 
 function EditClient() {
     const { t } = useI18n();
@@ -23,7 +22,7 @@ function EditClient() {
     const router = useRouter();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const [presets, setPresets] = useState<Preset[]>([]);
+    const { presets, updatePreset } = useCharacterPresets();
     const [character, setCharacter] = useState<Preset | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     
@@ -33,28 +32,18 @@ function EditClient() {
     const [images, setImages] = useState<CharacterImage[]>([]);
         
     useEffect(() => {
-        try {
-            const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
-            const loadedPresets = storedPresets ? JSON.parse(storedPresets) : [];
-            setPresets(loadedPresets);
-
-            const characterName = searchParams.get('character');
-            if (characterName) {
-                const foundCharacter = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(characterName));
-                if (foundCharacter) {
-                    setCharacter(foundCharacter);
-                    setName(foundCharacter.name);
-                    setStory(foundCharacter.story || '');
-                    setImages(foundCharacter.images || []);
-                }
+        const characterName = searchParams.get('character');
+        if (characterName) {
+            const foundCharacter = presets.find((p: Preset) => p.name === decodeURIComponent(characterName));
+            if (foundCharacter) {
+                setCharacter(foundCharacter);
+                setName(foundCharacter.name);
+                setStory(foundCharacter.story || '');
+                setImages(foundCharacter.images || []);
             }
-        } catch (error) {
-            console.error("Failed to load presets from localStorage", error);
-            toast({ title: t('error'), description: t('toastLoadError'), variant: 'destructive' });
-        } finally {
-            setIsLoading(false);
         }
-    }, [searchParams, toast, t]);
+        setIsLoading(false);
+    }, [searchParams, presets]);
 
 
     const handleSaveChanges = () => {
@@ -65,11 +54,8 @@ function EditClient() {
 
         const updatedCharacterData: Preset = { ...character, name: name.trim(), story, images };
         
-        const updatedPresets = presets.map(p => 
-            p.name === character.name ? updatedCharacterData : p
-        );
+        updatePreset(updatedCharacterData, character.name);
         
-        localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
         toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: name }) });
         router.push('/gallery');
     };

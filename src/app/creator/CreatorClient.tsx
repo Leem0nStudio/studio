@@ -5,7 +5,7 @@ import type { GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Wand2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -26,6 +26,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { useI18n } from '@/lib/i18n.tsx';
+import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 
 const wizardSteps = [
   { 
@@ -108,16 +109,14 @@ const CategorySelection = ({
 
 export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions: GenderCharacterOptions, nsfwOptions: GenderCharacterOptions }) {
   const { t, setLanguage, currentLanguage } = useI18n();
+  const { presets, savePreset, loadPresetFromStorage } = useCharacterPresets();
   const {
     config,
-    presets,
     presetName,
     setPresetName,
     characterImage,
     handleImageUpload,
     handleOptionSelect,
-    handleSavePreset,
-    handleLoadPreset,
     generatedPrompt,
     handleRandomize,
     seed,
@@ -126,7 +125,8 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     isCategoryMultiSelect,
     contentMode,
     setContentMode,
-  } = useCharacterCreator({ sfwOptions, nsfwOptions, t });
+    loadPresetForEditing
+  } = useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset, presets });
 
   const [step, setStep] = useState(0);
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
@@ -197,7 +197,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
         toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive'});
         return;
     }
-    handleSavePreset();
+    savePreset();
   }
 
   const handleCopy = (text: string) => {
@@ -229,6 +229,14 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
+  }
+  
+  const handleLoad = (presetName: string) => {
+      const preset = presets.find(p => p.name === presetName);
+      if (preset) {
+        loadPresetForEditing(preset);
+        toast({ title: t('toastCharacterLoaded'), description: t('toastCharacterLoadedDesc', { name: preset.name }) });
+      }
   }
 
   const progressValue = ((step + 1) / wizardSteps.length) * 100;
@@ -370,7 +378,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                         <span className="text-sm truncate pr-2">{preset.name}</span>
                         <div className="flex gap-2">
                           <DialogClose asChild>
-                            <Button size="sm" onClick={() => handleLoadPreset(preset)}>{t('load')}</Button>
+                            <Button size="sm" onClick={() => handleLoad(preset.name)}>{t('load')}</Button>
                           </DialogClose>
                         </div>
                       </div>

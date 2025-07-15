@@ -2,14 +2,13 @@
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import type { CharacterConfiguration, Preset, CharacterOptions, GenderCharacterOptions, CategoryOptions, CharacterImage } from '@/lib/types';
+import type { CharacterConfiguration, Preset, CharacterOptions, GenderCharacterOptions, CharacterImage } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useDataPacks } from './useDataPacks';
 
-const PRESETS_STORAGE_KEY = 'character_presets';
 const CONTENT_MODE_KEY = 'content_mode';
 const MULTI_SELECT_CATEGORIES = ['Enhancer'];
 
@@ -17,11 +16,12 @@ interface UseCharacterCreatorProps {
   sfwOptions: GenderCharacterOptions;
   nsfwOptions: GenderCharacterOptions;
   t: (key: string, options?: any) => string;
+  savePreset: (preset: Preset) => void;
+  presets: Preset[];
 }
 
-export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacterCreatorProps) {
+export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: savePresetToStore, presets }: UseCharacterCreatorProps) {
   const [config, setConfig] = useState<CharacterConfiguration>({ Gender: 'Female' });
-  const [presets, setPresets] = useState<Preset[]>([]);
   const { dataPacks } = useDataPacks();
   const [presetName, setPresetName] = useState('');
   const [characterImage, setCharacterImage] = useState<CharacterImage | undefined>(undefined);
@@ -45,29 +45,20 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
       setContentModeState('sfw');
     }
 
-    try {
-      const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
-      const loadedPresets = storedPresets ? JSON.parse(storedPresets) : [];
-      setPresets(loadedPresets);
+    const presetToLoadName = searchParams.get('load');
+    if (presetToLoadName) {
+      const presetToLoad = presets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
+      if (presetToLoad) {
+        const imageIndexToLoad = searchParams.get('imageIndex');
+        const image = imageIndexToLoad !== null && presetToLoad.images ? presetToLoad.images[parseInt(imageIndexToLoad, 10)] : undefined;
+        
+        loadPresetForEditing(presetToLoad, image, false);
 
-      const presetToLoadName = searchParams.get('load');
-      if (presetToLoadName) {
-        const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
-        if (presetToLoad) {
-          const imageIndexToLoad = searchParams.get('imageIndex');
-          const image = imageIndexToLoad !== null && presetToLoad.images ? presetToLoad.images[parseInt(imageIndexToLoad, 10)] : undefined;
-          
-          handleLoadPreset(presetToLoad, image, false);
-
-          const newUrl = new URL(window.location.href);
-          newUrl.searchParams.delete('load');
-          newUrl.searchParams.delete('imageIndex');
-          router.replace(newUrl.toString(), { scroll: false });
-        }
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.delete('load');
+        newUrl.searchParams.delete('imageIndex');
+        router.replace(newUrl.toString(), { scroll: false });
       }
-    } catch (error) {
-      console.error("Failed to load presets from localStorage", error);
-      toast({ title: t('error'), description: t('toastLoadError'), variant: 'destructive'});
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -137,7 +128,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
 
   }, [dataPacks, characterOptions, selectedGender]);
 
-  const handleLoadPreset = (presetToLoad: Preset, imageToLoad?: CharacterImage, showToast = true) => {
+  const loadPresetForEditing = (presetToLoad: Preset, imageToLoad?: CharacterImage, showToast = true) => {
     setPresetName(presetToLoad.name);
     setOriginalLoadedPreset(presetToLoad); 
     if (imageToLoad) {
@@ -190,24 +181,21 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
     reader.readAsDataURL(file);
   };
 
-  const handleSavePreset = () => {
+  const savePreset = () => {
     if (!presetName.trim()) {
         toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
         return;
     }
 
     const trimmedName = presetName.trim();
-    let updatedPresets;
+    let finalPreset: Preset;
 
-    const findName = originalLoadedPreset ? originalLoadedPreset.name : trimmedName;
-    const existingPresetIndex = presets.findIndex(p => p.name === findName);
+    const existingPreset = originalLoadedPreset ? presets.find(p => p.name === originalLoadedPreset!.name) : presets.find(p => p.name === trimmedName);
 
-    if (existingPresetIndex > -1) {
+    if (existingPreset) {
         // UPDATE EXISTING PRESET
-        updatedPresets = [...presets];
-        const updatedPreset = { ...updatedPresets[existingPresetIndex] };
-        
-        updatedPreset.name = trimmedName; 
+        const updatedPreset = { ...existingPreset };
+        updatedPreset.name = trimmedName;
         updatedPreset.baseConfig = { ...updatedPreset.baseConfig, ...config };
 
         const imageToSave: CharacterImage = { 
@@ -219,36 +207,31 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
         const existingImageIndex = updatedPreset.images.findIndex(img => img.url === characterImage?.url);
 
         if (characterImage && existingImageIndex > -1) {
-            // Update existing image with new config/seed
             updatedPreset.images[existingImageIndex] = imageToSave;
-        } else if (characterImage) {
-            // Add a new image to the existing character
+        } else {
             const isPlaceholder = updatedPreset.images.length === 1 && updatedPreset.images[0].url.includes('placehold.co');
-            if (isPlaceholder) {
+            if (isPlaceholder && characterImage) {
                 updatedPreset.images = [imageToSave];
-            } else {
+            } else if (characterImage) {
                 updatedPreset.images.push(imageToSave);
             }
         }
-        
-        updatedPresets[existingPresetIndex] = updatedPreset;
+        finalPreset = updatedPreset;
     } else {
         // CREATE NEW PRESET
         const imageToSave: CharacterImage = characterImage ? 
             { ...characterImage, config, seed } : 
             { url: `https://placehold.co/400x400.png?text=${encodeURIComponent(trimmedName)}`, config, seed };
 
-        const newPreset: Preset = {
+        finalPreset = {
             name: trimmedName,
             baseConfig: config,
             images: [imageToSave],
             story: ''
         };
-        updatedPresets = [...presets, newPreset];
     }
     
-    setPresets(updatedPresets);
-    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
+    savePresetToStore(finalPreset);
     toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: trimmedName }) });
 };
   
@@ -284,14 +267,13 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
 
   return {
     config,
-    presets,
     presetName,
     setPresetName,
     characterImage,
     handleImageUpload,
     handleOptionSelect,
-    handleSavePreset,
-    handleLoadPreset,
+    savePreset,
+    loadPresetForEditing,
     generatedPrompt,
     handleRandomize,
     seed,
