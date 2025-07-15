@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Upload, Share2, Import } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
@@ -18,91 +19,6 @@ import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-
-function EditDialog({ preset, onPresetUpdate }: { preset: Preset, onPresetUpdate: (originalName: string, updatedPreset: Preset) => void }) {
-    const { toast } = useToast();
-    const [name, setName] = useState(preset.name);
-    const [seed, setSeed] = useState(preset.seed || '');
-    const [image, setImage] = useState(preset.image);
-    const fileInputRef = useRef<HTMLInputElement>(null);
-
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                setImage(e.target?.result as string);
-                toast({ title: 'Image Loaded!' });
-            };
-            reader.onerror = () => {
-                toast({ title: 'Error!', description: 'Failed to read the file.', variant: 'destructive' });
-            }
-            reader.readAsDataURL(file);
-        }
-        event.target.value = '';
-    };
-
-    const triggerFileSelect = () => {
-        fileInputRef.current?.click();
-    };
-
-    const handleSaveChanges = () => {
-        if (!name.trim()) {
-            toast({ title: 'Error', description: 'Character name cannot be empty.', variant: 'destructive' });
-            return;
-        }
-        const updatedPreset = { ...preset, name: name.trim(), seed, image };
-        onPresetUpdate(preset.name, updatedPreset);
-        toast({ title: 'Character Updated!', description: `"${name}" has been saved.` });
-    };
-
-    return (
-        <DialogContent className="font-body w-[95vw] max-w-2xl">
-            <DialogHeader>
-                <DialogTitle>Edit Character: {preset.name}</DialogTitle>
-                <DialogDescription>Update the details for your character.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                    <label className="text-xs uppercase text-muted-foreground">Character Name</label>
-                    <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Character Name" />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-xs uppercase text-muted-foreground">Image Seed</label>
-                    <Input value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="Enter image seed..." />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-xs uppercase text-muted-foreground">Character Image</label>
-                    <Card>
-                        <CardContent className="p-4 flex items-center justify-center min-h-[150px]">
-                            {image ? (
-                                <Image src={image} alt="Character" width={150} height={150} className="object-contain max-h-[150px] w-auto"/>
-                            ) : (
-                                <div className="text-center text-muted-foreground text-xs">
-                                    <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
-                                    <p>No Image</p>
-                                </div>
-                            )}
-                        </CardContent>
-                        <CardFooter className="flex gap-2 p-2 border-t-3">
-                            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
-                            <Button variant="outline" size="sm" className="flex-1" onClick={triggerFileSelect}>Upload Image</Button>
-                            <Button variant="destructive" size="sm" className="flex-1" onClick={() => setImage(undefined)} disabled={!image}>Remove Image</Button>
-                        </CardFooter>
-                    </Card>
-                </div>
-            </div>
-            <DialogFooter className="pt-4 border-t-3">
-                <DialogClose asChild>
-                    <Button variant="outline">Cancel</Button>
-                </DialogClose>
-                <DialogClose asChild>
-                    <Button onClick={handleSaveChanges}>Save Changes</Button>
-                </DialogClose>
-            </DialogFooter>
-        </DialogContent>
-    );
-}
 
 function PromptDialog({ preset }: { preset: Preset }) {
     const { toast } = useToast();
@@ -395,7 +311,18 @@ export default function GalleryClient() {
     try {
       const storedPacks = localStorage.getItem(PRESETS_STORAGE_KEY);
       if (storedPacks) {
-        setPresets(JSON.parse(storedPacks));
+        const loadedPresets = JSON.parse(storedPacks);
+        // Backward compatibility: Migrate 'image' to 'images' array
+        const migratedPresets = loadedPresets.map((p: any) => {
+          if (p.image && !p.images) {
+            return { ...p, images: [p.image], image: undefined };
+          }
+          if (!p.images) {
+            return { ...p, images: [] };
+          }
+          return p;
+        });
+        setPresets(migratedPresets);
       }
     } catch (error) {
       console.error("Failed to load presets from localStorage", error);
@@ -421,14 +348,6 @@ export default function GalleryClient() {
     );
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
-  };
-
-  const handlePresetUpdate = (originalName: string, updatedPreset: Preset) => {
-      const updatedPresets = presets.map(p =>
-          p.name === originalName ? updatedPreset : p
-      );
-      setPresets(updatedPresets);
-      localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
   };
   
   const handleImportPreset = (newPreset: Preset) => {
@@ -481,15 +400,33 @@ export default function GalleryClient() {
                   <CardTitle>{preset.name}</CardTitle>
                   <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || 'No story generated yet.'}</CardDescription>
               </CardHeader>
-              <CardContent className="flex-grow flex items-center justify-center bg-black/20">
-                  {preset.image ? (
-                  <Image src={preset.image} alt={preset.name} width={250} height={250} className="object-contain max-h-[250px] w-auto"/>
-                  ) : (
-                  <div className="text-center text-muted-foreground text-sm p-8">
-                      <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
-                      <p>No Image</p>
-                  </div>
-                  )}
+              <CardContent className="flex-grow flex items-center justify-center bg-black/20 p-0">
+                  <Carousel className="w-full">
+                    <CarouselContent>
+                      {preset.images && preset.images.length > 0 ? (
+                        preset.images.map((img, index) => (
+                          <CarouselItem key={index}>
+                            <div className="p-1 flex items-center justify-center h-[250px]">
+                              <Image src={img} alt={`${preset.name} - Image ${index + 1}`} width={250} height={250} className="object-contain max-h-full w-auto"/>
+                            </div>
+                          </CarouselItem>
+                        ))
+                      ) : (
+                        <CarouselItem>
+                          <div className="flex items-center justify-center h-[250px] text-center text-muted-foreground text-sm p-8">
+                            <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
+                            <p>No Image</p>
+                          </div>
+                        </CarouselItem>
+                      )}
+                    </CarouselContent>
+                    {preset.images && preset.images.length > 1 && (
+                      <>
+                        <CarouselPrevious className="absolute left-2" />
+                        <CarouselNext className="absolute right-2" />
+                      </>
+                    )}
+                  </Carousel>
               </CardContent>
               <CardFooter className="grid grid-cols-6 gap-1 mt-auto p-2 border-t-3">
                   <Button variant="destructive" size="icon" onClick={() => handleDeletePreset(preset.name)}>

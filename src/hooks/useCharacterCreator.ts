@@ -152,7 +152,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
 
   const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
     setConfig(presetToLoad.config);
-    setCharacterImage(presetToLoad.image);
+    setCharacterImage(presetToLoad.images?.[0]);
     setPresetName(presetToLoad.name);
     setSeed(presetToLoad.seed || '');
     if (showToast) {
@@ -206,7 +206,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
     const newPreset: Preset = { 
         name: presetName, 
         config, 
-        image: characterImage, 
+        images: characterImage ? [characterImage] : [], 
         story: existingPreset?.story || '',
         seed: seed,
     };

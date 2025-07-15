@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, Save, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, Save, Trash2, Upload, GripVertical, Plus } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { generateStory } from '@/ai/flows/generate-story-flow';
@@ -35,7 +35,7 @@ function EditClient() {
     // States for editing
     const [name, setName] = useState('');
     const [seed, setSeed] = useState('');
-    const [image, setImage] = useState<string | undefined>(undefined);
+    const [images, setImages] = useState<string[]>([]);
     const [story, setStory] = useState('');
     
     // State for AI operations
@@ -62,7 +62,9 @@ function EditClient() {
                     setCharacter(foundCharacter);
                     setName(foundCharacter.name);
                     setSeed(foundCharacter.seed || '');
-                    setImage(foundCharacter.image);
+                    // Backward compatibility: if 'image' exists but 'images' doesn't, migrate it.
+                    const charImages = foundCharacter.images || (foundCharacter as any).image ? [(foundCharacter as any).image] : [];
+                    setImages(charImages);
                     setStory(foundCharacter.story || '');
                 }
             }
@@ -80,8 +82,9 @@ function EditClient() {
         if (file) {
             const reader = new FileReader();
             reader.onload = (e) => {
-                setImage(e.target?.result as string);
-                toast({ title: 'Image Loaded!' });
+                const newImage = e.target?.result as string;
+                setImages(prev => [...prev, newImage]);
+                toast({ title: 'Image Added!' });
             };
             reader.onerror = () => {
                 toast({ title: 'Error!', description: 'Failed to read the file.', variant: 'destructive' });
@@ -93,13 +96,17 @@ function EditClient() {
 
     const triggerFileSelect = () => fileInputRef.current?.click();
 
+    const handleRemoveImage = (index: number) => {
+        setImages(prev => prev.filter((_, i) => i !== index));
+    };
+
     const handleSaveChanges = () => {
         if (!character || !name.trim()) {
             toast({ title: 'Error', description: 'Character name cannot be empty.', variant: 'destructive' });
             return;
         }
 
-        const updatedPreset: Preset = { ...character, name: name.trim(), seed, image, story };
+        const updatedPreset: Preset = { ...character, name: name.trim(), seed, images, story };
         const updatedPresets = presets.map(p => p.name === character.name ? updatedPreset : p);
         
         localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
@@ -227,28 +234,28 @@ function EditClient() {
                                 <Input value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="Enter image seed..." />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-xs uppercase text-muted-foreground">Character Image</label>
-                                <Card>
-                                    <CardContent className="p-4 flex items-center justify-center min-h-[150px]">
-                                        {image ? (
-                                            <Image src={image} alt="Character" width={150} height={150} className="object-contain max-h-[150px] w-auto"/>
-                                        ) : (
-                                            <div className="text-center text-muted-foreground text-xs">
-                                                <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
-                                                <p>No Image</p>
-                                            </div>
-                                        )}
-                                    </CardContent>
-                                </Card>
-                                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
-                                <div className="flex gap-2 pt-2">
-                                    <Button variant="outline" size="sm" className="flex-1" onClick={triggerFileSelect}>
-                                        <Upload className="mr-2 h-4 w-4"/> Upload Image
-                                    </Button>
-                                    <Button variant="destructive" size="sm" className="flex-1" onClick={() => setImage(undefined)} disabled={!image}>
-                                        <Trash2 className="mr-2 h-4 w-4"/> Remove Image
-                                    </Button>
+                                <label className="text-xs uppercase text-muted-foreground">Character Images</label>
+                                <div className="space-y-2">
+                                    {images.map((img, index) => (
+                                        <Card key={index} className="flex items-center p-2 gap-2">
+                                            <Image src={img} alt={`Character image ${index + 1}`} width={64} height={64} className="h-16 w-16 object-cover rounded-sm bg-muted"/>
+                                            <div className="flex-grow text-xs truncate text-muted-foreground">Preview {index + 1}</div>
+                                            <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleRemoveImage(index)}>
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        </Card>
+                                    ))}
                                 </div>
+                                {images.length === 0 && (
+                                     <div className="text-center text-muted-foreground text-xs p-8 border-2 border-dashed rounded-md">
+                                        <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
+                                        <p>No Images Added</p>
+                                    </div>
+                                )}
+                                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+                                <Button variant="outline" size="sm" className="w-full" onClick={triggerFileSelect}>
+                                    <Plus className="mr-2 h-4 w-4"/> Add Image
+                                </Button>
                             </div>
                              <div className="flex flex-col gap-2 pt-4">
                                 <Button onClick={handleSaveChanges}>

@@ -20,7 +20,7 @@ export type CharacterConfiguration = {
 export interface Preset {
   name: string;
   config: CharacterConfiguration;
-  image?: string;
+  images?: string[]; // Changed from image: string to images: string[]
   story?: string;
   seed?: string;
 }
