@@ -1,57 +1,24 @@
 
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useMemo } from 'react';
 import type { DataPack } from '@/lib/types';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, addDoc, deleteDoc, doc, query, where } from 'firebase/firestore';
-import { useAuth, firestore, isFirebaseConfigured } from '@/lib/firebase.tsx';
-import { isClient } from '@/lib/utils';
+import { useAuth, firestore } from '@/lib/firebase.tsx';
 
 const DATAPACKS_COLLECTION = 'datapacks';
-const LOCAL_DATAPACKS_KEY = 'datapacks';
 
-function useLocalDataPacks() {
-    const [dataPacks, setDataPacks] = useState<DataPack[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<Error | undefined>(undefined);
-
-    useEffect(() => {
-        if (!isClient()) return;
-        try {
-            const localData = localStorage.getItem(LOCAL_DATAPACKS_KEY);
-            setDataPacks(localData ? JSON.parse(localData) : []);
-        } catch (e) {
-            setError(e as Error);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    const addDataPack = useCallback(async (newPack: Omit<DataPack, 'id' | 'userId'>) => {
-        setDataPacks(prev => {
-            const packWithId = { ...newPack, id: new Date().toISOString() };
-            const updatedPacks = [...prev, packWithId];
-            localStorage.setItem(LOCAL_DATAPACKS_KEY, JSON.stringify(updatedPacks));
-            return updatedPacks;
-        });
-    }, []);
-
-    const deleteDataPack = useCallback(async (id: string) => {
-        setDataPacks(prev => {
-            const updatedPacks = prev.filter(p => p.id !== id);
-            localStorage.setItem(LOCAL_DATAPACKS_KEY, JSON.stringify(updatedPacks));
-            return updatedPacks;
-        });
-    }, []);
-    
-    return { dataPacks, loading, error, addDataPack, deleteDataPack };
-}
-
-function useRemoteDataPacks() {
+/**
+ * Manages data packs exclusively from Firestore. This hook is designed for an
+ * online-only application architecture, ensuring all data is centralized.
+ * In the future, this can be adapted for admin vs. user roles.
+ */
+export function useDataPacks() {
     const { user, loading: authLoading } = useAuth();
     
     const dataPacksQuery = useMemo(() => {
+        // This currently fetches per-user, but could be adapted to fetch global packs.
         if (!user || !firestore) return undefined;
         return query(collection(firestore, DATAPACKS_COLLECTION), where('userId', '==', user.uid));
     }, [user]);
@@ -63,6 +30,8 @@ function useRemoteDataPacks() {
         return value.docs.map(doc => ({ id: doc.id, ...doc.data() } as DataPack));
     }, [value]);
     
+    // Note: These functions are for user-specific data packs.
+    // For an admin-managed store, you'd use a separate admin interface.
     const addDataPack = async (newPack: Omit<DataPack, 'id' | 'userId'>) => {
         if (!user || !firestore) throw new Error("User not authenticated");
         return addDoc(collection(firestore, DATAPACKS_COLLECTION), {
@@ -80,13 +49,4 @@ function useRemoteDataPacks() {
     const loading = authLoading || (!!user && collectionLoading);
 
     return { dataPacks, loading, error, addDataPack, deleteDataPack };
-}
-
-export function useDataPacks() {
-    if (isFirebaseConfigured) {
-        // eslint-disable-next-line react-hooks/rules-of-hooks
-        return useRemoteDataPacks();
-    }
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    return useLocalDataPacks();
 }

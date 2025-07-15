@@ -1,69 +1,19 @@
 
 'use client';
 
-import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useMemo } from 'react';
 import type { Preset } from '@/lib/types';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, addDoc, updateDoc, deleteDoc, doc, query, where } from 'firebase/firestore';
-import { useAuth, firestore, isFirebaseConfigured } from '@/lib/firebase.tsx';
-import { isClient } from '@/lib/utils';
+import { useAuth, firestore } from '@/lib/firebase.tsx';
 
 const PRESETS_COLLECTION = 'presets';
-const LOCAL_PRESETS_KEY = 'presets';
 
-
-function useLocalCharacterPresets() {
-    const [presets, setPresets] = useState<Preset[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<Error | undefined>(undefined);
-
-    useEffect(() => {
-        if (!isClient()) return;
-        try {
-            const localData = localStorage.getItem(LOCAL_PRESETS_KEY);
-            setPresets(localData ? JSON.parse(localData) : []);
-        } catch (e) {
-            setError(e as Error);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-    
-    const updateLocalStorage = (updatedPresets: Preset[]) => {
-        localStorage.setItem(LOCAL_PRESETS_KEY, JSON.stringify(updatedPresets));
-        setPresets(updatedPresets);
-    };
-
-    const addPreset = useCallback(async (newPreset: Omit<Preset, 'id' | 'userId'>) => {
-        setPresets(prev => {
-            const presetWithId = { ...newPreset, id: new Date().toISOString() };
-            const updatedPresets = [...prev, presetWithId];
-            localStorage.setItem(LOCAL_PRESETS_KEY, JSON.stringify(updatedPresets));
-            return updatedPresets;
-        });
-    }, []);
-
-    const updatePreset = useCallback(async (updatedPreset: Preset) => {
-        setPresets(prev => {
-            const updatedPresets = prev.map(p => p.id === updatedPreset.id ? updatedPreset : p);
-            localStorage.setItem(LOCAL_PRESETS_KEY, JSON.stringify(updatedPresets));
-            return updatedPresets;
-        });
-    }, []);
-
-    const deletePreset = useCallback(async (id: string) => {
-        setPresets(prev => {
-            const updatedPresets = prev.filter(p => p.id !== id);
-            localStorage.setItem(LOCAL_PRESETS_KEY, JSON.stringify(updatedPresets));
-            return updatedPresets;
-        });
-    }, []);
-
-    return { presets, loading, error, addPreset, updatePreset, deletePreset };
-}
-
-
-function useRemoteCharacterPresets() {
+/**
+ * Manages character presets exclusively from Firestore. This hook is designed for an
+ * online-only application architecture, ensuring all data is centralized.
+ */
+export function useCharacterPresets() {
     const { user, loading: authLoading } = useAuth();
 
     const presetsQuery = useMemo(() => {
@@ -103,13 +53,4 @@ function useRemoteCharacterPresets() {
     const loading = authLoading || (!!user && collectionLoading);
 
     return { presets, loading, error, addPreset, updatePreset, deletePreset };
-}
-
-export function useCharacterPresets() {
-    if (isFirebaseConfigured) {
-        // eslint-disable-next-line react-hooks/rules-of-hooks
-        return useRemoteCharacterPresets();
-    }
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    return useLocalCharacterPresets();
 }
