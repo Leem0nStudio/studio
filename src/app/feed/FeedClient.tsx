@@ -9,10 +9,9 @@ import { Languages, LogIn, User } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { useI18n } from '@/lib/i18n';
-import { useAuth } from '@/lib/firebase';
+import { useAuth, firestore, isFirebaseConfigured } from '@/lib/firebase';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, query, where } from 'firebase/firestore';
-import { firestore } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 
@@ -133,7 +132,7 @@ export default function FeedClient() {
               <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('myDashboard')}</Button>
             </Link>
           ) : (
-            <Button onClick={handleSignIn}>
+            <Button onClick={handleSignIn} disabled={!isFirebaseConfigured}>
               <LogIn className="mr-2 h-4 w-4" /> {t('signIn')}
             </Button>
           )}

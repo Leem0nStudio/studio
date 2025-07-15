@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useI18n } from '@/lib/i18n.tsx';
-import { useAuth } from '@/lib/firebase';
+import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { useUserData } from '@/hooks/useUserData';
 
 export default function DashboardPage() {
@@ -87,7 +87,7 @@ export default function DashboardPage() {
                     <CardDescription>{t('signInPromptDesc')}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Button onClick={signInWithGoogle} className="w-full">
+                    <Button onClick={signInWithGoogle} className="w-full" disabled={!isFirebaseConfigured}>
                         <LogIn className="mr-2 h-4 w-4" /> {t('signInWithGoogle')}
                     </Button>
                 </CardContent>
