@@ -56,8 +56,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const signInWithGoogle = async () => {
       if (!isFirebaseConfigured || !auth || !provider || !firestore) {
-          console.error("Firebase not configured correctly for sign-in.");
-          return;
+          throw new Error("Firebase is not configured. Please add your credentials to the environment variables.");
       };
       try {
         const result = await signInWithPopup(auth, provider);
@@ -79,6 +78,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
       } catch (error) {
         console.error("Error signing in with Google: ", error);
+        throw error;
       }
     };
 

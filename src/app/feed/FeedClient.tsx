@@ -14,6 +14,7 @@ import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, query, where } from 'firebase/firestore';
 import { firestore } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
 
 function CharacterCard({ preset, t }: { preset: Preset, t: (key: string, options?: any) => string }) {
   return (
@@ -53,6 +54,7 @@ function CharacterCard({ preset, t }: { preset: Preset, t: (key: string, options
 export default function FeedClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { user, loading: authLoading, signInWithGoogle } = useAuth();
+  const { toast } = useToast();
 
   const presetsQuery = useMemo(() => {
     if (!firestore) return undefined;
@@ -68,6 +70,18 @@ export default function FeedClient() {
 
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
+  };
+
+  const handleSignIn = async () => {
+    try {
+      await signInWithGoogle();
+    } catch (e: any) {
+        toast({
+            title: t('error'),
+            description: e.message,
+            variant: 'destructive',
+        });
+    }
   };
 
   const renderContent = () => {
@@ -119,7 +133,7 @@ export default function FeedClient() {
               <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('myDashboard')}</Button>
             </Link>
           ) : (
-            <Button onClick={signInWithGoogle}>
+            <Button onClick={handleSignIn}>
               <LogIn className="mr-2 h-4 w-4" /> {t('signIn')}
             </Button>
           )}
