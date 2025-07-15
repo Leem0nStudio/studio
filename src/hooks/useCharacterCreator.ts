@@ -54,7 +54,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
         const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
         if (presetToLoad) {
           const imageIndexToLoad = searchParams.get('imageIndex');
-          const image = imageIndexToLoad !== null ? presetToLoad.images[parseInt(imageIndexToLoad, 10)] : undefined;
+          const image = imageIndexToLoad !== null && presetToLoad.images ? presetToLoad.images[parseInt(imageIndexToLoad, 10)] : undefined;
           handleLoadPreset(presetToLoad, image, false);
 
           const newUrl = new URL(window.location.href);
@@ -150,7 +150,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
     if (imageToLoad) {
       setConfig(imageToLoad.config);
       setCharacterImage(imageToLoad);
-      setSeed(imageToLoad.seed);
+      setSeed(imageToLoad.seed || '');
     } else {
       setConfig(presetToLoad.baseConfig);
       setCharacterImage(undefined);
@@ -188,13 +188,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
     const reader = new FileReader();
     reader.onload = (e) => {
       const newUrl = e.target?.result as string;
-      if (characterImage) {
-        // We are editing an existing image, just update its URL
-        setCharacterImage({ ...characterImage, url: newUrl });
-      } else {
-        // We are adding a new image
-        setCharacterImage({ url: newUrl, config: config, seed: seed });
-      }
+      setCharacterImage({ url: newUrl, config: config, seed: seed });
       toast({ title: t('toastImageUploaded') });
     };
     reader.onerror = () => {
@@ -208,6 +202,16 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
       toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
       return;
     }
+     if (!characterImage || !characterImage.url) {
+      toast({ title: t('error'), description: t('toastImageRequired'), variant: 'destructive' });
+      return;
+    }
+
+    const updatedImageObject: CharacterImage = {
+        url: characterImage.url,
+        config: config,
+        seed: seed,
+    };
 
     let updatedPresets;
     const existingPresetIndex = presets.findIndex(p => p.name === presetName);
@@ -217,35 +221,24 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
       const updatedPreset = { ...presets[existingPresetIndex] };
       updatedPreset.baseConfig = { ...updatedPreset.baseConfig, ...config };
 
-      if (characterImage) {
-        // This is a new or updated CharacterImage object.
-        const newImageObject: CharacterImage = {
-          ...characterImage,
-          config: config,
-          seed: seed,
-        };
+      const existingImageIndex = updatedPreset.images.findIndex(img => img.url === updatedImageObject.url);
 
-        const existingImageIndex = updatedPreset.images.findIndex(img => img.url === characterImage.url);
-        if (existingImageIndex > -1) {
-          // Update existing image in the array
-          updatedPreset.images[existingImageIndex] = newImageObject;
-        } else {
-          // Add as a new image if the URL is new (e.g., after upload)
-          updatedPreset.images.push(newImageObject);
-        }
+      if (existingImageIndex > -1) {
+        // This exact image URL exists, update it.
+        updatedPreset.images[existingImageIndex] = updatedImageObject;
+      } else {
+        // This is a new image for an existing character.
+        updatedPreset.images.push(updatedImageObject);
       }
       updatedPresets = [...presets];
       updatedPresets[existingPresetIndex] = updatedPreset;
+
     } else {
       // Create new preset
-       if (!characterImage) {
-        toast({ title: t('error'), description: t('toastImageRequired'), variant: 'destructive' });
-        return;
-      }
       const newPreset: Preset = {
         name: presetName.trim(),
         baseConfig: config,
-        images: [{ ...characterImage, config, seed: seed }],
+        images: [updatedImageObject],
         story: ''
       };
       updatedPresets = [...presets, newPreset];
