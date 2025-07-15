@@ -47,7 +47,7 @@ const translations = {
     'createCharacterDescription': 'Design a new character from scratch with a wide range of options and custom data packs.',
     'characterGallery': 'Character Gallery',
     'characterGalleryDescription': 'View, manage, and generate stories for your saved characters.',
-    'profileDescription': 'Manage data packs and application settings.',
+    'profileDescription': 'Manage your custom data packs.',
 
     // Creator Page
     'newCharacter': 'New Character',
@@ -110,11 +110,6 @@ const translations = {
     'backToGallery': 'Back to Gallery',
 
     // Settings Page (now Profile)
-    'apiKeyManagement': 'API Key Management',
-    'apiKeyManagementDesc': 'Your Google AI API Key is stored locally in your browser and is required for all AI features.',
-    'apiKeyPlaceholder': 'Enter your Google AI API Key...',
-    'saveKey': 'Save Key',
-    'deleteKey': 'Delete Key',
     'existingDataPacks': 'Existing Data Packs',
     'existingDataPacksDesc': 'Manage your locally stored data packs.',
     'viewing': 'Viewing: {name}',
@@ -160,10 +155,6 @@ const translations = {
     'toastContentFormatted': 'Content Formatted!',
     'toastContentFormattedDesc': 'The AI has structured the content as YAML.',
     'toastFormatError': 'Could not format the content at this time.',
-    'toastApiKeySaved': 'API Key Saved!',
-    'toastApiKeySavedDesc': 'Your Google AI API Key has been saved locally.',
-    'toastApiKeyDeleted': 'API Key Deleted',
-    'toastApiKeyDeletedDesc': 'Your API Key has been removed from local storage.',
     'toastCharacterLoaded': 'Character Loaded!',
     'toastCharacterLoadedDesc': 'Loaded "{name}".',
     'toastImageUploaded': 'Image uploaded!',
@@ -214,7 +205,7 @@ const translations = {
     'createCharacterDescription': 'Diseña un nuevo personaje desde cero con una amplia gama de opciones y paquetes de datos personalizados.',
     'characterGallery': 'Galería de Personajes',
     'characterGalleryDescription': 'Visualiza, gestiona y genera historias para tus personajes guardados.',
-    'profileDescription': 'Gestiona paquetes de datos y la configuración de la aplicación.',
+    'profileDescription': 'Gestiona tus paquetes de datos personalizados.',
 
     // Creator Page
     'newCharacter': 'Nuevo Personaje',
@@ -277,11 +268,6 @@ const translations = {
     'backToGallery': 'Volver a la Galería',
 
     // Settings Page (now Profile)
-    'apiKeyManagement': 'Gestión de Clave API',
-    'apiKeyManagementDesc': 'Tu Clave API de Google AI se almacena localmente en tu navegador y es necesaria para todas las funciones de IA.',
-    'apiKeyPlaceholder': 'Introduce tu Clave API de Google AI...',
-    'saveKey': 'Guardar Clave',
-    'deleteKey': 'Eliminar Clave',
     'existingDataPacks': 'Paquetes de Datos Existentes',
     'existingDataPacksDesc': 'Gestiona tus paquetes de datos almacenados localmente.',
     'viewing': 'Viendo: {name}',
@@ -327,10 +313,6 @@ const translations = {
     'toastContentFormatted': '¡Contenido Formateado!',
     'toastContentFormattedDesc': 'La IA ha estructurado el contenido como YAML.',
     'toastFormatError': 'No se pudo formatear el contenido en este momento.',
-    'toastApiKeySaved': '¡Clave API Guardada!',
-    'toastApiKeySavedDesc': 'Tu Clave API de Google AI ha sido guardada localmente.',
-    'toastApiKeyDeleted': 'Clave API Eliminada',
-    'toastApiKeyDeletedDesc': 'Tu Clave API ha sido eliminada del almacenamiento local.',
     'toastCharacterLoaded': '¡Personaje Cargado!',
     'toastCharacterLoadedDesc': 'Se ha cargado "{name}".',
     'toastImageUploaded': '¡Imagen subida!',
