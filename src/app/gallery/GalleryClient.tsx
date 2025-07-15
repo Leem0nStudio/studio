@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -17,7 +17,6 @@ import { translateText } from '@/ai/flows/translate-text-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n.tsx';
 
@@ -302,11 +301,105 @@ function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: 
 
 const PRESETS_STORAGE_KEY = 'character_presets';
 
+// We extract the CharacterCard into its own component to prevent re-rendering issues with the carousel's setApi callback.
+function CharacterCard({
+  preset,
+  onDelete,
+  onEdit,
+  onLoadInCreator,
+  onStoryUpdate,
+  t
+}: {
+  preset: Preset;
+  onDelete: (name: string) => void;
+  onEdit: (name: string) => void;
+  onLoadInCreator: (name: string, imageIndex: number) => void;
+  onStoryUpdate: (name: string, story: string) => void;
+  t: (key: string, options?: any) => string;
+}) {
+  const [api, setApi] = useState<CarouselApi>();
+  const router = useRouter();
+
+  const handleLoad = () => {
+    const imageIndex = api ? api.selectedScrollSnap() : 0;
+    onLoadInCreator(preset.name, imageIndex);
+  };
+
+  return (
+    <Card className="flex flex-col w-full max-w-sm">
+      <CardHeader>
+        <CardTitle>{preset.name}</CardTitle>
+        <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || t('noStory')}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex-grow flex items-center justify-center bg-black/20 p-0">
+        <Carousel className="w-full" setApi={setApi}>
+          <CarouselContent>
+            {preset.images && preset.images.length > 0 ? (
+              preset.images.map((img, index) => {
+                if (!img || !img.url) return null;
+                return (
+                  <CarouselItem key={index}>
+                    <div className="p-1 flex items-center justify-center h-[250px]">
+                      <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} width={250} height={250} className="object-contain max-h-full w-auto"/>
+                    </div>
+                  </CarouselItem>
+                )
+              })
+            ) : (
+              <CarouselItem>
+                <div className="flex items-center justify-center h-[250px] text-center text-muted-foreground text-sm p-8">
+                  <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
+                  <p>{t('noImage')}</p>
+                </div>
+              </CarouselItem>
+            )}
+          </CarouselContent>
+          {preset.images && preset.images.length > 1 && (
+            <>
+              <CarouselPrevious className="absolute left-2" />
+              <CarouselNext className="absolute right-2" />
+            </>
+          )}
+        </Carousel>
+      </CardContent>
+      <CardFooter className="grid grid-cols-6 gap-1 mt-auto p-2 border-t-3">
+        <Button variant="destructive" size="icon" onClick={() => onDelete(preset.name)}>
+          <Trash2 className="h-4 w-4"/>
+        </Button>
+        <Button variant="outline" size="icon" onClick={() => onEdit(preset.name)}>
+          <Pencil className="h-4 w-4"/>
+        </Button>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="icon"><Bot className="h-4 w-4"/></Button>
+          </DialogTrigger>
+          <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />
+        </Dialog>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="icon"><FileText className="h-4 w-4"/></Button>
+          </DialogTrigger>
+          <PromptDialog preset={preset} t={t} />
+        </Dialog>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="icon"><Share2 className="h-4 w-4"/></Button>
+          </DialogTrigger>
+          <ExportDialog preset={preset} t={t} />
+        </Dialog>
+        <Button size="icon" onClick={handleLoad} title={t('editImagePrompt')}>
+          <Wand2 className="h-4 w-4" />
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
+
 export default function GalleryClient() {
   const { toast } = useToast();
   const { t, setLanguage, currentLanguage } = useI18n();
   const [presets, setPresets] = useState<Preset[]>([]);
-  const [carouselApis, setCarouselApis] = useState<Record<string, CarouselApi | undefined>>({});
   const router = useRouter();
 
   useEffect(() => {
@@ -333,11 +426,9 @@ export default function GalleryClient() {
     router.push(`/gallery/edit?character=${encodeURIComponent(presetName)}`);
   };
 
-  const handleLoadImageInCreator = (presetName: string) => {
-    const api = carouselApis[presetName];
-    const imageIndex = api ? api.selectedScrollSnap() : 0;
+  const handleLoadImageInCreator = useCallback((presetName: string, imageIndex: number) => {
     router.push(`/creator?load=${encodeURIComponent(presetName)}&imageIndex=${imageIndex}`);
-  };
+  }, [router]);
 
   const handleStoryUpdate = (presetName: string, newStory: string) => {
     const updatedPresets = presets.map(p => 
@@ -395,72 +486,15 @@ export default function GalleryClient() {
       {presets.length > 0 ? (
         <div className="grid grid-cols-1 justify-items-center md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {presets.map(preset => (
-             <Card key={preset.name} className="flex flex-col w-full max-w-sm">
-              <CardHeader>
-                  <CardTitle>{preset.name}</CardTitle>
-                  <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || t('noStory')}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex-grow flex items-center justify-center bg-black/20 p-0">
-                  <Carousel className="w-full" setApi={(api) => setCarouselApis(prev => ({...prev, [preset.name]: api}))}>
-                    <CarouselContent>
-                      {preset.images && preset.images.length > 0 ? (
-                        preset.images.map((img, index) => {
-                          if (!img || !img.url) return null; // FIX: Prevent rendering if image or url is invalid
-                          return (
-                            <CarouselItem key={index}>
-                              <div className="p-1 flex items-center justify-center h-[250px]">
-                                <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} width={250} height={250} className="object-contain max-h-full w-auto"/>
-                              </div>
-                            </CarouselItem>
-                          )
-                        })
-                      ) : (
-                        <CarouselItem>
-                          <div className="flex items-center justify-center h-[250px] text-center text-muted-foreground text-sm p-8">
-                            <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
-                            <p>{t('noImage')}</p>
-                          </div>
-                        </CarouselItem>
-                      )}
-                    </CarouselContent>
-                    {preset.images && preset.images.length > 1 && (
-                      <>
-                        <CarouselPrevious className="absolute left-2" />
-                        <CarouselNext className="absolute right-2" />
-                      </>
-                    )}
-                  </Carousel>
-              </CardContent>
-              <CardFooter className="grid grid-cols-6 gap-1 mt-auto p-2 border-t-3">
-                  <Button variant="destructive" size="icon" onClick={() => handleDeletePreset(preset.name)}>
-                    <Trash2 className="h-4 w-4"/>
-                  </Button>
-                  <Button variant="outline" size="icon" onClick={() => handleEditCharacter(preset.name)}>
-                    <Pencil className="h-4 w-4"/>
-                  </Button>
-                  <Dialog>
-                      <DialogTrigger asChild>
-                          <Button variant="outline" size="icon"><Bot className="h-4 w-4"/></Button>
-                      </DialogTrigger>
-                      <StoryDialog preset={preset} onStoryUpdate={handleStoryUpdate} t={t} />
-                  </Dialog>
-                  <Dialog>
-                      <DialogTrigger asChild>
-                           <Button variant="outline" size="icon"><FileText className="h-4 w-4"/></Button>
-                      </DialogTrigger>
-                      <PromptDialog preset={preset} t={t} />
-                  </Dialog>
-                   <Dialog>
-                      <DialogTrigger asChild>
-                           <Button variant="outline" size="icon"><Share2 className="h-4 w-4"/></Button>
-                      </DialogTrigger>
-                      <ExportDialog preset={preset} t={t} />
-                  </Dialog>
-                  <Button size="icon" onClick={() => handleLoadImageInCreator(preset.name)} title={t('editImagePrompt')}>
-                      <Wand2 className="h-4 w-4" />
-                  </Button>
-              </CardFooter>
-            </Card>
+            <CharacterCard
+              key={preset.name}
+              preset={preset}
+              onDelete={handleDeletePreset}
+              onEdit={handleEditCharacter}
+              onLoadInCreator={handleLoadImageInCreator}
+              onStoryUpdate={handleStoryUpdate}
+              t={t}
+            />
           ))}
         </div>
       ) : (
