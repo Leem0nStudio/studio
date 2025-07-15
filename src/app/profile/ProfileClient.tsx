@@ -24,15 +24,17 @@ import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { useUserData } from '@/hooks/useUserData';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useApiKey } from '@/hooks/useApiKey';
+import { useAdmin } from '@/hooks/useAdmin';
 
 
 export default function ProfileClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { toast } = useToast();
-  const { dataPacks, loading, error, deleteDataPack } = useDataPacks();
+  const { dataPacks, loading: dataPacksLoading, error, deleteDataPack } = useDataPacks();
   const { user, signOut } = useAuth();
   const { userData, updateUserData } = useUserData();
   const { apiKey, setApiKey, deleteApiKey, isLoaded: isApiKeyLoaded } = useApiKey();
+  const { isAdmin, loading: adminLoading } = useAdmin();
   
   const [showApiKey, setShowApiKey] = useState(false);
   const [tempApiKey, setTempApiKey] = useState('');
@@ -72,7 +74,7 @@ export default function ProfileClient() {
   }
 
   const renderDataPacks = () => {
-    if (loading) {
+    if (dataPacksLoading) {
       return (
         <div className="space-y-2">
             {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
@@ -184,17 +186,19 @@ export default function ProfileClient() {
             </CardFooter>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('existingDataPacks')}</CardTitle>
-              <CardDescription>
-                {t('existingDataPacksDesc')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
-                {renderDataPacks()}
-            </CardContent>
-          </Card>
+          {!adminLoading && isAdmin && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('existingDataPacks')}</CardTitle>
+                <CardDescription>
+                  {t('existingDataPacksDesc')}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
+                  {renderDataPacks()}
+              </CardContent>
+            </Card>
+          )}
       </div>
     </div>
   );

@@ -17,6 +17,7 @@ export interface UserData {
     language: 'en' | 'es';
     contentMode: 'sfw' | 'nsfw';
     apiKey?: string;
+    role?: 'user' | 'admin';
 }
 
 export function useUserData() {

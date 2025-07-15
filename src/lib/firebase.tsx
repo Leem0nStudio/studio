@@ -73,7 +73,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             photoURL: user.photoURL,
             createdAt: new Date(),
             language: 'en', // default language
-            contentMode: 'sfw' // default content mode
+            contentMode: 'sfw', // default content mode
+            role: 'user', // default role
           });
         }
       } catch (error) {
