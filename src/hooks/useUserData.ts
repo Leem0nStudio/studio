@@ -43,7 +43,8 @@ export function useUserData() {
         return setDoc(userDocRef, data, { merge: true });
     };
 
-    const loading = authLoading || (!!user && docLoading);
+    // The system is considered "loading" if auth is loading, OR if we have a user but their document reference or data isn't ready yet.
+    const loading = authLoading || (!!user && (!userDocRef || docLoading));
 
     return {
         userData,
