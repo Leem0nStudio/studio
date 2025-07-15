@@ -20,7 +20,8 @@ import { Input } from '@/components/ui/input';
 import { useCharacterCreator } from '@/hooks/useCharacterCreator';
 import { useState, useEffect, useRef } from 'react';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
-import { isConfigured } from '@/ai/genkit';
+import { getAiInstance } from '@/ai/genkit';
+import { useApiKey } from '@/hooks/useApiKey';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
@@ -113,6 +114,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   const { t, setLanguage, currentLanguage } = useI18n();
   const { presets, addPreset, updatePreset } = useCharacterPresets();
   const { dataPacks } = useDataPacks();
+  const { apiKey } = useApiKey();
 
   const {
     config,
@@ -184,13 +186,14 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
 
 
   const handleImprovePrompt = async () => {
-    if (!isConfigured()) {
+    if (!apiKey) {
       toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
       return;
     }
     setIsImprovingPrompt(true);
     try {
-      const result = await improvePrompt({ prompt: editablePrompt });
+      const ai = getAiInstance(apiKey);
+      const result = await improvePrompt(ai, { prompt: editablePrompt });
       setEditablePrompt(result.refinedPrompt);
       toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc')});
     } catch (error) {

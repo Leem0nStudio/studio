@@ -1,12 +1,12 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader, Languages, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader, Languages, Eye, EyeOff } from 'lucide-react';
 import type { DataPack } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,37 +18,25 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { formatYaml } from '@/ai/flows/format-yaml-flow';
-import { isConfigured } from '@/ai/genkit';
+import { getAiInstance } from '@/ai/genkit';
+import { useApiKey } from '@/hooks/useApiKey';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { Skeleton } from '@/components/ui/skeleton';
-
-const API_KEY_STORAGE_KEY = 'google_api_key';
 
 export default function ProfileClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { toast } = useToast();
   const { dataPacks, loading, error, addDataPack, deleteDataPack } = useDataPacks();
+  const { apiKey, setApiKey, deleteApiKey } = useApiKey();
   
   const [newPackContent, setNewPackContent] = useState('');
   const [newPackName, setNewPackName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isFormatting, setIsFormatting] = useState(false);
-  const [apiKey, setApiKey] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
-  const [isClient, setIsClient] = useState(false);
+  const [tempApiKey, setTempApiKey] = useState(apiKey || '');
 
-  useEffect(() => {
-    setIsClient(true);
-    try {
-      const storedApiKey = localStorage.getItem(API_KEY_STORAGE_KEY);
-      if (storedApiKey) {
-        setApiKey(storedApiKey);
-      }
-    } catch (error) {
-      console.error("Failed to load api key from localStorage", error);
-    }
-  }, []);
 
   const triggerFileSelect = () => {
     fileInputRef.current?.click();
@@ -105,14 +93,15 @@ export default function ProfileClient() {
       return;
     }
 
-    if (!isConfigured()) {
+    if (!apiKey) {
       toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
       return;
     }
 
     setIsFormatting(true);
     try {
-      const result = await formatYaml({ text: newPackContent });
+      const ai = getAiInstance(apiKey);
+      const result = await formatYaml(ai, { text: newPackContent });
       setNewPackContent(result.formattedYaml);
       toast({ title: t('toastContentFormatted'), description: t('toastContentFormattedDesc') });
     } catch (error) {
@@ -124,20 +113,17 @@ export default function ProfileClient() {
   };
 
   const handleSaveApiKey = () => {
-    if (apiKey) {
-      localStorage.setItem(API_KEY_STORAGE_KEY, apiKey);
+    if (tempApiKey) {
+      setApiKey(tempApiKey);
       toast({ title: t('toastApiKeySaved'), description: t('toastApiKeySavedDesc') });
-       // Recommend reloading to apply the new key system-wide
-      toast({ title: 'Reload Recommended', description: 'Please reload the page for the new API key to take effect everywhere.' });
-
     } else {
         handleDeleteApiKey();
     }
   };
 
   const handleDeleteApiKey = () => {
-    localStorage.removeItem(API_KEY_STORAGE_KEY);
-    setApiKey('');
+    deleteApiKey();
+    setTempApiKey('');
     toast({ title: t('toastApiKeyDeleted'), description: t('toastApiKeyDeletedDesc') });
   };
   
@@ -158,7 +144,7 @@ export default function ProfileClient() {
         return <p className="text-sm text-destructive text-center py-8">{t('errorLoading', { entity: t('dataPacks') })}: {error.message}</p>
     }
     
-    if (isClient && dataPacks.length > 0) {
+    if (dataPacks.length > 0) {
       return dataPacks.map(pack => (
         <div key={pack.id} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
            <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
@@ -214,8 +200,8 @@ export default function ProfileClient() {
                   <div className="relative flex-grow">
                       <Input
                         type={showApiKey ? 'text' : 'password'}
-                        value={apiKey}
-                        onChange={(e) => setApiKey(e.target.value)}
+                        value={tempApiKey}
+                        onChange={(e) => setTempApiKey(e.target.value)}
                         placeholder={t('apiKeyPlaceholder')}
                         className="pr-10"
                       />

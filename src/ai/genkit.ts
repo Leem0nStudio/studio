@@ -1,36 +1,26 @@
 /**
  * @fileOverview Initializes the Genkit AI instance for client-side use.
  *
- * This file configures and exports the primary 'ai' object.
- * It is designed to be used throughout the application to interact with Genkit flows.
- * The configuration dynamically reads the API key from the browser's localStorage.
+ * This file configures and exports a function to get a Genkit AI instance.
+ * It is designed to be used throughout the application to interact with Genkit flows,
+ * configured on-the-fly with a user-provided API key.
  */
 import {genkit} from 'genkit';
 import {googleAI} from '@genkit-ai/googleai';
 
-let apiKey: string | null = null;
-if (typeof window !== 'undefined') {
-  apiKey = localStorage.getItem('google_api_key');
-}
-
-// This is the global AI provider instance.
-// It is initialized here and can be used throughout the application on the client-side.
-export const ai = genkit({
-  plugins: [
-    googleAI({
-      apiKey: apiKey || 'YOUR_GOOGLE_API_KEY', // Fallback to avoid breaking on init
-    }),
-  ],
-  // By default, we will use the latest Gemini 1.5 Flash model.
-  model: 'googleai/gemini-1.5-flash-latest',
-});
-
 /**
- * Checks if the user has provided a valid API key.
- * @returns {boolean} True if a non-placeholder API key is available.
+ * Creates and returns a Genkit AI instance configured with the provided API key.
+ * @param apiKey The Google AI API key.
+ * @returns A configured Genkit AI instance.
  */
-export function isConfigured() {
-  if (typeof window === 'undefined') return false;
-  const key = localStorage.getItem('google_api_key');
-  return !!key && key !== 'YOUR_GOOGLE_API_KEY';
+export function getAiInstance(apiKey: string) {
+  return genkit({
+    plugins: [
+      googleAI({
+        apiKey: apiKey,
+      }),
+    ],
+    // By default, we will use the latest Gemini 1.5 Flash model.
+    model: 'googleai/gemini-1.5-flash-latest',
+  });
 }

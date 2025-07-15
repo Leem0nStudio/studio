@@ -7,7 +7,7 @@
  */
 
 import {z} from 'zod';
-import {ai} from '@/ai/genkit';
+import type {AI} from 'genkit';
 
 const ImprovePromptInputSchema = z.object({
   prompt: z
@@ -23,11 +23,15 @@ const ImprovePromptOutputSchema = z.object({
 });
 export type ImprovePromptOutput = z.infer<typeof ImprovePromptOutputSchema>;
 
-const prompt = ai.definePrompt({
-  name: 'improvePromptPrompt',
-  input: {schema: ImprovePromptInputSchema},
-  output: {schema: ImprovePromptOutputSchema},
-  prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
+export async function improvePrompt(
+  ai: AI,
+  input: ImprovePromptInput
+): Promise<ImprovePromptOutput> {
+  const prompt = ai.definePrompt({
+    name: 'improvePromptPrompt',
+    input: {schema: ImprovePromptInputSchema},
+    output: {schema: ImprovePromptOutputSchema},
+    prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
 
     Your goal is to take the user-provided prompt and enhance it to produce the best possible image.
     Consider adding details about lighting, composition, art style (e.g., "digital painting", "cinematic", "concept art"), and more specific descriptive keywords. Make the prompt more vivid and detailed.
@@ -35,20 +39,8 @@ const prompt = ai.definePrompt({
     Original Prompt: {{{prompt}}}
 
     Refined Prompt:`,
-});
+  });
 
-const improvePromptFlow = ai.defineFlow(
-  {
-    name: 'improvePromptFlow',
-    inputSchema: ImprovePromptInputSchema,
-    outputSchema: ImprovePromptOutputSchema,
-  },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
-  }
-);
-
-export async function improvePrompt(input: ImprovePromptInput): Promise<ImprovePromptOutput> {
-  return improvePromptFlow(input);
+  const {output} = await prompt(input);
+  return output!;
 }

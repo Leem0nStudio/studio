@@ -15,7 +15,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
-import { isConfigured } from '@/ai/genkit';
+import { getAiInstance } from '@/ai/genkit';
+import { useApiKey } from '@/hooks/useApiKey';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -26,19 +27,21 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
     const { toast } = useToast();
+    const { apiKey } = useApiKey();
     const [isImproving, setIsImproving] = useState(false);
     const [improvedPrompt, setImprovedPrompt] = useState('');
     const originalPrompt = resolvePrompt(preset.baseConfig);
 
     const handleImprovePrompt = async () => {
-        if (!isConfigured()) {
+        if (!apiKey) {
             toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
             return;
         }
         setIsImproving(true);
         setImprovedPrompt('');
         try {
-            const { refinedPrompt } = await improvePrompt({ prompt: originalPrompt });
+            const ai = getAiInstance(apiKey);
+            const { refinedPrompt } = await improvePrompt(ai, { prompt: originalPrompt });
             setImprovedPrompt(refinedPrompt);
         } catch (error) {
             console.error('Failed to improve prompt:', error);
@@ -110,6 +113,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
   const { toast } = useToast();
+  const { apiKey } = useApiKey();
   const generatedPrompt = resolvePrompt(preset.baseConfig);
 
   useEffect(() => {
@@ -125,7 +129,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   ];
 
   const handleGenerateStory = async () => {
-    if (!isConfigured()) {
+    if (!apiKey) {
         toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
         return;
     }
@@ -133,7 +137,8 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
     setStory('');
     setTranslatedStory('');
     try {
-      const { story } = await generateStory({ prompt: generatedPrompt, characterName: preset.name });
+      const ai = getAiInstance(apiKey);
+      const { story } = await generateStory(ai, { prompt: generatedPrompt, characterName: preset.name });
       setStory(story);
       onStoryUpdate(preset.id!, story);
     } catch (error) {
@@ -145,16 +150,16 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   };
   
   const handleTranslateStory = async () => {
-    if (!story) return;
-    if (!isConfigured()) {
-        toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+    if (!story || !apiKey) {
+        if (!apiKey) toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
         return;
     }
 
     setIsTranslating(true);
     setTranslatedStory('');
     try {
-      const { translatedText } = await translateText({ text: story, targetLanguage });
+      const ai = getAiInstance(apiKey);
+      const { translatedText } = await translateText(ai, { text: story, targetLanguage });
       setTranslatedStory(translatedText);
     } catch (error) {
       console.error('Failed to translate story:', error);
