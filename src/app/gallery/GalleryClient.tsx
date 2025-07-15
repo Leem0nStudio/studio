@@ -347,23 +347,8 @@ function CharacterCard({
   return (
     <Card className="flex flex-col w-full max-w-sm">
       <CardHeader>
-        <div className="flex justify-between items-start">
-            <div className="flex-1">
-                <CardTitle>{preset.name}</CardTitle>
-                <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || t('noStory')}</CardDescription>
-            </div>
-            {isFirebaseConfigured && (
-                 <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    onClick={() => onTogglePublic(preset)}
-                    className={cn(preset.isPublic ? 'text-primary' : '')}
-                    title={preset.isPublic ? t('makePrivate') : t('makePublic')}
-                >
-                    <Globe className="h-5 w-5"/>
-                </Button>
-            )}
-        </div>
+        <CardTitle>{preset.name}</CardTitle>
+        <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || t('noStory')}</CardDescription>
       </CardHeader>
       <CardContent className="flex-grow flex items-center justify-center bg-black/20 p-0">
         <Carousel className="w-full" setApi={setApi}>
@@ -396,31 +381,42 @@ function CharacterCard({
           )}
         </Carousel>
       </CardContent>
-      <CardFooter className="grid grid-cols-6 gap-1 mt-auto p-2 border-t-3">
-        <Button variant="destructive" size="icon" onClick={() => onDelete(preset.id!)}>
+      <CardFooter className="grid grid-cols-7 gap-1 mt-auto p-2 border-t-3">
+        <Button variant="destructive" size="icon" onClick={() => onDelete(preset.id!)} title={t('delete')}>
           <Trash2 className="h-4 w-4"/>
         </Button>
-        <Button variant="outline" size="icon" onClick={() => onEdit(preset.id!)}>
+        <Button variant="outline" size="icon" onClick={() => onEdit(preset.id!)} title={t('editCharacter', { name: '' })}>
           <Pencil className="h-4 w-4"/>
         </Button>
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="outline" size="icon"><Bot className="h-4 w-4"/></Button>
+            <Button variant="outline" size="icon" title={t('story')}><Bot className="h-4 w-4"/></Button>
           </DialogTrigger>
           <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />
         </Dialog>
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="outline" size="icon"><FileText className="h-4 w-4"/></Button>
+            <Button variant="outline" size="icon" title={t('prompt')}><FileText className="h-4 w-4"/></Button>
           </DialogTrigger>
           <PromptDialog preset={preset} t={t} />
         </Dialog>
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="outline" size="icon"><Share2 className="h-4 w-4"/></Button>
+            <Button variant="outline" size="icon" title={t('export')}><Share2 className="h-4 w-4"/></Button>
           </DialogTrigger>
           <ExportDialog preset={preset} t={t} />
         </Dialog>
+        {isFirebaseConfigured && (
+            <Button 
+                variant="outline"
+                size="icon" 
+                onClick={() => onTogglePublic(preset)}
+                className={cn(preset.isPublic ? 'text-primary' : '')}
+                title={preset.isPublic ? t('makePrivate') : t('makePublic')}
+            >
+                <Globe className="h-4 w-4"/>
+            </Button>
+        )}
         <Button size="icon" onClick={handleLoad} title={t('editImagePrompt')}>
           <Wand2 className="h-4 w-4" />
         </Button>
