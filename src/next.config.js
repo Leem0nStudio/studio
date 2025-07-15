@@ -29,6 +29,9 @@ const nextConfig = {
         net: false,
         dns: false,
         child_process: false,
+        http2: false,
+        async_hooks: false,
+        'node:async_hooks': false,
       };
     }
     return config;

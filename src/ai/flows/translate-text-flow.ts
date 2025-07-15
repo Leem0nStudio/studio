@@ -1,3 +1,4 @@
+'use server';
 /**
  * @fileOverview A Genkit flow for translating text to a specified language.
  *
@@ -6,7 +7,7 @@
  * - TranslateTextOutput - The return type for the translateText function.
  */
 import {z} from 'zod';
-import type {AI} from 'genkit';
+import {ai} from '@/ai/genkit';
 
 const TranslateTextInputSchema = z.object({
   text: z.string().describe('The text to be translated.'),
@@ -21,20 +22,31 @@ const TranslateTextOutputSchema = z.object({
 });
 export type TranslateTextOutput = z.infer<typeof TranslateTextOutputSchema>;
 
-export async function translateText(
-  ai: AI,
-  input: TranslateTextInput
-): Promise<TranslateTextOutput> {
-  const prompt = ai.definePrompt({
-    name: 'translateTextPrompt',
-    input: {schema: TranslateTextInputSchema},
-    output: {schema: TranslateTextOutputSchema},
-    prompt: `Translate the following text into {{{targetLanguage}}}.
+const translateTextPrompt = ai.definePrompt({
+  name: 'translateTextPrompt',
+  inputSchema: TranslateTextInputSchema,
+  outputSchema: TranslateTextOutputSchema,
+  prompt: `Translate the following text into {{{targetLanguage}}}.
 
     Text:
     {{{text}}}
     `,
-  });
-  const {output} = await prompt(input);
-  return output!;
+});
+
+const translateTextFlow = ai.defineFlow(
+  {
+    name: 'translateTextFlow',
+    inputSchema: TranslateTextInputSchema,
+    outputSchema: TranslateTextOutputSchema,
+  },
+  async (input) => {
+    const {output} = await translateTextPrompt(input);
+    return output!;
+  }
+)
+
+export async function translateText(
+  input: TranslateTextInput
+): Promise<TranslateTextOutput> {
+  return translateTextFlow(input);
 }

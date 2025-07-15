@@ -1,3 +1,4 @@
+'use server';
 /**
  * @fileOverview A Genkit flow for generating a character's story/biography.
  *
@@ -6,7 +7,7 @@
  * - GenerateStoryOutput - The return type for the generateStory function.
  */
 import {z} from 'zod';
-import type {AI} from 'genkit';
+import {ai} from '@/ai/genkit';
 
 const GenerateStoryInputSchema = z.object({
   prompt: z.string().describe('The character prompt to generate a story from.'),
@@ -23,22 +24,32 @@ const GenerateStoryOutputSchema = z.object({
 });
 export type GenerateStoryOutput = z.infer<typeof GenerateStoryOutputSchema>;
 
-export async function generateStory(
-  ai: AI,
-  input: GenerateStoryInput
-): Promise<GenerateStoryOutput> {
-  const prompt = ai.definePrompt({
-    name: 'generateStoryPrompt',
-    input: {schema: GenerateStoryInputSchema},
-    output: {schema: GenerateStoryOutputSchema},
-    prompt: `You are a creative writer and storyteller. Based on the following character description, write a compelling and imaginative biography for them.
+const generateStoryPrompt = ai.definePrompt({
+  name: 'generateStoryPrompt',
+  inputSchema: GenerateStoryInputSchema,
+  outputSchema: GenerateStoryOutputSchema,
+  prompt: `You are a creative writer and storyteller. Based on the following character description, write a compelling and imaginative biography for them.
 
     The character's name is {{{characterName}}}. Use this name in the story. Give them a rich backstory and a distinct personality. The story should be a few paragraphs long.
 
     Character Description: {{{prompt}}}
     `,
-  });
+});
 
-  const {output} = await prompt(input);
-  return output!;
+const generateStoryFlow = ai.defineFlow(
+  {
+    name: 'generateStoryFlow',
+    inputSchema: GenerateStoryInputSchema,
+    outputSchema: GenerateStoryOutputSchema,
+  },
+  async (input) => {
+    const {output} = await generateStoryPrompt(input);
+    return output!;
+  }
+)
+
+export async function generateStory(
+  input: GenerateStoryInput
+): Promise<GenerateStoryOutput> {
+  return generateStoryFlow(input);
 }

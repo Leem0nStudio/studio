@@ -21,9 +21,7 @@ import { formatYaml } from '@/ai/flows/format-yaml-flow';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { Skeleton } from '@/components/ui/skeleton';
-
-
-const API_KEY_STORAGE_KEY = 'google_api_key';
+import { useApiKey } from '@/hooks/useApiKey';
 
 
 export default function SettingsClient() {
@@ -35,21 +33,16 @@ export default function SettingsClient() {
   const [newPackName, setNewPackName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isFormatting, setIsFormatting] = useState(false);
-  const [apiKey, setApiKey] = useState('');
+  const { apiKey, setApiKey, deleteApiKey, isLoaded } = useApiKey();
   const [showApiKey, setShowApiKey] = useState(false);
-  const [isClient, setIsClient] = useState(false);
-
+  const [tempApiKey, setTempApiKey] = useState('');
+  
   useEffect(() => {
-    setIsClient(true);
-    try {
-      const storedApiKey = localStorage.getItem(API_KEY_STORAGE_KEY);
-      if (storedApiKey) {
-        setApiKey(storedApiKey);
-      }
-    } catch (error) {
-      console.error("Failed to load api key from localStorage", error);
+    if (apiKey) {
+      setTempApiKey(apiKey);
     }
-  }, []);
+  }, [apiKey]);
+
 
   const triggerFileSelect = () => {
     fileInputRef.current?.click();
@@ -119,8 +112,8 @@ export default function SettingsClient() {
   };
 
   const handleSaveApiKey = () => {
-    if (apiKey) {
-      localStorage.setItem(API_KEY_STORAGE_KEY, apiKey);
+    if (tempApiKey) {
+      setApiKey(tempApiKey);
       toast({ title: t('toastApiKeySaved'), description: t('toastApiKeySavedDesc') });
     } else {
         handleDeleteApiKey();
@@ -128,8 +121,8 @@ export default function SettingsClient() {
   };
 
   const handleDeleteApiKey = () => {
-    localStorage.removeItem(API_KEY_STORAGE_KEY);
-    setApiKey('');
+    deleteApiKey();
+    setTempApiKey('');
     toast({ title: t('toastApiKeyDeleted'), description: t('toastApiKeyDeletedDesc') });
   };
   
@@ -181,7 +174,7 @@ export default function SettingsClient() {
     <div className="container mx-auto max-w-6xl p-4 font-body">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center">
-            <Link href="/" passHref>
+            <Link href="/">
               <Button variant="ghost" size="icon" className="mr-2">
                 <ArrowLeft />
               </Button>
@@ -206,8 +199,8 @@ export default function SettingsClient() {
                   <div className="relative flex-grow">
                       <Input
                         type={showApiKey ? 'text' : 'password'}
-                        value={apiKey}
-                        onChange={(e) => setApiKey(e.target.value)}
+                        value={tempApiKey}
+                        onChange={(e) => setTempApiKey(e.target.value)}
                         placeholder={t('apiKeyPlaceholder')}
                         className="pr-10"
                       />
@@ -284,7 +277,7 @@ export default function SettingsClient() {
                 variant="outline" 
                 size="sm" 
                 onClick={handleFormatYaml} 
-                disabled={isFormatting || !newPackContent}
+                disabled={isFormatting || !newPackContent || !isLoaded || !apiKey}
                 className="absolute top-2 right-2"
               >
                 {isFormatting ? <Loader className="animate-spin h-4 w-4" /> : <Wand2 className="h-4 w-4 mr-1"/>}

@@ -18,7 +18,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { formatYaml } from '@/ai/flows/format-yaml-flow';
-import { getAiInstance } from '@/ai/genkit';
 import { useApiKey } from '@/hooks/useApiKey';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useDataPacks } from '@/hooks/useDataPacks';
@@ -28,7 +27,7 @@ export default function ProfileClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { toast } = useToast();
   const { dataPacks, loading, error, addDataPack, deleteDataPack } = useDataPacks();
-  const { apiKey, setApiKey, deleteApiKey } = useApiKey();
+  const { apiKey, setApiKey, deleteApiKey, isLoaded: isApiKeyLoaded } = useApiKey();
   
   const [newPackContent, setNewPackContent] = useState('');
   const [newPackName, setNewPackName] = useState('');
@@ -100,8 +99,7 @@ export default function ProfileClient() {
 
     setIsFormatting(true);
     try {
-      const ai = getAiInstance(apiKey);
-      const result = await formatYaml(ai, { text: newPackContent });
+      const result = await formatYaml({ text: newPackContent });
       setNewPackContent(result.formattedYaml);
       toast({ title: t('toastContentFormatted'), description: t('toastContentFormattedDesc') });
     } catch (error) {
@@ -175,7 +173,7 @@ export default function ProfileClient() {
     <div className="container mx-auto max-w-6xl p-4 font-body">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center">
-            <Link href="/" passHref>
+            <Link href="/">
               <Button variant="ghost" size="icon" className="mr-2">
                 <ArrowLeft />
               </Button>
@@ -278,7 +276,7 @@ export default function ProfileClient() {
                 variant="outline" 
                 size="sm" 
                 onClick={handleFormatYaml} 
-                disabled={isFormatting || !newPackContent}
+                disabled={isFormatting || !newPackContent || !isApiKeyLoaded || !apiKey}
                 className="absolute top-2 right-2"
               >
                 {isFormatting ? <Loader className="animate-spin h-4 w-4" /> : <Wand2 className="h-4 w-4 mr-1"/>}

@@ -1,7 +1,8 @@
 import { config } from 'dotenv';
 config();
 
-import '@/ai/flows/improve-prompt';
-import '@/ai/flows/generate-story-flow';
-import '@/ai/flows/translate-text-flow';
-import '@/ai/flows/format-yaml-flow';
+// The dev server needs to import the flows so that Genkit can discover them.
+import './flows/format-yaml-flow';
+import './flows/generate-story-flow';
+import './flows/improve-prompt';
+import './flows/translate-text-flow';

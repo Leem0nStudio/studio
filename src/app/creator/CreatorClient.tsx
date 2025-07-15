@@ -20,8 +20,6 @@ import { Input } from '@/components/ui/input';
 import { useCharacterCreator } from '@/hooks/useCharacterCreator';
 import { useState, useEffect, useRef } from 'react';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
-import { getAiInstance } from '@/ai/genkit';
-import { useApiKey } from '@/hooks/useApiKey';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
@@ -30,6 +28,7 @@ import { Progress } from '@/components/ui/progress';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { useDataPacks } from '@/hooks/useDataPacks';
+import { useApiKey } from '@/hooks/useApiKey';
 
 const wizardSteps = [
   { 
@@ -114,7 +113,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   const { t, setLanguage, currentLanguage } = useI18n();
   const { presets, addPreset, updatePreset } = useCharacterPresets();
   const { dataPacks } = useDataPacks();
-  const { apiKey } = useApiKey();
+  const { apiKey, isLoaded: isApiKeyLoaded } = useApiKey();
 
   const {
     config,
@@ -192,8 +191,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     }
     setIsImprovingPrompt(true);
     try {
-      const ai = getAiInstance(apiKey);
-      const result = await improvePrompt(ai, { prompt: editablePrompt });
+      const result = await improvePrompt({ prompt: editablePrompt });
       setEditablePrompt(result.refinedPrompt);
       toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc')});
     } catch (error) {
@@ -306,7 +304,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                 <Button size="sm" variant="outline" onClick={() => handleCopy(editablePrompt)} className="flex-1">
                   <Copy className="h-4 w-4 mr-1" /> {t('copy')}
                 </Button>
-                <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt} className="flex-1">
+                <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt || !isApiKeyLoaded || !apiKey} className="flex-1">
                   {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} {t('improve')}
                 </Button>
               </div>
@@ -359,7 +357,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
       <div className="container mx-auto max-w-2xl h-screen flex flex-col p-4">
         <header className="flex items-center justify-between py-2 border-b shrink-0">
           <div className="flex items-center gap-2">
-            <Link href="/gallery" passHref>
+            <Link href="/gallery">
               <Button variant="ghost" size="icon"><ArrowLeft/></Button>
             </Link>
             <h1 className="text-lg uppercase hidden sm:block">{t('newCharacter')}</h1>

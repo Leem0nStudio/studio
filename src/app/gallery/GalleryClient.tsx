@@ -15,7 +15,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
-import { getAiInstance } from '@/ai/genkit';
 import { useApiKey } from '@/hooks/useApiKey';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -27,7 +26,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
     const { toast } = useToast();
-    const { apiKey } = useApiKey();
+    const { apiKey, isLoaded } = useApiKey();
     const [isImproving, setIsImproving] = useState(false);
     const [improvedPrompt, setImprovedPrompt] = useState('');
     const originalPrompt = resolvePrompt(preset.baseConfig);
@@ -40,8 +39,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
         setIsImproving(true);
         setImprovedPrompt('');
         try {
-            const ai = getAiInstance(apiKey);
-            const { refinedPrompt } = await improvePrompt(ai, { prompt: originalPrompt });
+            const { refinedPrompt } = await improvePrompt({ prompt: originalPrompt });
             setImprovedPrompt(refinedPrompt);
         } catch (error) {
             console.error('Failed to improve prompt:', error);
@@ -74,7 +72,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
                     </div>
                 </div>
 
-                <Button onClick={handleImprovePrompt} disabled={isImproving} className="w-full">
+                <Button onClick={handleImprovePrompt} disabled={isImproving || !isLoaded || !apiKey} className="w-full">
                     {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
                     {isImproving ? t('improving') : t('improveWithAi')}
                 </Button>
@@ -113,7 +111,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
   const { toast } = useToast();
-  const { apiKey } = useApiKey();
+  const { apiKey, isLoaded } = useApiKey();
   const generatedPrompt = resolvePrompt(preset.baseConfig);
 
   useEffect(() => {
@@ -137,8 +135,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
     setStory('');
     setTranslatedStory('');
     try {
-      const ai = getAiInstance(apiKey);
-      const { story } = await generateStory(ai, { prompt: generatedPrompt, characterName: preset.name });
+      const { story } = await generateStory({ prompt: generatedPrompt, characterName: preset.name });
       setStory(story);
       onStoryUpdate(preset.id!, story);
     } catch (error) {
@@ -158,8 +155,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
     setIsTranslating(true);
     setTranslatedStory('');
     try {
-      const ai = getAiInstance(apiKey);
-      const { translatedText } = await translateText(ai, { text: story, targetLanguage });
+      const { translatedText } = await translateText({ text: story, targetLanguage });
       setTranslatedStory(translatedText);
     } catch (error) {
       console.error('Failed to translate story:', error);
@@ -183,7 +179,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
       </DialogHeader>
       
       <div className="flex-1 overflow-y-auto space-y-4 p-1">
-        <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full shrink-0">
+        <Button onClick={handleGenerateStory} disabled={isGeneratingStory || !isLoaded || !apiKey} className="w-full shrink-0">
           {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Bot className="mr-2 h-4 w-4" />}
           {isGeneratingStory ? t('generating') : (story ? t('regenerateStory') : t('generateStory'))}
         </Button>
@@ -230,7 +226,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
               ))}
             </SelectContent>
           </Select>
-          <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" variant="outline" className="flex-1 h-9">
+          <Button onClick={handleTranslateStory} disabled={isTranslating || !isLoaded || !apiKey} size="sm" variant="outline" className="flex-1 h-9">
             {isTranslating ? <Loader className="animate-spin h-4 w-4" /> : t('translate')}
           </Button>
         </div>

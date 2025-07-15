@@ -1,3 +1,5 @@
+'use server';
+
 /**
  * @fileOverview An AI flow to format raw text into structured YAML for a character data pack.
  *
@@ -7,7 +9,7 @@
  */
 
 import {z} from 'zod';
-import type {AI} from 'genkit';
+import {ai} from '@/ai/genkit';
 
 const FormatYamlInputSchema = z.object({
   text: z.string().describe('The raw text to be formatted into YAML.'),
@@ -21,15 +23,11 @@ const FormatYamlOutputSchema = z.object({
 });
 export type FormatYamlOutput = z.infer<typeof FormatYamlOutputSchema>;
 
-export async function formatYaml(
-  ai: AI,
-  input: FormatYamlInput
-): Promise<FormatYamlOutput> {
-  const formatYamlPrompt = ai.definePrompt({
-    name: 'formatYamlPrompt',
-    input: {schema: FormatYamlInputSchema},
-    output: {schema: FormatYamlOutputSchema},
-    prompt: `You are an expert YAML formatter. Your task is to convert raw, unstructured text into a valid YAML format for a character creator.
+const formatYamlPrompt = ai.definePrompt({
+  name: 'formatYamlPrompt',
+  inputSchema: FormatYamlInputSchema,
+  outputSchema: FormatYamlOutputSchema,
+  prompt: `You are an expert YAML formatter. Your task is to convert raw, unstructured text into a valid YAML format for a character creator.
 
 The YAML structure should be a key-value pair, where the key is the category name (e.g., "Hair Style", "Armor", "Fantasy Races") and the value is a list of options for that category.
 
@@ -60,8 +58,23 @@ Convert the following text into this YAML format.
 Raw Text:
 {{{text}}}
 `,
-  });
+});
 
-  const {output} = await formatYamlPrompt(input);
-  return output!;
+const formatYamlFlow = ai.defineFlow(
+  {
+    name: 'formatYamlFlow',
+    inputSchema: FormatYamlInputSchema,
+    outputSchema: FormatYamlOutputSchema,
+  },
+  async (input) => {
+    const {output} = await formatYamlPrompt(input);
+    return output!;
+  }
+);
+
+
+export async function formatYaml(
+  input: FormatYamlInput
+): Promise<FormatYamlOutput> {
+  return formatYamlFlow(input);
 }
