@@ -33,6 +33,7 @@ const translations = {
     'characters': 'Characters',
     'dataPacks': 'Data Packs',
     'profile': 'Profile',
+    'settings': 'Settings',
 
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -47,7 +48,7 @@ const translations = {
     'createCharacterDescription': 'Design a new character from scratch with a wide range of options and custom data packs.',
     'characterGallery': 'Character Gallery',
     'characterGalleryDescription': 'View, manage, and generate stories for your saved characters.',
-    'profileDescription': 'Manage your custom data packs.',
+    'profileDescription': 'Manage your custom data packs and API keys.',
 
     // Creator Page
     'newCharacter': 'New Character',
@@ -109,7 +110,12 @@ const translations = {
     'characterNotFoundDesc': 'The character you are looking for does not exist.',
     'backToGallery': 'Back to Gallery',
 
-    // Settings Page (now Profile)
+    // Profile Page
+    'apiKeyManagement': 'API Key Management',
+    'apiKeyManagementDesc': 'Provide your own Google AI API key to use the generative features.',
+    'apiKeyPlaceholder': 'Enter your Google AI API key',
+    'saveKey': 'Save Key',
+    'deleteKey': 'Delete Key',
     'existingDataPacks': 'Existing Data Packs',
     'existingDataPacksDesc': 'Manage your locally stored data packs.',
     'viewing': 'Viewing: {name}',
@@ -123,6 +129,11 @@ const translations = {
     'saveNewDataPack': 'Save New Data Pack',
     
     // Toasts
+    'toastApiKeyMissing': 'API Key Missing. Please set your Google AI API key in your profile.',
+    'toastApiKeySaved': 'API Key Saved!',
+    'toastApiKeySavedDesc': 'Your key has been saved in your browser.',
+    'toastApiKeyDeleted': 'API Key Deleted!',
+    'toastApiKeyDeletedDesc': 'Your key has been removed from your browser.',
     'toastPromptImproved': 'Prompt improved!',
     'toastPromptImprovedDesc': 'The AI has refined your prompt.',
     'toastPromptImproveError': 'Could not improve the prompt at this time.',
@@ -191,6 +202,7 @@ const translations = {
     'characters': 'Personajes',
     'dataPacks': 'Paquetes de Datos',
     'profile': 'Perfil',
+    'settings': 'Configuración',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
@@ -205,7 +217,7 @@ const translations = {
     'createCharacterDescription': 'Diseña un nuevo personaje desde cero con una amplia gama de opciones y paquetes de datos personalizados.',
     'characterGallery': 'Galería de Personajes',
     'characterGalleryDescription': 'Visualiza, gestiona y genera historias para tus personajes guardados.',
-    'profileDescription': 'Gestiona tus paquetes de datos personalizados.',
+    'profileDescription': 'Gestiona tus paquetes de datos personalizados y claves de API.',
 
     // Creator Page
     'newCharacter': 'Nuevo Personaje',
@@ -267,7 +279,12 @@ const translations = {
     'characterNotFoundDesc': 'El personaje que estás buscando no existe.',
     'backToGallery': 'Volver a la Galería',
 
-    // Settings Page (now Profile)
+    // Profile Page
+    'apiKeyManagement': 'Gestión de Clave de API',
+    'apiKeyManagementDesc': 'Proporciona tu propia clave de API de Google AI para usar las funciones generativas.',
+    'apiKeyPlaceholder': 'Introduce tu clave de API de Google AI',
+    'saveKey': 'Guardar Clave',
+    'deleteKey': 'Eliminar Clave',
     'existingDataPacks': 'Paquetes de Datos Existentes',
     'existingDataPacksDesc': 'Gestiona tus paquetes de datos almacenados localmente.',
     'viewing': 'Viendo: {name}',
@@ -281,6 +298,11 @@ const translations = {
     'saveNewDataPack': 'Guardar Nuevo Paquete de Datos',
 
     // Toasts
+    'toastApiKeyMissing': 'Falta la Clave de API. Por favor, configura tu clave de API de Google AI en tu perfil.',
+    'toastApiKeySaved': '¡Clave de API Guardada!',
+    'toastApiKeySavedDesc': 'Tu clave ha sido guardada en tu navegador.',
+    'toastApiKeyDeleted': '¡Clave de API Eliminada!',
+    'toastApiKeyDeletedDesc': 'Tu clave ha sido eliminada de tu navegador.',
     'toastPromptImproved': '¡Prompt mejorado!',
     'toastPromptImprovedDesc': 'La IA ha refinado tu prompt.',
     'toastPromptImproveError': 'No se pudo mejorar el prompt en este momento.',
@@ -335,15 +357,23 @@ export const I18nProvider = ({ children }: { children: React.ReactNode }) => {
   const [currentLanguage, setCurrentLanguage] = useState<Language>('en');
 
   useEffect(() => {
-    const savedLang = localStorage.getItem('language');
-    if (savedLang && (savedLang === 'en' || savedLang === 'es')) {
-      setCurrentLanguage(savedLang);
+    try {
+      const savedLang = localStorage.getItem('language');
+      if (savedLang && (savedLang === 'en' || savedLang === 'es')) {
+        setCurrentLanguage(savedLang);
+      }
+    } catch (error) {
+        console.error("Could not access localStorage to get language.", error);
     }
   }, []);
 
   const setLanguage = (lang: Language) => {
-    setCurrentLanguage(lang);
-    localStorage.setItem('language', lang);
+    try {
+      localStorage.setItem('language', lang);
+      setCurrentLanguage(lang);
+    } catch (error) {
+      console.error("Could not access localStorage to set language.", error);
+    }
   };
 
   const t = (key: string, options?: Record<string, string | number>): string => {

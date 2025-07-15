@@ -19,7 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { useCharacterCreator } from '@/hooks/useCharacterCreator';
 import { useState, useEffect, useRef } from 'react';
-import { improvePrompt } from '@/ai/flows/improve-prompt';
+import { defineImprovePromptFlow } from '@/ai/flows/improve-prompt';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
@@ -27,6 +27,8 @@ import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
+import { getAiClient } from '@/ai/genkit-client';
+import { useDataPacks } from '@/hooks/useDataPacks';
 
 const wizardSteps = [
   { 
@@ -110,6 +112,8 @@ const CategorySelection = ({
 export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions: GenderCharacterOptions, nsfwOptions: GenderCharacterOptions }) {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { presets, addPreset, updatePreset } = useCharacterPresets();
+  const { dataPacks } = useDataPacks();
+
   const {
     config,
     presetName,
@@ -127,7 +131,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     setContentMode,
     loadPresetForEditing,
     savePreset
-  } = useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPreset, updatePreset });
+  } = useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPreset, updatePreset, dataPacks });
 
   const [step, setStep] = useState(0);
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
@@ -180,9 +184,16 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
 
 
   const handleImprovePrompt = async () => {
+    const ai = getAiClient();
+    if (!ai) {
+        toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+        return;
+    }
+    const improvePromptFlow = defineImprovePromptFlow(ai);
+    
     setIsImprovingPrompt(true);
     try {
-      const result = await improvePrompt({ prompt: editablePrompt });
+      const result = await improvePromptFlow({ prompt: editablePrompt });
       setEditablePrompt(result.refinedPrompt);
       toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc')});
     } catch (error) {

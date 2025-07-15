@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader, Languages } from 'lucide-react';
+import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader, Languages, KeyRound, Eye, EyeOff } from 'lucide-react';
 import type { DataPack } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -17,11 +17,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { formatYaml } from '@/ai/flows/format-yaml-flow';
+import { defineFormatYamlFlow } from '@/ai/flows/format-yaml-flow';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getAiClient } from '@/ai/genkit-client';
 
+const API_KEY_STORAGE_KEY = 'google_api_key';
 
 export default function ProfileClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
@@ -32,10 +34,20 @@ export default function ProfileClient() {
   const [newPackName, setNewPackName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isFormatting, setIsFormatting] = useState(false);
+  const [apiKey, setApiKey] = useState('');
+  const [showApiKey, setShowApiKey] = useState(false);
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
+    try {
+      const storedApiKey = localStorage.getItem(API_KEY_STORAGE_KEY);
+      if (storedApiKey) {
+        setApiKey(storedApiKey);
+      }
+    } catch (error) {
+      console.error("Failed to load api key from localStorage", error);
+    }
   }, []);
 
   const triggerFileSelect = () => {
@@ -92,9 +104,17 @@ export default function ProfileClient() {
       toast({ title: t('toastNothingToFormat'), description: t('toastNothingToFormatDesc'), variant: 'destructive'});
       return;
     }
+
+    const ai = getAiClient();
+    if (!ai) {
+        toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+        return;
+    }
+    const formatYamlFlow = defineFormatYamlFlow(ai);
+
     setIsFormatting(true);
     try {
-      const result = await formatYaml({ text: newPackContent });
+      const result = await formatYamlFlow({ text: newPackContent });
       setNewPackContent(result.formattedYaml);
       toast({ title: t('toastContentFormatted'), description: t('toastContentFormattedDesc') });
     } catch (error) {
@@ -103,6 +123,21 @@ export default function ProfileClient() {
     } finally {
       setIsFormatting(false);
     }
+  };
+
+  const handleSaveApiKey = () => {
+    if (apiKey) {
+      localStorage.setItem(API_KEY_STORAGE_KEY, apiKey);
+      toast({ title: t('toastApiKeySaved'), description: t('toastApiKeySavedDesc') });
+    } else {
+        handleDeleteApiKey();
+    }
+  };
+
+  const handleDeleteApiKey = () => {
+    localStorage.removeItem(API_KEY_STORAGE_KEY);
+    setApiKey('');
+    toast({ title: t('toastApiKeyDeleted'), description: t('toastApiKeyDeletedDesc') });
   };
   
   const toggleLanguage = () => {
@@ -166,6 +201,46 @@ export default function ProfileClient() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         
         <div className="space-y-8">
+             <Card>
+              <CardHeader>
+                <CardTitle>{t('apiKeyManagement')}</CardTitle>
+                <CardDescription>
+                  {t('apiKeyManagementDesc')}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-grow">
+                      <Input
+                        type={showApiKey ? 'text' : 'password'}
+                        value={apiKey}
+                        onChange={(e) => setApiKey(e.target.value)}
+                        placeholder={t('apiKeyPlaceholder')}
+                        className="pr-10"
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+                        onClick={() => setShowApiKey(!showApiKey)}
+                      >
+                        {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter className="flex gap-2">
+                <Button onClick={handleSaveApiKey} className="flex-1">
+                  <Save className="mr-2 h-4 w-4"/>
+                  {t('saveKey')}
+                </Button>
+                <Button onClick={handleDeleteApiKey} variant="destructive" className="flex-1">
+                  <Trash2 className="mr-2 h-4 w-4"/>
+                  {t('deleteKey')}
+                </Button>
+              </CardFooter>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardTitle>{t('existingDataPacks')}</CardTitle>

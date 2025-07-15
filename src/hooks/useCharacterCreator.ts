@@ -2,12 +2,11 @@
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import type { CharacterConfiguration, Preset, CharacterOptions, GenderCharacterOptions, CharacterImage } from '@/lib/types';
+import type { CharacterConfiguration, Preset, CharacterOptions, GenderCharacterOptions, CharacterImage, DataPack } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useDataPacks } from './useDataPacks';
 
 const CONTENT_MODE_KEY = 'content_mode';
 const MULTI_SELECT_CATEGORIES = ['Enhancer'];
@@ -19,11 +18,11 @@ interface UseCharacterCreatorProps {
   presets: Preset[];
   addPreset: (preset: Omit<Preset, 'id' | 'userId'>) => Promise<any>;
   updatePreset: (preset: Preset) => Promise<any>;
+  dataPacks: DataPack[];
 }
 
-export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPreset, updatePreset }: UseCharacterCreatorProps) {
+export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPreset, updatePreset, dataPacks }: UseCharacterCreatorProps) {
   const [config, setConfig] = useState<CharacterConfiguration>({ Gender: 'Female' });
-  const { dataPacks, loading: dataPacksLoading } = useDataPacks();
   const [presetName, setPresetName] = useState('');
   const [characterImage, setCharacterImage] = useState<CharacterImage | undefined>(undefined);
   const { toast } = useToast();

@@ -1,5 +1,3 @@
-'use server';
-
 /**
  * @fileOverview AI flow to refine a user-provided prompt for generating character art.
  *
@@ -8,8 +6,8 @@
  * - ImprovePromptOutput - The output type for the improvePrompt function.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import type { Genkit } from 'genkit';
+import { z } from 'genkit/zod';
 
 const ImprovePromptInputSchema = z.object({
   prompt: z
@@ -23,32 +21,31 @@ const ImprovePromptOutputSchema = z.object({
 });
 export type ImprovePromptOutput = z.infer<typeof ImprovePromptOutputSchema>;
 
-export async function improvePrompt(input: ImprovePromptInput): Promise<ImprovePromptOutput> {
-  return improvePromptFlow(input);
+
+export function defineImprovePromptFlow(ai: Genkit) {
+    const prompt = ai.definePrompt({
+    name: 'improvePromptPrompt',
+    input: {schema: ImprovePromptInputSchema},
+    output: {schema: ImprovePromptOutputSchema},
+    prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
+
+    Your goal is to take the user-provided prompt and enhance it to produce the best possible image.
+    Consider adding details about lighting, composition, art style (e.g., "digital painting", "cinematic", "concept art"), and more specific descriptive keywords. Make the prompt more vivid and detailed.
+
+    Original Prompt: {{{prompt}}}
+
+    Refined Prompt:`,
+    });
+
+    return ai.defineFlow(
+        {
+            name: 'improvePromptFlow',
+            inputSchema: ImprovePromptInputSchema,
+            outputSchema: ImprovePromptOutputSchema,
+        },
+        async (input) => {
+            const {output} = await prompt(input);
+            return output!;
+        }
+    );
 }
-
-const prompt = ai.definePrompt({
-  name: 'improvePromptPrompt',
-  input: {schema: ImprovePromptInputSchema},
-  output: {schema: ImprovePromptOutputSchema},
-  prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
-
-  Your goal is to take the user-provided prompt and enhance it to produce the best possible image.
-  Consider adding details about lighting, composition, art style (e.g., "digital painting", "cinematic", "concept art"), and more specific descriptive keywords. Make the prompt more vivid and detailed.
-
-  Original Prompt: {{{prompt}}}
-
-  Refined Prompt:`,
-});
-
-const improvePromptFlow = ai.defineFlow(
-  {
-    name: 'improvePromptFlow',
-    inputSchema: ImprovePromptInputSchema,
-    outputSchema: ImprovePromptOutputSchema,
-  },
-  async (input) => {
-    const {output} = await prompt(input);
-    return output!;
-  }
-);

@@ -12,15 +12,16 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
-import { generateStory } from '@/ai/flows/generate-story-flow';
-import { translateText } from '@/ai/flows/translate-text-flow';
-import { improvePrompt } from '@/ai/flows/improve-prompt';
+import { defineGenerateStoryFlow } from '@/ai/flows/generate-story-flow';
+import { defineTranslateTextFlow } from '@/ai/flows/translate-text-flow';
+import { defineImprovePromptFlow } from '@/ai/flows/improve-prompt';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getAiClient } from '@/ai/genkit-client';
 
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
@@ -30,10 +31,17 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
     const originalPrompt = resolvePrompt(preset.baseConfig);
 
     const handleImprovePrompt = async () => {
+        const ai = getAiClient();
+        if (!ai) {
+            toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+            return;
+        }
+        const improvePromptFlow = defineImprovePromptFlow(ai);
+
         setIsImproving(true);
         setImprovedPrompt('');
         try {
-            const { refinedPrompt } = await improvePrompt({ prompt: originalPrompt });
+            const { refinedPrompt } = await improvePromptFlow({ prompt: originalPrompt });
             setImprovedPrompt(refinedPrompt);
         } catch (error) {
             console.error('Failed to improve prompt:', error);
@@ -120,11 +128,18 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   ];
 
   const handleGenerateStory = async () => {
+    const ai = getAiClient();
+    if (!ai) {
+        toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+        return;
+    }
+    const generateStoryFlow = defineGenerateStoryFlow(ai);
+
     setIsGeneratingStory(true);
     setStory('');
     setTranslatedStory('');
     try {
-      const { story } = await generateStory({ prompt: generatedPrompt, characterName: preset.name });
+      const { story } = await generateStoryFlow({ prompt: generatedPrompt, characterName: preset.name });
       setStory(story);
       onStoryUpdate(preset.id!, story);
     } catch (error) {
@@ -137,10 +152,18 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   
   const handleTranslateStory = async () => {
     if (!story) return;
+
+    const ai = getAiClient();
+    if (!ai) {
+        toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+        return;
+    }
+    const translateTextFlow = defineTranslateTextFlow(ai);
+
     setIsTranslating(true);
     setTranslatedStory('');
     try {
-      const { translatedText } = await translateText({ text: story, targetLanguage });
+      const { translatedText } = await translateTextFlow({ text: story, targetLanguage });
       setTranslatedStory(translatedText);
     } catch (error) {
       console.error('Failed to translate story:', error);
