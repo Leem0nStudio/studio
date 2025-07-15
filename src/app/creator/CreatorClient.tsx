@@ -109,7 +109,7 @@ const CategorySelection = ({
 
 export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions: GenderCharacterOptions, nsfwOptions: GenderCharacterOptions }) {
   const { t, setLanguage, currentLanguage } = useI18n();
-  const { presets, savePreset, loadPresetFromStorage } = useCharacterPresets();
+  const { presets, addPreset, updatePreset } = useCharacterPresets();
   const {
     config,
     presetName,
@@ -125,8 +125,9 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     isCategoryMultiSelect,
     contentMode,
     setContentMode,
-    loadPresetForEditing
-  } = useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset, presets });
+    loadPresetForEditing,
+    savePreset
+  } = useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: addPreset, updatePreset, presets });
 
   const [step, setStep] = useState(0);
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);

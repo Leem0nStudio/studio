@@ -36,9 +36,10 @@ export default function SettingsClient() {
   const [isFormatting, setIsFormatting] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
-
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
+    setIsClient(true);
     try {
       const storedApiKey = localStorage.getItem(API_KEY_STORAGE_KEY);
       if (storedApiKey) {
@@ -198,7 +199,7 @@ export default function SettingsClient() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
-                {dataPacks.length > 0 ? (
+                {isClient && dataPacks.length > 0 ? (
                   dataPacks.map(pack => (
                     <div key={pack.name} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
                        <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
@@ -284,5 +285,3 @@ export default function SettingsClient() {
     </div>
   );
 }
-
-    

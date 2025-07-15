@@ -17,10 +17,11 @@ interface UseCharacterCreatorProps {
   nsfwOptions: GenderCharacterOptions;
   t: (key: string, options?: any) => string;
   savePreset: (preset: Preset) => void;
+  updatePreset: (preset: Preset, oldName?: string) => void;
   presets: Preset[];
 }
 
-export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: savePresetToStore, presets }: UseCharacterCreatorProps) {
+export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: addPreset, updatePreset, presets }: UseCharacterCreatorProps) {
   const [config, setConfig] = useState<CharacterConfiguration>({ Gender: 'Female' });
   const { dataPacks } = useDataPacks();
   const [presetName, setPresetName] = useState('');
@@ -60,7 +61,6 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: sa
         router.replace(newUrl.toString(), { scroll: false });
       }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const setContentMode = (mode: 'sfw' | 'nsfw') => {
@@ -188,21 +188,21 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: sa
     }
 
     const trimmedName = presetName.trim();
-    let finalPreset: Preset;
+    
+    const imageToSave: CharacterImage = { 
+        url: characterImage?.url || `https://placehold.co/400x400.png?text=${encodeURIComponent(trimmedName)}`,
+        config,
+        seed 
+    };
 
-    const existingPreset = originalLoadedPreset ? presets.find(p => p.name === originalLoadedPreset!.name) : presets.find(p => p.name === trimmedName);
-
-    if (existingPreset) {
-        // UPDATE EXISTING PRESET
-        const updatedPreset = { ...existingPreset };
+    if (originalLoadedPreset) {
+        const updatedPreset = { ...originalLoadedPreset };
         updatedPreset.name = trimmedName;
-        updatedPreset.baseConfig = { ...updatedPreset.baseConfig, ...config };
 
-        const imageToSave: CharacterImage = { 
-            url: characterImage?.url || `https://placehold.co/400x400.png?text=${encodeURIComponent(trimmedName)}`,
-            config,
-            seed 
-        };
+        const isEditingBaseConfig = !characterImage;
+        if(isEditingBaseConfig){
+            updatedPreset.baseConfig = config;
+        }
 
         const existingImageIndex = updatedPreset.images.findIndex(img => img.url === characterImage?.url);
 
@@ -216,24 +216,21 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: sa
                 updatedPreset.images.push(imageToSave);
             }
         }
-        finalPreset = updatedPreset;
-    } else {
-        // CREATE NEW PRESET
-        const imageToSave: CharacterImage = characterImage ? 
-            { ...characterImage, config, seed } : 
-            { url: `https://placehold.co/400x400.png?text=${encodeURIComponent(trimmedName)}`, config, seed };
+        
+        updatePreset(updatedPreset, originalLoadedPreset.name);
+        toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: trimmedName }) });
 
-        finalPreset = {
+    } else {
+        const newPreset: Preset = {
             name: trimmedName,
             baseConfig: config,
             images: [imageToSave],
             story: ''
         };
+        addPreset(newPreset);
+        toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: trimmedName }) });
     }
-    
-    savePresetToStore(finalPreset);
-    toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: trimmedName }) });
-};
+  };
   
   const generatedPrompt = useMemo(() => {
     return resolvePrompt(config);
