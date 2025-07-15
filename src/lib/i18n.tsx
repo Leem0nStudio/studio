@@ -43,6 +43,10 @@ const translations = {
     'signInPromptDesc': 'Sign in to begin creating and managing your characters.',
     'myDashboard': 'My Dashboard',
     'viewDetails': 'View Details',
+    'public': 'public',
+    'private': 'private',
+    'makePublic': 'Share to Community Feed',
+    'makePrivate': 'Remove from Community Feed',
     
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -185,6 +189,8 @@ const translations = {
     'toastCharacterSaved': 'Character Saved!',
     'toastCharacterSavedDesc': '"{name}" has been saved.',
     'toastCharacterRandomized': 'Character randomized!',
+    'toastPublicStatusChanged': 'Visibility Changed',
+    'toastPublicStatusChangedDesc': '"{name}" is now {status}.'
   },
   es: {
     // General
@@ -223,6 +229,10 @@ const translations = {
     'signInPromptDesc': 'Inicia sesión para comenzar a crear y gestionar tus personajes.',
     'myDashboard': 'Mi Panel',
     'viewDetails': 'Ver Detalles',
+    'public': 'público',
+    'private': 'privado',
+    'makePublic': 'Compartir en el Feed de la Comunidad',
+    'makePrivate': 'Quitar del Feed de la Comunidad',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
@@ -365,6 +375,8 @@ const translations = {
     'toastCharacterSaved': '¡Personaje Guardado!',
     'toastCharacterSavedDesc': '"{name}" ha sido guardado.',
     'toastCharacterRandomized': '¡Personaje aleatorizado!',
+    'toastPublicStatusChanged': 'Visibilidad Cambiada',
+    'toastPublicStatusChangedDesc': '"{name}" ahora es {status}.'
   },
 };
 

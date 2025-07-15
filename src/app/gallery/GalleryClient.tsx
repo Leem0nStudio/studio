@@ -6,7 +6,7 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import } from 'lucide-react';
+import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import, Globe } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from '@/components/ui/carousel';
 import Image from 'next/image';
@@ -22,6 +22,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
+import { isFirebaseConfigured } from '@/lib/firebase';
+import { cn } from '@/lib/utils';
 
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
@@ -322,6 +324,7 @@ function CharacterCard({
   preset,
   onDelete,
   onEdit,
+  onTogglePublic,
   onLoadInCreator,
   onStoryUpdate,
   t
@@ -329,6 +332,7 @@ function CharacterCard({
   preset: Preset;
   onDelete: (id: string) => void;
   onEdit: (id: string) => void;
+  onTogglePublic: (preset: Preset) => void;
   onLoadInCreator: (id: string, imageIndex: number) => void;
   onStoryUpdate: (id: string, story: string) => void;
   t: (key: string, options?: any) => string;
@@ -343,8 +347,23 @@ function CharacterCard({
   return (
     <Card className="flex flex-col w-full max-w-sm">
       <CardHeader>
-        <CardTitle>{preset.name}</CardTitle>
-        <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || t('noStory')}</CardDescription>
+        <div className="flex justify-between items-start">
+            <div className="flex-1">
+                <CardTitle>{preset.name}</CardTitle>
+                <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || t('noStory')}</CardDescription>
+            </div>
+            {isFirebaseConfigured && (
+                 <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    onClick={() => onTogglePublic(preset)}
+                    className={cn(preset.isPublic ? 'text-primary' : '')}
+                    title={preset.isPublic ? t('makePrivate') : t('makePublic')}
+                >
+                    <Globe className="h-5 w-5"/>
+                </Button>
+            )}
+        </div>
       </CardHeader>
       <CardContent className="flex-grow flex items-center justify-center bg-black/20 p-0">
         <Carousel className="w-full" setApi={setApi}>
@@ -441,6 +460,16 @@ export default function GalleryClient() {
     }
   };
   
+  const handleTogglePublic = (preset: Preset) => {
+    const updatedPreset = { ...preset, isPublic: !preset.isPublic };
+    updatePreset(updatedPreset).then(() => {
+      toast({
+        title: t('toastPublicStatusChanged'),
+        description: t('toastPublicStatusChangedDesc', { name: preset.name, status: updatedPreset.isPublic ? t('public') : t('private') })
+      });
+    });
+  };
+
   const handleImportPreset = (newPreset: Preset) => {
     addPreset(newPreset);
     toast({ title: t('toastImportSuccess'), description: t('toastImportSuccessDesc', { name: newPreset.name }) });
@@ -479,6 +508,7 @@ export default function GalleryClient() {
               preset={preset}
               onDelete={handleDeletePreset}
               onEdit={handleEditCharacter}
+              onTogglePublic={handleTogglePublic}
               onLoadInCreator={handleLoadImageInCreator}
               onStoryUpdate={handleStoryUpdate}
               t={t}
