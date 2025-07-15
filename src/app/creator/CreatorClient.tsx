@@ -451,7 +451,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                                 <Button variant="outline">{t('cancel')}</Button>
                             </DialogClose>
                             <DialogClose asChild>
-                                <Button onClick={handleSaveAndExit}>{t('saveAndExit')}</Button>
+                                <Button onClick={handleSaveAndExit} disabled={authLoading}>{t('saveAndExit')}</Button>
                             </DialogClose>
                         </DialogFooter>
                     </DialogContent>
@@ -462,4 +462,3 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     </main>
   );
 }
-

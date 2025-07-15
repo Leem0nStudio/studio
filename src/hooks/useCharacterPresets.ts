@@ -29,7 +29,8 @@ export function useCharacterPresets() {
     }, [value]);
 
     const addPreset = async (newPreset: Omit<Preset, 'id' | 'userId'>) => {
-        if (!user || !firestore) throw new Error("User not authenticated");
+        if (!firestore) throw new Error("Firestore is not configured.");
+        if (!user) throw new Error("User not authenticated");
         return addDoc(collection(firestore, PRESETS_COLLECTION), {
             ...newPreset,
             userId: user.uid,
@@ -37,7 +38,8 @@ export function useCharacterPresets() {
     };
 
     const updatePreset = async (updatedPreset: Preset) => {
-        if (!user || !firestore) throw new Error("User not authenticated");
+        if (!firestore) throw new Error("Firestore is not configured.");
+        if (!user) throw new Error("User not authenticated");
         if (!updatedPreset.id) throw new Error("Preset ID is missing");
         const docRef = doc(firestore, PRESETS_COLLECTION, updatedPreset.id);
         const { id, ...dataToUpdate } = updatedPreset;
@@ -45,7 +47,8 @@ export function useCharacterPresets() {
     };
 
     const deletePreset = async (id: string) => {
-        if (!user || !firestore) throw new Error("User not authenticated");
+        if (!firestore) throw new Error("Firestore is not configured.");
+        if (!user) throw new Error("User not authenticated");
         const docRef = doc(firestore, PRESETS_COLLECTION, id);
         return deleteDoc(docRef);
     };

@@ -177,7 +177,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
     reader.readAsDataURL(file);
   };
 
-  const savePreset = () => {
+  const savePreset = async () => {
     if (!presetName.trim()) {
         toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
         return;
@@ -213,10 +213,8 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
             }
         }
         
-        updatePreset(updatedPreset).then(() => {
-          toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: trimmedName }) });
-        });
-
+        await updatePreset(updatedPreset);
+        toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: trimmedName }) });
     } else {
         const newPreset: Preset = {
             name: trimmedName,
@@ -225,9 +223,8 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
             story: '',
             isPublic: false
         };
-        addPreset(newPreset).then(() => {
-          toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: trimmedName }) });
-        });
+        await addPreset(newPreset);
+        toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: trimmedName }) });
     }
   };
   
