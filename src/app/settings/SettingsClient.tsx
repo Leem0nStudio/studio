@@ -19,15 +19,17 @@ import {
 } from "@/components/ui/dialog"
 import { formatYaml } from '@/ai/flows/format-yaml-flow';
 import { useI18n } from '@/lib/i18n.tsx';
+import { useDataPacks } from '@/hooks/useDataPacks';
 
-const DATAPACKS_STORAGE_KEY = 'character_datapacks';
+
 const API_KEY_STORAGE_KEY = 'google_api_key';
 
 
 export default function SettingsClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { toast } = useToast();
-  const [dataPacks, setDataPacks] = useState<DataPack[]>([]);
+  const { dataPacks, addDataPack, deleteDataPack } = useDataPacks();
+  
   const [newPackContent, setNewPackContent] = useState('');
   const [newPackName, setNewPackName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -38,16 +40,12 @@ export default function SettingsClient() {
 
   useEffect(() => {
     try {
-      const storedPacks = localStorage.getItem(DATAPACKS_STORAGE_KEY);
-      if (storedPacks) {
-        setDataPacks(JSON.parse(storedPacks));
-      }
       const storedApiKey = localStorage.getItem(API_KEY_STORAGE_KEY);
       if (storedApiKey) {
         setApiKey(storedApiKey);
       }
     } catch (error) {
-      console.error("Failed to load data from localStorage", error);
+      console.error("Failed to load api key from localStorage", error);
     }
   }, []);
 
@@ -87,18 +85,14 @@ export default function SettingsClient() {
       name: newPackName.trim(),
       yamlContent: newPackContent,
     };
-    const updatedPacks = [...dataPacks, newPack];
-    localStorage.setItem(DATAPACKS_STORAGE_KEY, JSON.stringify(updatedPacks));
-    setDataPacks(updatedPacks);
+    addDataPack(newPack);
     setNewPackName('');
     setNewPackContent('');
     toast({ title: t('success'), description: t('toastPackSavedSuccess', { name: newPack.name })});
   };
 
   const handleDeleteDataPack = (packNameToDelete: string) => {
-    const updatedPacks = dataPacks.filter(p => p.name !== packNameToDelete);
-    localStorage.setItem(DATAPACKS_STORAGE_KEY, JSON.stringify(updatedPacks));
-    setDataPacks(updatedPacks);
+    deleteDataPack(packNameToDelete);
     toast({ title: t('toastDeleted'), description: t('toastPackDeletedSuccess', { name: packNameToDelete })});
   }
   

@@ -2,14 +2,14 @@
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import type { CharacterConfiguration, Preset, CharacterOptions, DataPack, GenderCharacterOptions, CategoryOptions, CharacterImage } from '@/lib/types';
+import type { CharacterConfiguration, Preset, CharacterOptions, GenderCharacterOptions, CategoryOptions, CharacterImage } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { useDataPacks } from './useDataPacks';
 
 const PRESETS_STORAGE_KEY = 'character_presets';
-const DATAPACKS_STORAGE_KEY = 'character_datapacks';
 const CONTENT_MODE_KEY = 'content_mode';
 const MULTI_SELECT_CATEGORIES = ['Enhancer'];
 
@@ -22,7 +22,7 @@ interface UseCharacterCreatorProps {
 export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacterCreatorProps) {
   const [config, setConfig] = useState<CharacterConfiguration>({ Gender: 'Female' });
   const [presets, setPresets] = useState<Preset[]>([]);
-  const [dataPacks, setDataPacks] = useState<DataPack[]>([]);
+  const { dataPacks } = useDataPacks();
   const [presetName, setPresetName] = useState('');
   const [characterImage, setCharacterImage] = useState<CharacterImage | undefined>(undefined);
   const { toast } = useToast();
@@ -59,7 +59,6 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
           
           handleLoadPreset(presetToLoad, image, false);
 
-          // Clean up URL params after loading
           const newUrl = new URL(window.location.href);
           newUrl.searchParams.delete('load');
           newUrl.searchParams.delete('imageIndex');
@@ -69,16 +68,6 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
     } catch (error) {
       console.error("Failed to load presets from localStorage", error);
       toast({ title: t('error'), description: t('toastLoadError'), variant: 'destructive'});
-    }
-
-    try {
-      const storedDataPacks = localStorage.getItem(DATAPACKS_STORAGE_KEY);
-      if (storedDataPacks) {
-        setDataPacks(JSON.parse(storedDataPacks));
-      }
-    } catch (error) {
-      console.error("Failed to load data packs from localStorage", error);
-      toast({ title: t('error'), description: t('toastDataPackLoadError'), variant: 'destructive'});
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -150,7 +139,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
 
   const handleLoadPreset = (presetToLoad: Preset, imageToLoad?: CharacterImage, showToast = true) => {
     setPresetName(presetToLoad.name);
-    setOriginalLoadedPreset(presetToLoad); // Track original preset
+    setOriginalLoadedPreset(presetToLoad); 
     if (imageToLoad) {
       setConfig(imageToLoad.config);
       setCharacterImage(imageToLoad);
@@ -203,24 +192,25 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
 
   const handleSavePreset = () => {
     if (!presetName.trim()) {
-      toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
-      return;
+        toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
+        return;
     }
 
-    let updatedPresets;
     const trimmedName = presetName.trim();
+    let updatedPresets;
 
-    // Use originalLoadedPreset's name to find the character, in case the name was changed.
     const findName = originalLoadedPreset ? originalLoadedPreset.name : trimmedName;
     const existingPresetIndex = presets.findIndex(p => p.name === findName);
 
     if (existingPresetIndex > -1) {
-        // Update existing preset
-        const updatedPreset = { ...presets[existingPresetIndex] };
-        updatedPreset.name = trimmedName; // Update name to the new one
+        // UPDATE EXISTING PRESET
+        updatedPresets = [...presets];
+        const updatedPreset = { ...updatedPresets[existingPresetIndex] };
+        
+        updatedPreset.name = trimmedName; 
         updatedPreset.baseConfig = { ...updatedPreset.baseConfig, ...config };
 
-        const imageToUpdate: CharacterImage = { 
+        const imageToSave: CharacterImage = { 
             url: characterImage?.url || `https://placehold.co/400x400.png?text=${encodeURIComponent(trimmedName)}`,
             config,
             seed 
@@ -229,25 +219,24 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
         const existingImageIndex = updatedPreset.images.findIndex(img => img.url === characterImage?.url);
 
         if (characterImage && existingImageIndex > -1) {
-            // Update existing image
-            updatedPreset.images[existingImageIndex] = imageToUpdate;
+            // Update existing image with new config/seed
+            updatedPreset.images[existingImageIndex] = imageToSave;
         } else if (characterImage) {
-            // This is a new image for an existing character, or replacing a placeholder
-             const isPlaceholder = updatedPreset.images.length === 1 && updatedPreset.images[0].url.includes('placehold.co');
+            // Add a new image to the existing character
+            const isPlaceholder = updatedPreset.images.length === 1 && updatedPreset.images[0].url.includes('placehold.co');
             if (isPlaceholder) {
-                updatedPreset.images = [imageToUpdate];
+                updatedPreset.images = [imageToSave];
             } else {
-                updatedPreset.images.push(imageToUpdate);
+                updatedPreset.images.push(imageToSave);
             }
         }
         
-        updatedPresets = [...presets];
         updatedPresets[existingPresetIndex] = updatedPreset;
     } else {
-        // Create new preset
+        // CREATE NEW PRESET
         const imageToSave: CharacterImage = characterImage ? 
-          { ...characterImage, config, seed } : 
-          { url: `https://placehold.co/400x400.png?text=${encodeURIComponent(trimmedName)}`, config, seed };
+            { ...characterImage, config, seed } : 
+            { url: `https://placehold.co/400x400.png?text=${encodeURIComponent(trimmedName)}`, config, seed };
 
         const newPreset: Preset = {
             name: trimmedName,
