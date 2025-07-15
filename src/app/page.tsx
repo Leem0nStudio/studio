@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { GalleryHorizontal, PlusCircle, Settings, ShieldCheck, ShieldAlert, Languages } from "lucide-react";
+import { GalleryHorizontal, PlusCircle, User, ShieldCheck, ShieldAlert, Languages } from "lucide-react";
 import Link from "next/link";
 import {
   AlertDialog,
@@ -102,15 +102,15 @@ export default function DashboardPage() {
             </Card>
           </Link>
 
-          <Link href="/settings">
+          <Link href="/profile">
             <Card className="hover:border-primary hover:bg-primary/5 transition-all h-full">
               <CardHeader>
-                <Settings className="h-10 w-10 mx-auto mb-4 text-primary" />
-                <CardTitle>{t('settings')}</CardTitle>
+                <User className="h-10 w-10 mx-auto mb-4 text-primary" />
+                <CardTitle>{t('profile')}</CardTitle>
               </CardHeader>
               <CardContent>
                 <CardDescription>
-                  {t('settingsDescription')}
+                  {t('profileDescription')}
                 </CardDescription>
               </CardContent>
             </Card>
@@ -120,5 +120,3 @@ export default function DashboardPage() {
     </main>
   );
 }
-
-    

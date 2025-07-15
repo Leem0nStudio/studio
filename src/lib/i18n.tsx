@@ -32,6 +32,7 @@ const translations = {
     'delete': 'Delete',
     'characters': 'Characters',
     'dataPacks': 'Data Packs',
+    'profile': 'Profile',
 
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -46,8 +47,7 @@ const translations = {
     'createCharacterDescription': 'Design a new character from scratch with a wide range of options and custom data packs.',
     'characterGallery': 'Character Gallery',
     'characterGalleryDescription': 'View, manage, and generate stories for your saved characters.',
-    'settings': 'Settings',
-    'settingsDescription': 'Manage data packs to expand character creation options.',
+    'profileDescription': 'Manage data packs and application settings.',
 
     // Creator Page
     'newCharacter': 'New Character',
@@ -109,7 +109,7 @@ const translations = {
     'characterNotFoundDesc': 'The character you are looking for does not exist.',
     'backToGallery': 'Back to Gallery',
 
-    // Settings Page
+    // Settings Page (now Profile)
     'apiKeyManagement': 'API Key Management',
     'apiKeyManagementDesc': 'Your Google AI API Key is stored locally in your browser and is required for all AI features.',
     'apiKeyPlaceholder': 'Enter your Google AI API Key...',
@@ -199,6 +199,7 @@ const translations = {
     'delete': 'Eliminar',
     'characters': 'Personajes',
     'dataPacks': 'Paquetes de Datos',
+    'profile': 'Perfil',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
@@ -213,8 +214,7 @@ const translations = {
     'createCharacterDescription': 'Diseña un nuevo personaje desde cero con una amplia gama de opciones y paquetes de datos personalizados.',
     'characterGallery': 'Galería de Personajes',
     'characterGalleryDescription': 'Visualiza, gestiona y genera historias para tus personajes guardados.',
-    'settings': 'Configuración',
-    'settingsDescription': 'Gestiona paquetes de datos para ampliar las opciones de creación de personajes.',
+    'profileDescription': 'Gestiona paquetes de datos y la configuración de la aplicación.',
 
     // Creator Page
     'newCharacter': 'Nuevo Personaje',
@@ -276,7 +276,7 @@ const translations = {
     'characterNotFoundDesc': 'El personaje que estás buscando no existe.',
     'backToGallery': 'Volver a la Galería',
 
-    // Settings Page
+    // Settings Page (now Profile)
     'apiKeyManagement': 'Gestión de Clave API',
     'apiKeyManagementDesc': 'Tu Clave API de Google AI se almacena localmente en tu navegador y es necesaria para todas las funciones de IA.',
     'apiKeyPlaceholder': 'Introduce tu Clave API de Google AI...',

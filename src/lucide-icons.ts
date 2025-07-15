@@ -6,7 +6,6 @@ export {
     Copy, 
     Loader, 
     Trash2,
-    Settings,
     Upload,
     Sparkles,
     Languages,

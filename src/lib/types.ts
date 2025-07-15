@@ -30,6 +30,7 @@ export interface Preset {
   baseConfig: CharacterConfiguration;
   images: CharacterImage[];
   story?: string;
+  isPublic?: boolean;
 }
 
 export interface DataPack {
