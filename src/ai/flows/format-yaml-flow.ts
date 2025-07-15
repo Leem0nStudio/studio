@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview An AI flow to format raw text into structured YAML for a character data pack.
  *

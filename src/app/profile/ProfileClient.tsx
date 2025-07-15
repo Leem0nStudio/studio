@@ -18,6 +18,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { formatYaml } from '@/ai/flows/format-yaml-flow';
+import { isConfigured } from '@/ai/genkit';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -104,6 +105,11 @@ export default function ProfileClient() {
       return;
     }
 
+    if (!isConfigured()) {
+      toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+      return;
+    }
+
     setIsFormatting(true);
     try {
       const result = await formatYaml({ text: newPackContent });
@@ -111,7 +117,7 @@ export default function ProfileClient() {
       toast({ title: t('toastContentFormatted'), description: t('toastContentFormattedDesc') });
     } catch (error) {
       console.error('Failed to format YAML:', error);
-      toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+      toast({ title: t('error'), description: t('toastFormatError'), variant: 'destructive'});
     } finally {
       setIsFormatting(false);
     }

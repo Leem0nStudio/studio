@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
+import { isConfigured } from '@/ai/genkit';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -30,6 +31,10 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
     const originalPrompt = resolvePrompt(preset.baseConfig);
 
     const handleImprovePrompt = async () => {
+        if (!isConfigured()) {
+            toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+            return;
+        }
         setIsImproving(true);
         setImprovedPrompt('');
         try {
@@ -37,7 +42,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
             setImprovedPrompt(refinedPrompt);
         } catch (error) {
             console.error('Failed to improve prompt:', error);
-            toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+            toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive'});
         } finally {
             setIsImproving(false);
         }
@@ -120,6 +125,10 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   ];
 
   const handleGenerateStory = async () => {
+    if (!isConfigured()) {
+        toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+        return;
+    }
     setIsGeneratingStory(true);
     setStory('');
     setTranslatedStory('');
@@ -129,7 +138,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
       onStoryUpdate(preset.id!, story);
     } catch (error) {
       console.error('Failed to generate story:', error);
-      toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+      toast({ title: t('error'), description: t('toastStoryError'), variant: 'destructive'});
     } finally {
       setIsGeneratingStory(false);
     }
@@ -137,6 +146,10 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   
   const handleTranslateStory = async () => {
     if (!story) return;
+    if (!isConfigured()) {
+        toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+        return;
+    }
 
     setIsTranslating(true);
     setTranslatedStory('');
@@ -145,7 +158,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
       setTranslatedStory(translatedText);
     } catch (error) {
       console.error('Failed to translate story:', error);
-      toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+      toast({ title: t('error'), description: t('toastTranslateError'), variant: 'destructive'});
     } finally {
       setIsTranslating(false);
     }

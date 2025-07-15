@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview AI flow to refine a user-provided prompt for generating character art.
  *

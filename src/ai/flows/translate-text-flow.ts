@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview A Genkit flow for translating text to a specified language.
  *
