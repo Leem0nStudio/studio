@@ -3,7 +3,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
+import { useAuth } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function HomePage() {
@@ -16,19 +16,12 @@ export default function HomePage() {
       return;
     }
 
-    // If firebase is not configured, it's a local-only instance. Redirect to gallery.
-    if (!isFirebaseConfigured) {
-      router.replace('/gallery');
-      return;
-    }
-
-    // If firebase IS configured, check for user
     if (user) {
       // If user is logged in, redirect to their personal gallery
       router.replace('/gallery');
     } else {
-      // If no user, redirect to the public feed
-      router.replace('/feed');
+      // If no user, redirect to the new dedicated login page
+      router.replace('/login');
     }
   }, [router, user, loading]);
 

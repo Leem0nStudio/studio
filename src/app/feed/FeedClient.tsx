@@ -52,11 +52,9 @@ function CharacterCard({ preset, t }: { preset: Preset, t: (key: string, options
 
 export default function FeedClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
-  const { user, loading: authLoading, signInWithGoogle } = useAuth();
-  const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
 
   const presetsQuery = useMemo(() => {
-    // Only query if firebase is configured.
     if (!isFirebaseConfigured || !firestore) return undefined;
     return query(collection(firestore, 'presets'), where('isPublic', '==', true));
   }, []);
@@ -72,20 +70,7 @@ export default function FeedClient() {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   };
 
-  const handleSignIn = async () => {
-    try {
-      await signInWithGoogle();
-    } catch (e: any) {
-        toast({
-            title: t('error'),
-            description: e.message,
-            variant: 'destructive',
-        });
-    }
-  };
-
   const renderContent = () => {
-    // Show loading skeleton only if firebase is configured and we are fetching
     if (isFirebaseConfigured && (collectionLoading || authLoading)) {
       return (
         <div className="grid grid-cols-1 justify-items-center md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -129,21 +114,18 @@ export default function FeedClient() {
         <h1 className="text-2xl uppercase">{t('communityFeed')}</h1>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
-          {isFirebaseConfigured ? (
-             user ? (
-                <Link href="/gallery">
-                 <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('characterGallery')}</Button>
-               </Link>
-             ) : (
-               <Button onClick={handleSignIn} disabled={!isFirebaseConfigured}>
-                 <LogIn className="mr-2 h-4 w-4" /> {t('signIn')}
-               </Button>
-             )
-          ) : (
-            <Link href="/gallery">
-                 <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('characterGallery')}</Button>
+          { user ? (
+              <Link href="/gallery">
+               <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('characterGallery')}</Button>
+             </Link>
+           ) : (
+            <Link href="/login">
+              <Button>
+                <LogIn className="mr-2 h-4 w-4" /> {t('signIn')}
+              </Button>
             </Link>
-          )}
+           )
+          }
         </div>
       </div>
       {renderContent()}

@@ -47,6 +47,7 @@ const translations = {
     'private': 'private',
     'makePublic': 'Share to Community Feed',
     'makePrivate': 'Remove from Community Feed',
+    'loading': 'Loading',
     
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -233,6 +234,7 @@ const translations = {
     'private': 'privado',
     'makePublic': 'Compartir en el Feed de la Comunidad',
     'makePrivate': 'Quitar del Feed de la Comunidad',
+    'loading': 'Cargando',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
