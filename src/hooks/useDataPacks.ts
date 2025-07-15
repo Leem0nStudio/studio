@@ -15,7 +15,7 @@ export function useDataPacks() {
         return query(collection(firestore, DATAPACKS_COLLECTION), where('userId', '==', user.uid));
     }, [user]);
 
-    const [value, loading, error] = useCollection(dataPacksQuery, {
+    const [value, collectionLoading, error] = useCollection(dataPacksQuery, {
         snapshotListenOptions: { includeMetadataChanges: true },
     });
     
@@ -38,9 +38,11 @@ export function useDataPacks() {
         return deleteDoc(docRef);
     };
 
+    const loading = authLoading || (!!user && collectionLoading);
+
     return {
         dataPacks,
-        loading: loading || authLoading,
+        loading,
         error,
         addDataPack,
         deleteDataPack,

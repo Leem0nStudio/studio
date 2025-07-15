@@ -15,7 +15,7 @@ export function useCharacterPresets() {
         return query(collection(firestore, PRESETS_COLLECTION), where('userId', '==', user.uid));
     }, [user]);
 
-    const [value, loading, error] = useCollection(presetsQuery, {
+    const [value, collectionLoading, error] = useCollection(presetsQuery, {
         snapshotListenOptions: { includeMetadataChanges: true },
     });
     
@@ -46,9 +46,11 @@ export function useCharacterPresets() {
         return deleteDoc(docRef);
     };
 
+    const loading = authLoading || (!!user && collectionLoading);
+
     return {
         presets,
-        loading: loading || authLoading,
+        loading,
         error,
         addPreset,
         updatePreset,
