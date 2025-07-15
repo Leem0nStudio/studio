@@ -31,11 +31,11 @@ import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 const wizardSteps = [
   { 
     titleKey: 'stepAppearance', 
-    categories: ['Gender', 'skin color', 'Hair Style', 'Hair Color', 'Body shape'] 
+    categories: ['Gender', 'skin color', 'Hair Style', 'Hair Color', 'Body shape', 'Breast Shape', 'Breast Size'] 
   },
   { 
     titleKey: 'stepOutfit', 
-    categories: ['Head', 'Face', 'Neck', 'Shoulders', 'Upper Torso', 'Breast Shape', 'Breast Size', 'Arms', 'Hands', 'Waist', 'Lower Torso', 'Legs', 'Feet'] 
+    categories: ['Head', 'Face', 'Neck', 'Shoulders', 'Upper Torso', 'Arms', 'Hands', 'Waist', 'Lower Torso', 'Legs', 'Feet'] 
   },
   { 
     titleKey: 'stepExtras', 
