@@ -5,7 +5,7 @@ import type { GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -25,22 +25,23 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
+import { useI18n } from '@/lib/i18n.tsx';
 
 const wizardSteps = [
   { 
-    title: 'Apariencia', 
+    titleKey: 'stepAppearance', 
     categories: ['Gender', 'skin color', 'Hair Style', 'Hair Color', 'Body shape'] 
   },
   { 
-    title: 'Atuendo', 
+    titleKey: 'stepOutfit', 
     categories: ['Head', 'Face', 'Neck', 'Shoulders', 'Upper Torso', 'Breast Shape', 'Breast Size', 'Arms', 'Hands', 'Waist', 'Lower Torso', 'Legs', 'Feet'] 
   },
   { 
-    title: 'Extras', 
+    titleKey: 'stepExtras', 
     categories: ['Armor', 'Enhancer'] 
   },
   { 
-    title: 'Guardar Personaje', 
+    titleKey: 'stepSave', 
     categories: [] 
   },
 ];
@@ -50,13 +51,15 @@ const CategorySelection = ({
   config, 
   getOptionsForCategory, 
   onSelect,
-  isMultiSelect 
+  isMultiSelect,
+  t
 }: {
   category: string;
   config: any;
   getOptionsForCategory: (category: string) => { options: any; packSources: any; };
   onSelect: (category: string, value: string) => void;
   isMultiSelect: boolean;
+  t: (key: string) => string;
 }) => {
   const { options: categoryOptions } = getOptionsForCategory(category);
   const currentSelection = config[category] || (isMultiSelect ? [] : ' ');
@@ -77,7 +80,7 @@ const CategorySelection = ({
                 className={`cursor-pointer hover:bg-muted ${isSelected(' ') ? 'bg-primary text-primary-foreground' : ''}`}
                 onClick={() => onSelect(category, ' ')}
             >
-                <CardContent className="p-2 text-center text-xs">None</CardContent>
+                <CardContent className="p-2 text-center text-xs">{t('none')}</CardContent>
             </Card>
             </div>
         )}
@@ -104,6 +107,7 @@ const CategorySelection = ({
 
 
 export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions: GenderCharacterOptions, nsfwOptions: GenderCharacterOptions }) {
+  const { t, setLanguage, currentLanguage } = useI18n();
   const {
     config,
     presets,
@@ -122,7 +126,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     isCategoryMultiSelect,
     contentMode,
     setContentMode,
-  } = useCharacterCreator({ sfwOptions, nsfwOptions });
+  } = useCharacterCreator({ sfwOptions, nsfwOptions, t });
 
   const [step, setStep] = useState(0);
   const [editablePrompt, setEditablePrompt] = useState(generatedPrompt);
@@ -135,7 +139,6 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   const currentStepInfo = wizardSteps[step];
   
   useEffect(() => {
-    // Open the first category of the current step by default
     if (currentStepInfo && currentStepInfo.categories.length > 0) {
       setActiveAccordionItem(currentStepInfo.categories[0]);
     } else {
@@ -148,7 +151,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
         setTimeout(() => {
             const ref = accordionRefs.current[activeAccordionItem];
             ref?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 100); // Small delay to allow accordion animation to start
+        }, 100); 
     }
   }, [activeAccordionItem]);
 
@@ -163,8 +166,6 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
 
   const handleSelectionAndAdvance = (category: string, value: string) => {
     handleOptionSelect(category, value);
-
-    // If it's a single select category, advance to the next one
     if (!isCategoryMultiSelect(category)) {
       const currentCategories = wizardSteps[step].categories;
       const currentIndex = currentCategories.indexOf(category);
@@ -182,10 +183,10 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     try {
       const result = await improvePrompt({ prompt: editablePrompt });
       setEditablePrompt(result.refinedPrompt);
-      toast({ title: 'Prompt mejorado!', description: 'La IA ha refinado tu prompt.'});
+      toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc')});
     } catch (error) {
       console.error('Failed to improve prompt:', error);
-      toast({ title: 'Error', description: 'No se pudo mejorar el prompt en este momento.', variant: 'destructive'});
+      toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive'});
     } finally {
       setIsImprovingPrompt(false);
     }
@@ -193,7 +194,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   
   const handleSave = () => {
     if (!presetName) {
-        toast({ title: 'Error', description: 'Por favor, nombra a tu personaje antes de guardarlo.', variant: 'destructive'});
+        toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive'});
         return;
     }
     handleSavePreset();
@@ -202,7 +203,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   const handleCopy = (text: string) => {
     if(!text) return;
     navigator.clipboard.writeText(text);
-    toast({ title: 'Copiado al portapapeles!' });
+    toast({ title: t('toastCopied') });
   };
 
   const triggerFileSelect = () => {
@@ -214,44 +215,48 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     if (file) {
       handleImageUpload(file);
     }
-    event.target.value = ''; // Reset file input
+    event.target.value = '';
   };
 
   const toggleContentMode = () => {
     const newMode = contentMode === 'sfw' ? 'nsfw' : 'sfw';
     setContentMode(newMode);
     toast({
-        title: `Modo cambiado a ${newMode.toUpperCase()}`,
-        description: `Las opciones de personaje se han actualizado.`,
+        title: t('toastModeChanged', { mode: newMode.toUpperCase() }),
+        description: t('toastModeChangedDesc'),
     });
   };
   
+  const toggleLanguage = () => {
+    setLanguage(currentLanguage === 'en' ? 'es' : 'en');
+  }
+
   const progressValue = ((step + 1) / wizardSteps.length) * 100;
 
   const renderStepContent = () => {
-    if (step === 3) { // Save Character step
+    if (step === 3) {
       return (
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs uppercase text-muted-foreground">Nombre del Personaje</label>
+            <label className="text-xs uppercase text-muted-foreground">{t('characterName')}</label>
             <Input 
                 value={presetName}
                 onChange={(e) => setPresetName(e.target.value)}
-                placeholder="Mi Personaje Increíble"
+                placeholder={t('characterNamePlaceholder')}
                 className="!text-sm"
             />
           </div>
           <div className="space-y-2">
-              <label className="text-xs uppercase text-muted-foreground">Seed de Imagen (Opcional)</label>
+              <label className="text-xs uppercase text-muted-foreground">{t('imageSeed')}</label>
               <Input
                   value={seed}
                   onChange={(e) => setSeed(e.target.value)}
-                  placeholder="Introduce el seed de la imagen..."
+                  placeholder={t('imageSeedPlaceholder')}
                   className="!text-sm"
               />
           </div>
           <div className="space-y-2">
-            <label className="text-xs uppercase text-muted-foreground">Imagen del Personaje</label>
+            <label className="text-xs uppercase text-muted-foreground">{t('characterImage')}</label>
             <Card>
                 <CardContent className="p-4 flex items-center justify-center min-h-[150px]">
                     {characterImage ? (
@@ -259,18 +264,18 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                     ) : (
                         <div className="text-center text-muted-foreground text-xs">
                             <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
-                            <p>Sin Imagen</p>
+                            <p>{t('noImage')}</p>
                         </div>
                     )}
                 </CardContent>
             </Card>
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
             <Button variant="outline" size="sm" className="w-full" onClick={triggerFileSelect}>
-                <Upload className="mr-2 h-4 w-4"/> Subir Imagen
+                <Upload className="mr-2 h-4 w-4"/> {t('uploadImage')}
             </Button>
           </div>
           <div className="space-y-2">
-              <label className="text-xs uppercase text-muted-foreground">Vista Previa del Prompt</label>
+              <label className="text-xs uppercase text-muted-foreground">{t('promptPreview')}</label>
               <Textarea 
                 value={editablePrompt} 
                 onChange={handleEditablePromptChange}
@@ -279,10 +284,10 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
               />
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => handleCopy(editablePrompt)} className="flex-1">
-                  <Copy className="h-4 w-4 mr-1" /> Copiar
+                  <Copy className="h-4 w-4 mr-1" /> {t('copy')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt} className="flex-1">
-                  {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} Mejorar
+                  {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} {t('improve')}
                 </Button>
               </div>
           </div>
@@ -319,6 +324,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                   getOptionsForCategory={getOptionsForCategory}
                   onSelect={handleSelectionAndAdvance}
                   isMultiSelect={isMulti}
+                  t={t}
                 />
               </AccordionContent>
             </AccordionItem>
@@ -336,14 +342,15 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
             <Link href="/gallery" passHref>
               <Button variant="ghost" size="icon"><ArrowLeft/></Button>
             </Link>
-            <h1 className="text-lg uppercase hidden sm:block">Nuevo Personaje</h1>
+            <h1 className="text-lg uppercase hidden sm:block">{t('newCharacter')}</h1>
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
             <Button 
                 variant="ghost"
                 size="icon"
                 onClick={toggleContentMode}
-                title={`Cambiar a modo ${contentMode === 'sfw' ? 'NSFW' : 'SFW'}`}
+                title={t('toggleContentMode', { mode: contentMode === 'sfw' ? 'NSFW' : 'SFW' })}
             >
                 {contentMode === 'sfw' ? <ShieldCheck /> : <ShieldAlert />}
             </Button>
@@ -354,7 +361,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Cargar Personaje</DialogTitle>
+                  <DialogTitle>{t('loadCharacter')}</DialogTitle>
                 </DialogHeader>
                  <ScrollArea className="max-h-60 pr-4 -mr-4">
                   <div className="space-y-2">
@@ -363,12 +370,12 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                         <span className="text-sm truncate pr-2">{preset.name}</span>
                         <div className="flex gap-2">
                           <DialogClose asChild>
-                            <Button size="sm" onClick={() => handleLoadPreset(preset)}>Cargar</Button>
+                            <Button size="sm" onClick={() => handleLoadPreset(preset)}>{t('load')}</Button>
                           </DialogClose>
                         </div>
                       </div>
                     )) : (
-                      <p className="text-sm text-muted-foreground text-center py-4">Aún no hay personajes guardados.</p>
+                      <p className="text-sm text-muted-foreground text-center py-4">{t('noCharactersSaved')}</p>
                     )}
                   </div>
                 </ScrollArea>
@@ -380,7 +387,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
         <div className="flex-1 flex flex-col py-4 overflow-hidden">
             <div className="shrink-0 space-y-2 mb-4">
                 <Progress value={progressValue} />
-                <h2 className="text-center uppercase text-sm">{currentStepInfo.title}</h2>
+                <h2 className="text-center uppercase text-sm">{t(currentStepInfo.titleKey)}</h2>
             </div>
             
             <ScrollArea className="flex-1 pr-3 -mr-3">
@@ -396,11 +403,11 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                 className="flex-1"
             >
               <ArrowLeft className="h-4 w-4 mr-2"/>
-              Atrás
+              {t('back')}
             </Button>
             {step < wizardSteps.length - 1 ? (
                 <Button onClick={() => setStep(s => Math.min(wizardSteps.length - 1, s + 1))} className="flex-1">
-                    Siguiente
+                    {t('next')}
                     <ArrowRight className="h-4 w-4 ml-2"/>
                 </Button>
             ) : (
@@ -408,20 +415,20 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                     <DialogTrigger asChild>
                         <Button className="flex-1" disabled={!presetName}>
                           <Save className="h-4 w-4 mr-2"/>
-                          Guardar Personaje
+                          {t('saveCharacter')}
                         </Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Confirmar Guardado</DialogTitle>
+                            <DialogTitle>{t('confirmSave')}</DialogTitle>
                         </DialogHeader>
-                        <p>¿Estás seguro de que quieres guardar "{presetName}"?</p>
+                        <p>{t('confirmSaveDesc', { name: presetName })}</p>
                         <DialogFooter>
                             <DialogClose asChild>
-                                <Button variant="outline">Cancelar</Button>
+                                <Button variant="outline">{t('cancel')}</Button>
                             </DialogClose>
                              <Link href="/gallery" passHref>
-                                <Button onClick={handleSave}>Confirmar y Salir</Button>
+                                <Button onClick={handleSave}>{t('confirmAndExit')}</Button>
                              </Link>
                         </DialogFooter>
                     </DialogContent>
@@ -432,3 +439,5 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     </main>
   );
 }
+
+    

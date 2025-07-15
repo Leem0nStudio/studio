@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -5,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader, KeyRound, Eye, EyeOff, Languages } from 'lucide-react';
 import type { DataPack } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -17,12 +18,14 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { formatYaml } from '@/ai/flows/format-yaml-flow';
+import { useI18n } from '@/lib/i18n.tsx';
 
 const DATAPACKS_STORAGE_KEY = 'character_datapacks';
 const API_KEY_STORAGE_KEY = 'google_api_key';
 
 
 export default function SettingsClient() {
+  const { t, setLanguage, currentLanguage } = useI18n();
   const { toast } = useToast();
   const [dataPacks, setDataPacks] = useState<DataPack[]>([]);
   const [newPackContent, setNewPackContent] = useState('');
@@ -61,10 +64,10 @@ export default function SettingsClient() {
       const text = e.target?.result as string;
       setNewPackContent(text);
       setNewPackName(file.name.replace(/\.(yaml|txt)$/i, ''));
-      toast({ title: 'File Loaded!', description: 'Content loaded. Name your pack and save it.' });
+      toast({ title: t('toastFileLoaded'), description: t('toastFileLoadedDesc') });
     };
     reader.onerror = () => {
-        toast({ title: 'Error!', description: 'Failed to read the file.', variant: 'destructive' });
+        toast({ title: t('error'), description: t('toastFileReadError'), variant: 'destructive' });
     }
     reader.readAsText(file);
     event.target.value = '';
@@ -72,11 +75,11 @@ export default function SettingsClient() {
   
   const handleSaveDataPack = () => {
     if (!newPackName.trim() || !newPackContent.trim()) {
-      toast({ title: 'Error', description: 'Pack name and content cannot be empty.', variant: 'destructive'});
+      toast({ title: t('error'), description: t('toastPackNameContentError'), variant: 'destructive'});
       return;
     }
     if (dataPacks.some(p => p.name === newPackName.trim())) {
-      toast({ title: 'Error', description: 'A data pack with this name already exists.', variant: 'destructive'});
+      toast({ title: t('error'), description: t('toastPackExistsError'), variant: 'destructive'});
       return;
     }
 
@@ -89,29 +92,29 @@ export default function SettingsClient() {
     setDataPacks(updatedPacks);
     setNewPackName('');
     setNewPackContent('');
-    toast({ title: 'Success!', description: `Data pack "${newPack.name}" was saved.`});
+    toast({ title: t('success'), description: t('toastPackSavedSuccess', { name: newPack.name })});
   };
 
   const handleDeleteDataPack = (packNameToDelete: string) => {
     const updatedPacks = dataPacks.filter(p => p.name !== packNameToDelete);
     localStorage.setItem(DATAPACKS_STORAGE_KEY, JSON.stringify(updatedPacks));
     setDataPacks(updatedPacks);
-    toast({ title: 'Deleted!', description: `Data pack "${packNameToDelete}" was deleted.`});
+    toast({ title: t('toastDeleted'), description: t('toastPackDeletedSuccess', { name: packNameToDelete })});
   }
   
   const handleFormatYaml = async () => {
     if (!newPackContent.trim()) {
-      toast({ title: 'Nothing to format', description: 'Please paste or import some content first.', variant: 'destructive'});
+      toast({ title: t('toastNothingToFormat'), description: t('toastNothingToFormatDesc'), variant: 'destructive'});
       return;
     }
     setIsFormatting(true);
     try {
       const result = await formatYaml({ text: newPackContent });
       setNewPackContent(result.formattedYaml);
-      toast({ title: 'Content Formatted!', description: 'The AI has structured the content as YAML.' });
+      toast({ title: t('toastContentFormatted'), description: t('toastContentFormattedDesc') });
     } catch (error) {
       console.error('Failed to format YAML:', error);
-      toast({ title: 'Formatting Error', description: 'Could not format the content at this time.', variant: 'destructive'});
+      toast({ title: t('error'), description: t('toastFormatError'), variant: 'destructive'});
     } finally {
       setIsFormatting(false);
     }
@@ -120,7 +123,7 @@ export default function SettingsClient() {
   const handleSaveApiKey = () => {
     if (apiKey) {
       localStorage.setItem(API_KEY_STORAGE_KEY, apiKey);
-      toast({ title: 'API Key Saved!', description: 'Your Google AI API Key has been saved locally.' });
+      toast({ title: t('toastApiKeySaved'), description: t('toastApiKeySavedDesc') });
     } else {
         handleDeleteApiKey();
     }
@@ -129,19 +132,25 @@ export default function SettingsClient() {
   const handleDeleteApiKey = () => {
     localStorage.removeItem(API_KEY_STORAGE_KEY);
     setApiKey('');
-    toast({ title: 'API Key Deleted', description: 'Your API Key has been removed from local storage.' });
+    toast({ title: t('toastApiKeyDeleted'), description: t('toastApiKeyDeletedDesc') });
   };
-
+  
+  const toggleLanguage = () => {
+    setLanguage(currentLanguage === 'en' ? 'es' : 'en');
+  }
 
   return (
     <div className="container mx-auto max-w-6xl p-4 font-body">
-      <div className="flex items-center mb-4">
-        <Link href="/" passHref>
-          <Button variant="ghost" size="icon" className="mr-2">
-            <ArrowLeft />
-          </Button>
-        </Link>
-        <h1 className="text-2xl uppercase">Settings</h1>
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center">
+            <Link href="/" passHref>
+              <Button variant="ghost" size="icon" className="mr-2">
+                <ArrowLeft />
+              </Button>
+            </Link>
+            <h1 className="text-2xl uppercase">{t('settings')}</h1>
+        </div>
+        <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -149,9 +158,9 @@ export default function SettingsClient() {
         <div className="space-y-8">
             <Card>
               <CardHeader>
-                <CardTitle>API Key Management</CardTitle>
+                <CardTitle>{t('apiKeyManagement')}</CardTitle>
                 <CardDescription>
-                  Your Google AI API Key is stored locally in your browser and is required for all AI features.
+                  {t('apiKeyManagementDesc')}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -161,7 +170,7 @@ export default function SettingsClient() {
                         type={showApiKey ? 'text' : 'password'}
                         value={apiKey}
                         onChange={(e) => setApiKey(e.target.value)}
-                        placeholder="Enter your Google AI API Key..."
+                        placeholder={t('apiKeyPlaceholder')}
                         className="pr-10"
                       />
                       <Button
@@ -178,20 +187,20 @@ export default function SettingsClient() {
               <CardFooter className="flex gap-2">
                 <Button onClick={handleSaveApiKey} className="flex-1">
                   <Save className="mr-2 h-4 w-4"/>
-                  Save Key
+                  {t('saveKey')}
                 </Button>
                 <Button onClick={handleDeleteApiKey} variant="destructive" className="flex-1">
                   <Trash2 className="mr-2 h-4 w-4"/>
-                  Delete Key
+                  {t('deleteKey')}
                 </Button>
               </CardFooter>
             </Card>
             
             <Card>
               <CardHeader>
-                <CardTitle>Existing Data Packs</CardTitle>
+                <CardTitle>{t('existingDataPacks')}</CardTitle>
                 <CardDescription>
-                  Manage your locally stored data packs.
+                  {t('existingDataPacksDesc')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
@@ -202,11 +211,11 @@ export default function SettingsClient() {
                        <div className="flex items-center gap-1">
                          <Dialog>
                           <DialogTrigger asChild>
-                            <Button variant="ghost" size="sm">View</Button>
+                            <Button variant="ghost" size="sm">{t('view')}</Button>
                           </DialogTrigger>
                           <DialogContent>
                             <DialogHeader>
-                              <DialogTitle>Viewing: {pack.name}</DialogTitle>
+                              <DialogTitle>{t('viewing', { name: pack.name })}</DialogTitle>
                             </DialogHeader>
                             <Textarea readOnly value={pack.yamlContent} rows={15} className="!text-xs font-mono"/>
                           </DialogContent>
@@ -218,7 +227,7 @@ export default function SettingsClient() {
                     </div>
                   ))
                 ) : (
-                  <p className="text-sm text-muted-foreground text-center py-8">No data packs imported yet.</p>
+                  <p className="text-sm text-muted-foreground text-center py-8">{t('noDataPacks')}</p>
                 )}
               </CardContent>
             </Card>
@@ -227,15 +236,15 @@ export default function SettingsClient() {
 
         <Card className="md:col-span-1">
           <CardHeader>
-            <CardTitle>Create New Data Pack</CardTitle>
+            <CardTitle>{t('createNewDataPack')}</CardTitle>
             <CardDescription>
-              Import a file, paste content, and use the AI formatter to structure it correctly.
+              {t('createNewDataPackDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Button onClick={triggerFileSelect} variant="outline" className="w-full">
               <Upload className="mr-2 h-4 w-4" />
-              Import from File
+              {t('importFromFile')}
             </Button>
             <input
               type="file"
@@ -245,7 +254,7 @@ export default function SettingsClient() {
               accept=".yaml,.txt"
             />
             <Input 
-              placeholder="Enter pack name..."
+              placeholder={t('packNamePlaceholder')}
               value={newPackName}
               onChange={e => setNewPackName(e.target.value)}
             />
@@ -255,7 +264,7 @@ export default function SettingsClient() {
                 onChange={(e) => setNewPackContent(e.target.value)}
                 rows={15}
                 className="!text-xs font-mono bg-background p-4 pr-24"
-                placeholder="Paste or type content here, then click Format..."
+                placeholder={t('packContentPlaceholder')}
               />
               <Button 
                 variant="outline" 
@@ -265,14 +274,14 @@ export default function SettingsClient() {
                 className="absolute top-2 right-2"
               >
                 {isFormatting ? <Loader className="animate-spin h-4 w-4" /> : <Wand2 className="h-4 w-4 mr-1"/>}
-                {isFormatting ? '' : 'Format'}
+                {isFormatting ? '' : t('format')}
               </Button>
             </div>
           </CardContent>
           <CardFooter>
              <Button onClick={handleSaveDataPack} disabled={!newPackContent || !newPackName} className="w-full">
               <Save className="mr-2 h-4 w-4" />
-              Save New Data Pack
+              {t('saveNewDataPack')}
             </Button>
           </CardFooter>
         </Card>
@@ -281,3 +290,5 @@ export default function SettingsClient() {
     </div>
   );
 }
+
+    

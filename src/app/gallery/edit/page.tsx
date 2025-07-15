@@ -1,6 +1,6 @@
 
-import EditPage from './EditClient';
+import EditPageSuspenseWrapper from './EditClient';
 
 export default function Page() {
-    return <EditPage />;
+    return <EditPageSuspenseWrapper />;
 }

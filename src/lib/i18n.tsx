@@ -1,0 +1,378 @@
+
+'use client';
+
+import React, { createContext, useState, useContext, useEffect } from 'react';
+
+const translations = {
+  en: {
+    // General
+    'error': 'Error',
+    'success': 'Success',
+    'none': 'None',
+    'back': 'Back',
+    'next': 'Next',
+    'save': 'Save',
+    'load': 'Load',
+    'copy': 'Copy',
+    'cancel': 'Cancel',
+    'close': 'Close',
+    'view': 'View',
+    'import': 'Import',
+    'export': 'Export',
+    'language': 'Language',
+    'translate': 'Translate',
+    'preview': 'Preview',
+    'details': 'Details',
+    'story': 'Story',
+    'prompt': 'Prompt',
+
+    // Toggle Language
+    'toggleLanguage': 'Change language',
+
+    // Main Page
+    'welcomeTitle': 'Welcome to Character Engine!',
+    'welcomeDescription': 'This application allows character creation and can generate content that is not suitable for all audiences (NSFW).<br /><br />Please choose your experience mode. This preference will be saved in your browser.',
+    'nsfwMode': 'Unfiltered Mode (NSFW)',
+    'sfwMode': 'Safe Mode (SFW)',
+    'appSubtitle': 'Your creative suite for character design and storytelling.',
+    'createCharacter': 'Create Character',
+    'createCharacterDescription': 'Design a new character from scratch with a wide range of options and custom data packs.',
+    'characterGallery': 'Character Gallery',
+    'characterGalleryDescription': 'View, manage, and generate stories for your saved characters.',
+    'settings': 'Settings',
+    'settingsDescription': 'Manage data packs to expand character creation options.',
+
+    // Creator Page
+    'newCharacter': 'New Character',
+    'stepAppearance': 'Appearance',
+    'stepOutfit': 'Outfit',
+    'stepExtras': 'Extras',
+    'stepSave': 'Save Character',
+    'characterName': 'Character Name',
+    'characterNamePlaceholder': 'My Awesome Character',
+    'imageSeed': 'Image Seed (Optional)',
+    'imageSeedPlaceholder': 'Enter the image seed...',
+    'characterImage': 'Character Image',
+    'noImage': 'No Image',
+    'uploadImage': 'Upload Image',
+    'promptPreview': 'Prompt Preview',
+    'improve': 'Improve',
+    'loadCharacter': 'Load Character',
+    'noCharactersSaved': 'No characters saved yet.',
+    'saveCharacter': 'Save Character',
+    'confirmSave': 'Confirm Save',
+    'confirmSaveDesc': 'Are you sure you want to save "{name}"?',
+    'confirmAndExit': 'Confirm and Exit',
+    'toggleContentMode': 'Switch to {mode} mode',
+
+    // Gallery Page
+    'noStory': 'No story generated yet.',
+    'noCharactersFound': 'No Characters Found',
+    'noCharactersFoundDesc': 'You haven\'t saved any characters yet.',
+    'createACharacter': 'Create a Character',
+    'characterPrompt': 'Character Prompt',
+    'characterPromptDesc': 'View the original prompt and use AI to improve it.',
+    'originalPrompt': 'Original Prompt',
+    'improving': 'Improving...',
+    'improveWithAi': 'Improve with AI',
+    'improvedPrompt': 'Improved Prompt',
+    'generating': 'Generating...',
+    'storyFor': 'Story: {name}',
+    'storyDesc': 'Generate or view the backstory for your character.',
+    'regenerateStory': 'Regenerate Story',
+    'generateStory': 'Generate Story',
+    'writingStory': 'Writing a story...',
+    'translating': 'Translating...',
+    'exportCharacter': 'Export: {name}',
+    'exportCharacterDesc': 'Copy this string to share or back up your character.',
+    'copyToClipboard': 'Copy to Clipboard',
+    'importCharacter': 'Import Character',
+    'importCharacterDesc': 'Paste the character export string below.',
+    'importCharacterPlaceholder': 'Paste character string here...',
+
+    // Edit Page
+    'editCharacter': 'Edit Character: {name}',
+    'editCharacterDesc': 'Update the details for your character.',
+    'characterImages': 'Character Images',
+    'noImagesAdded': 'No Images Added',
+    'addImage': 'Add Image',
+    'saveChanges': 'Save Changes',
+    'characterNotFound': 'Character Not Found',
+    'characterNotFoundDesc': 'The character you are looking for does not exist.',
+    'backToGallery': 'Back to Gallery',
+
+    // Settings Page
+    'apiKeyManagement': 'API Key Management',
+    'apiKeyManagementDesc': 'Your Google AI API Key is stored locally in your browser and is required for all AI features.',
+    'apiKeyPlaceholder': 'Enter your Google AI API Key...',
+    'saveKey': 'Save Key',
+    'deleteKey': 'Delete Key',
+    'existingDataPacks': 'Existing Data Packs',
+    'existingDataPacksDesc': 'Manage your locally stored data packs.',
+    'viewing': 'Viewing: {name}',
+    'noDataPacks': 'No data packs imported yet.',
+    'createNewDataPack': 'Create New Data Pack',
+    'createNewDataPackDesc': 'Import a file, paste content, and use the AI formatter to structure it correctly.',
+    'importFromFile': 'Import from File',
+    'packNamePlaceholder': 'Enter pack name...',
+    'packContentPlaceholder': 'Paste or type content here, then click Format...',
+    'format': 'Format',
+    'saveNewDataPack': 'Save New Data Pack',
+    
+    // Toasts
+    'toastPromptImproved': 'Prompt improved!',
+    'toastPromptImprovedDesc': 'The AI has refined your prompt.',
+    'toastPromptImproveError': 'Could not improve the prompt at this time.',
+    'toastNameCharacterError': 'Please name your character before saving.',
+    'toastCopied': 'Copied to clipboard!',
+    'toastModeChanged': 'Mode changed to {mode}',
+    'toastModeChangedDesc': 'Character options have been updated.',
+    'toastLoadError': 'Could not load characters from your browser.',
+    'toastDataPackLoadError': 'Could not load data packs from your browser.',
+    'toastDeleted': 'Deleted!',
+    'toastDeletedDesc': 'Character "{name}" was deleted.',
+    'toastImportSuccess': 'Import Successful!',
+    'toastImportSuccessDesc': 'Character "{name}" has been added.',
+    'toastImportFailed': 'Import Failed',
+    'toastImportFailedDesc': 'The provided string is not a valid character.',
+    'toastImportErrorEmpty': 'Import string cannot be empty.',
+    'toastImageAdded': 'Image Added!',
+    'toastFileReadError': 'Failed to read the file.',
+    'toastCharacterUpdated': 'Character Updated!',
+    'toastCharacterUpdatedDesc': '"{name}" has been saved.',
+    'toastStoryError': 'Could not write a story for this character.',
+    'toastTranslateError': 'Could not translate the story.',
+    'toastFileLoaded': 'File Loaded!',
+    'toastFileLoadedDesc': 'Content loaded. Name your pack and save it.',
+    'toastPackNameContentError': 'Pack name and content cannot be empty.',
+    'toastPackExistsError': 'A data pack with this name already exists.',
+    'toastPackSavedSuccess': 'Data pack "{name}" was saved.',
+    'toastPackDeletedSuccess': 'Data pack "{name}" was deleted.',
+    'toastNothingToFormat': 'Nothing to format',
+    'toastNothingToFormatDesc': 'Please paste or import some content first.',
+    'toastContentFormatted': 'Content Formatted!',
+    'toastContentFormattedDesc': 'The AI has structured the content as YAML.',
+    'toastFormatError': 'Could not format the content at this time.',
+    'toastApiKeySaved': 'API Key Saved!',
+    'toastApiKeySavedDesc': 'Your Google AI API Key has been saved locally.',
+    'toastApiKeyDeleted': 'API Key Deleted',
+    'toastApiKeyDeletedDesc': 'Your API Key has been removed from local storage.',
+    'toastCharacterLoaded': 'Character Loaded!',
+    'toastCharacterLoadedDesc': 'Loaded "{name}".',
+    'toastImageUploaded': 'Image uploaded!',
+    'toastCharacterSaved': 'Character Saved!',
+    'toastCharacterSavedDesc': '"{name}" has been saved.',
+    'toastCharacterRandomized': 'Character randomized!',
+  },
+  es: {
+    // General
+    'error': 'Error',
+    'success': 'Éxito',
+    'none': 'Ninguno',
+    'back': 'Atrás',
+    'next': 'Siguiente',
+    'save': 'Guardar',
+    'load': 'Cargar',
+    'copy': 'Copiar',
+    'cancel': 'Cancelar',
+    'close': 'Cerrar',
+    'view': 'Ver',
+    'import': 'Importar',
+    'export': 'Exportar',
+    'language': 'Idioma',
+    'translate': 'Traducir',
+    'preview': 'Previsualización',
+    'details': 'Detalles',
+    'story': 'Historia',
+    'prompt': 'Prompt',
+
+    // Toggle Language
+    'toggleLanguage': 'Cambiar idioma',
+
+    // Main Page
+    'welcomeTitle': '¡Bienvenido a Character Engine!',
+    'welcomeDescription': 'Esta aplicación permite la creación de personajes y puede generar contenido que no es apto para todo público (NSFW).<br /><br />Por favor, elige tu modo de experiencia. Esta preferencia se guardará en tu navegador.',
+    'nsfwMode': 'Modo Sin Filtro (NSFW)',
+    'sfwMode': 'Modo Seguro (SFW)',
+    'appSubtitle': 'Tu suite creativa para diseño de personajes y narración.',
+    'createCharacter': 'Crear Personaje',
+    'createCharacterDescription': 'Diseña un nuevo personaje desde cero con una amplia gama de opciones y paquetes de datos personalizados.',
+    'characterGallery': 'Galería de Personajes',
+    'characterGalleryDescription': 'Visualiza, gestiona y genera historias para tus personajes guardados.',
+    'settings': 'Configuración',
+    'settingsDescription': 'Gestiona paquetes de datos para ampliar las opciones de creación de personajes.',
+
+    // Creator Page
+    'newCharacter': 'Nuevo Personaje',
+    'stepAppearance': 'Apariencia',
+    'stepOutfit': 'Atuendo',
+    'stepExtras': 'Extras',
+    'stepSave': 'Guardar Personaje',
+    'characterName': 'Nombre del Personaje',
+    'characterNamePlaceholder': 'Mi Personaje Increíble',
+    'imageSeed': 'Seed de Imagen (Opcional)',
+    'imageSeedPlaceholder': 'Introduce el seed de la imagen...',
+    'characterImage': 'Imagen del Personaje',
+    'noImage': 'Sin Imagen',
+    'uploadImage': 'Subir Imagen',
+    'promptPreview': 'Vista Previa del Prompt',
+    'improve': 'Mejorar',
+    'loadCharacter': 'Cargar Personaje',
+    'noCharactersSaved': 'Aún no hay personajes guardados.',
+    'saveCharacter': 'Guardar Personaje',
+    'confirmSave': 'Confirmar Guardado',
+    'confirmSaveDesc': '¿Estás seguro de que quieres guardar "{name}"?',
+    'confirmAndExit': 'Confirmar y Salir',
+    'toggleContentMode': 'Cambiar a modo {mode}',
+
+    // Gallery Page
+    'noStory': 'Aún no se ha generado una historia.',
+    'noCharactersFound': 'No se Encontraron Personajes',
+    'noCharactersFoundDesc': 'Aún no has guardado ningún personaje.',
+    'createACharacter': 'Crear un Personaje',
+    'characterPrompt': 'Prompt del Personaje',
+    'characterPromptDesc': 'Visualiza el prompt original y usa la IA para mejorarlo.',
+    'originalPrompt': 'Prompt Original',
+    'improving': 'Mejorando...',
+    'improveWithAi': 'Mejorar con IA',
+    'improvedPrompt': 'Prompt Mejorado',
+    'generating': 'Generando...',
+    'storyFor': 'Historia: {name}',
+    'storyDesc': 'Genera o visualiza la historia de fondo de tu personaje.',
+    'regenerateStory': 'Regenerar Historia',
+    'generateStory': 'Generar Historia',
+    'writingStory': 'Escribiendo una historia...',
+    'translating': 'Traduciendo...',
+    'exportCharacter': 'Exportar: {name}',
+    'exportCharacterDesc': 'Copia esta cadena para compartir o hacer una copia de seguridad de tu personaje.',
+    'copyToClipboard': 'Copiar al Portapapeles',
+    'importCharacter': 'Importar Personaje',
+    'importCharacterDesc': 'Pega la cadena de exportación del personaje a continuación.',
+    'importCharacterPlaceholder': 'Pega la cadena del personaje aquí...',
+
+    // Edit Page
+    'editCharacter': 'Editar Personaje: {name}',
+    'editCharacterDesc': 'Actualiza los detalles de tu personaje.',
+    'characterImages': 'Imágenes del Personaje',
+    'noImagesAdded': 'No se han añadido imágenes',
+    'addImage': 'Añadir Imagen',
+    'saveChanges': 'Guardar Cambios',
+    'characterNotFound': 'Personaje No Encontrado',
+    'characterNotFoundDesc': 'El personaje que estás buscando no existe.',
+    'backToGallery': 'Volver a la Galería',
+
+    // Settings Page
+    'apiKeyManagement': 'Gestión de Clave API',
+    'apiKeyManagementDesc': 'Tu Clave API de Google AI se almacena localmente en tu navegador y es necesaria para todas las funciones de IA.',
+    'apiKeyPlaceholder': 'Introduce tu Clave API de Google AI...',
+    'saveKey': 'Guardar Clave',
+    'deleteKey': 'Eliminar Clave',
+    'existingDataPacks': 'Paquetes de Datos Existentes',
+    'existingDataPacksDesc': 'Gestiona tus paquetes de datos almacenados localmente.',
+    'viewing': 'Viendo: {name}',
+    'noDataPacks': 'Aún no se han importado paquetes de datos.',
+    'createNewDataPack': 'Crear Nuevo Paquete de Datos',
+    'createNewDataPackDesc': 'Importa un archivo, pega contenido y usa el formateador de IA para estructurarlo correctamente.',
+    'importFromFile': 'Importar desde Archivo',
+    'packNamePlaceholder': 'Introduce el nombre del paquete...',
+    'packContentPlaceholder': 'Pega o escribe el contenido aquí, luego haz clic en Formatear...',
+    'format': 'Formatear',
+    'saveNewDataPack': 'Guardar Nuevo Paquete de Datos',
+
+    // Toasts
+    'toastPromptImproved': '¡Prompt mejorado!',
+    'toastPromptImprovedDesc': 'La IA ha refinado tu prompt.',
+    'toastPromptImproveError': 'No se pudo mejorar el prompt en este momento.',
+    'toastNameCharacterError': 'Por favor, nombra a tu personaje antes de guardarlo.',
+    'toastCopied': '¡Copiado al portapapeles!',
+    'toastModeChanged': 'Modo cambiado a {mode}',
+    'toastModeChangedDesc': 'Las opciones de personaje se han actualizado.',
+    'toastLoadError': 'No se pudieron cargar los personajes desde tu navegador.',
+    'toastDataPackLoadError': 'No se pudieron cargar los paquetes de datos desde tu navegador.',
+    'toastDeleted': '¡Eliminado!',
+    'toastDeletedDesc': 'El personaje "{name}" fue eliminado.',
+    'toastImportSuccess': '¡Importación Exitosa!',
+    'toastImportSuccessDesc': 'El personaje "{name}" ha sido añadido.',
+    'toastImportFailed': 'Importación Fallida',
+    'toastImportFailedDesc': 'La cadena proporcionada no es un personaje válido.',
+    'toastImportErrorEmpty': 'La cadena de importación no puede estar vacía.',
+    'toastImageAdded': '¡Imagen añadida!',
+    'toastFileReadError': 'No se pudo leer el archivo.',
+    'toastCharacterUpdated': '¡Personaje Actualizado!',
+    'toastCharacterUpdatedDesc': '"{name}" ha sido guardado.',
+    'toastStoryError': 'No se pudo escribir una historia para este personaje.',
+    'toastTranslateError': 'No se pudo traducir la historia.',
+    'toastFileLoaded': '¡Archivo Cargado!',
+    'toastFileLoadedDesc': 'Contenido cargado. Nombra tu paquete y guárdalo.',
+    'toastPackNameContentError': 'El nombre y el contenido del paquete no pueden estar vacíos.',
+    'toastPackExistsError': 'Ya existe un paquete de datos con este nombre.',
+    'toastPackSavedSuccess': 'El paquete de datos "{name}" fue guardado.',
+    'toastPackDeletedSuccess': 'El paquete de datos "{name}" fue eliminado.',
+    'toastNothingToFormat': 'Nada que formatear',
+    'toastNothingToFormatDesc': 'Por favor, pega o importa algún contenido primero.',
+    'toastContentFormatted': '¡Contenido Formateado!',
+    'toastContentFormattedDesc': 'La IA ha estructurado el contenido como YAML.',
+    'toastFormatError': 'No se pudo formatear el contenido en este momento.',
+    'toastApiKeySaved': '¡Clave API Guardada!',
+    'toastApiKeySavedDesc': 'Tu Clave API de Google AI ha sido guardada localmente.',
+    'toastApiKeyDeleted': 'Clave API Eliminada',
+    'toastApiKeyDeletedDesc': 'Tu Clave API ha sido eliminada del almacenamiento local.',
+    'toastCharacterLoaded': '¡Personaje Cargado!',
+    'toastCharacterLoadedDesc': 'Se ha cargado "{name}".',
+    'toastImageUploaded': '¡Imagen subida!',
+    'toastCharacterSaved': '¡Personaje Guardado!',
+    'toastCharacterSavedDesc': '"{name}" ha sido guardado.',
+    'toastCharacterRandomized': '¡Personaje aleatorizado!',
+  },
+};
+
+type Language = 'en' | 'es';
+type I18nContextType = {
+  currentLanguage: Language;
+  setLanguage: (lang: Language) => void;
+  t: (key: string, options?: Record<string, string | number>) => string;
+};
+
+const I18nContext = createContext<I18nContextType | undefined>(undefined);
+
+export const I18nProvider = ({ children }: { children: React.ReactNode }) => {
+  const [currentLanguage, setCurrentLanguage] = useState<Language>('es');
+
+  useEffect(() => {
+    const savedLang = localStorage.getItem('language');
+    if (savedLang && (savedLang === 'en' || savedLang === 'es')) {
+      setCurrentLanguage(savedLang);
+    }
+  }, []);
+
+  const setLanguage = (lang: Language) => {
+    setCurrentLanguage(lang);
+    localStorage.setItem('language', lang);
+  };
+
+  const t = (key: string, options?: Record<string, string | number>): string => {
+    let translation = translations[currentLanguage][key as keyof typeof translations[Language]] || translations['en'][key as keyof typeof translations['en']];
+    if (options) {
+      Object.keys(options).forEach(optionKey => {
+        translation = translation.replace(`{${optionKey}}`, String(options[optionKey]));
+      });
+    }
+    return translation;
+  };
+
+  return (
+    <I18nContext.Provider value={{ currentLanguage, setLanguage, t }}>
+      {children}
+    </I18nContext.Provider>
+  );
+};
+
+export const useI18n = () => {
+  const context = useContext(I18nContext);
+  if (context === undefined) {
+    throw new Error('useI18n must be used within an I18nProvider');
+  }
+  return context;
+};
+
+    

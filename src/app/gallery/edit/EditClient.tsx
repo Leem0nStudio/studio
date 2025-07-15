@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, Save, Trash2, Upload, GripVertical, Plus } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowLeft, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, Save, Trash2, Plus } from 'lucide-react';
 import Image from 'next/image';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
@@ -19,10 +18,12 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from '@/components/ui/skeleton';
+import { useI18n } from '@/lib/i18n.tsx';
 
 const PRESETS_STORAGE_KEY = 'character_presets';
 
 function EditClient() {
+    const { t } = useI18n();
     const { toast } = useToast();
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -48,7 +49,6 @@ function EditClient() {
     
     const originalPrompt = character ? resolvePrompt(character.config) : '';
     
-    // Load presets and find the character to edit on mount
     useEffect(() => {
         try {
             const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
@@ -62,7 +62,6 @@ function EditClient() {
                     setCharacter(foundCharacter);
                     setName(foundCharacter.name);
                     setSeed(foundCharacter.seed || '');
-                    // Backward compatibility: if 'image' exists but 'images' doesn't, migrate it.
                     const charImages = foundCharacter.images || (foundCharacter as any).image ? [(foundCharacter as any).image] : [];
                     setImages(charImages);
                     setStory(foundCharacter.story || '');
@@ -70,13 +69,12 @@ function EditClient() {
             }
         } catch (error) {
             console.error("Failed to load presets from localStorage", error);
-            toast({ title: 'Error', description: 'Could not load character data.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('toastLoadError'), variant: 'destructive' });
         } finally {
             setIsLoading(false);
         }
-    }, [searchParams, toast]);
+    }, [searchParams, toast, t]);
 
-    // HANDLERS
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (file) {
@@ -84,10 +82,10 @@ function EditClient() {
             reader.onload = (e) => {
                 const newImage = e.target?.result as string;
                 setImages(prev => [...prev, newImage]);
-                toast({ title: 'Image Added!' });
+                toast({ title: t('toastImageAdded') });
             };
             reader.onerror = () => {
-                toast({ title: 'Error!', description: 'Failed to read the file.', variant: 'destructive' });
+                toast({ title: t('error'), description: t('toastFileReadError'), variant: 'destructive' });
             }
             reader.readAsDataURL(file);
         }
@@ -104,7 +102,7 @@ function EditClient() {
 
     const handleSaveChanges = () => {
         if (!character || !name.trim()) {
-            toast({ title: 'Error', description: 'Character name cannot be empty.', variant: 'destructive' });
+            toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
             return;
         }
 
@@ -115,17 +113,16 @@ function EditClient() {
         );
         
         localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
-        toast({ title: 'Character Updated!', description: `"${name}" has been saved.` });
+        toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: name }) });
         router.push('/gallery');
     };
     
     const handleCopy = (text: string) => {
         if(!text) return;
         navigator.clipboard.writeText(text);
-        toast({ title: 'Copied to clipboard!' });
+        toast({ title: t('toastCopied') });
     };
 
-    // AI HANDLERS
     const handleGenerateStory = async () => {
         if (!character) return;
         setIsGeneratingStory(true);
@@ -136,7 +133,7 @@ function EditClient() {
             setStory(result.story);
         } catch (error) {
             console.error('Failed to generate story:', error);
-            toast({ title: 'Error', description: 'Could not write a story for this character.', variant: 'destructive'});
+            toast({ title: t('error'), description: t('toastStoryError'), variant: 'destructive'});
         } finally {
             setIsGeneratingStory(false);
         }
@@ -151,7 +148,7 @@ function EditClient() {
             setTranslatedStory(translatedText);
         } catch (error) {
             console.error('Failed to translate story:', error);
-            toast({ title: 'Error', description: 'Could not translate the story.', variant: 'destructive'});
+            toast({ title: t('error'), description: t('toastTranslateError'), variant: 'destructive'});
         } finally {
             setIsTranslating(false);
         }
@@ -165,7 +162,7 @@ function EditClient() {
             setImprovedPrompt(refinedPrompt);
         } catch (error) {
             console.error('Failed to improve prompt:', error);
-            toast({ title: 'Error', description: 'Could not improve the prompt.', variant: 'destructive'});
+            toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive'});
         } finally {
             setIsImproving(false);
         }
@@ -198,10 +195,10 @@ function EditClient() {
     if (!character) {
         return (
             <div className="container mx-auto max-w-2xl p-4 text-center">
-                <h1 className="text-xl uppercase mb-4">Character Not Found</h1>
-                <p className="text-muted-foreground mb-4">The character you are looking for does not exist.</p>
+                <h1 className="text-xl uppercase mb-4">{t('characterNotFound')}</h1>
+                <p className="text-muted-foreground mb-4">{t('characterNotFoundDesc')}</p>
                 <Link href="/gallery">
-                    <Button>Back to Gallery</Button>
+                    <Button>{t('backToGallery')}</Button>
                 </Link>
             </div>
         );
@@ -215,71 +212,67 @@ function EditClient() {
                       <Button variant="ghost" size="icon" className="mr-2"><ArrowLeft/></Button>
                     </Link>
                     <div>
-                        <h1 className="text-lg uppercase">Edit Character: {character.name}</h1>
-                        <p className="text-xs text-muted-foreground">Update the details for your character.</p>
+                        <h1 className="text-lg uppercase">{t('editCharacter', { name: character.name })}</h1>
+                        <p className="text-xs text-muted-foreground">{t('editCharacterDesc')}</p>
                     </div>
                 </header>
 
                 <Tabs defaultValue="edit" className="w-full">
                     <TabsList className="grid w-full grid-cols-3">
-                        <TabsTrigger value="edit">Details</TabsTrigger>
-                        <TabsTrigger value="story">Story</TabsTrigger>
-                        <TabsTrigger value="prompt">Prompt</TabsTrigger>
+                        <TabsTrigger value="edit">{t('details')}</TabsTrigger>
+                        <TabsTrigger value="story">{t('story')}</TabsTrigger>
+                        <TabsTrigger value="prompt">{t('prompt')}</TabsTrigger>
                     </TabsList>
                     
-                    {/* EDIT TAB */}
-                    <TabsContent value="edit" className="mt-6">
-                        <div className="space-y-6">
+                    <TabsContent value="edit" className="mt-6 space-y-6">
+                        <div className="space-y-2">
+                            <label className="text-xs uppercase text-muted-foreground">{t('characterName')}</label>
+                            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('characterName')} />
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-xs uppercase text-muted-foreground">{t('imageSeed')}</label>
+                            <Input value={seed} onChange={(e) => setSeed(e.target.value)} placeholder={t('imageSeedPlaceholder')} />
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-xs uppercase text-muted-foreground">{t('characterImages')}</label>
                             <div className="space-y-2">
-                                <label className="text-xs uppercase text-muted-foreground">Character Name</label>
-                                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Character Name" />
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-xs uppercase text-muted-foreground">Image Seed</label>
-                                <Input value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="Enter image seed..." />
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-xs uppercase text-muted-foreground">Character Images</label>
-                                <div className="space-y-2">
-                                    {images.map((img, index) => (
-                                        <Card key={index} className="flex items-center p-2 gap-2">
-                                            <Image src={img} alt={`Character image ${index + 1}`} width={64} height={64} className="h-16 w-16 object-cover rounded-sm bg-muted"/>
-                                            <div className="flex-grow text-xs truncate text-muted-foreground">Preview {index + 1}</div>
-                                            <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleRemoveImage(index)}>
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </Card>
-                                    ))}
-                                </div>
-                                {images.length === 0 && (
-                                     <div className="text-center text-muted-foreground text-xs p-8 border-2 border-dashed rounded-md">
-                                        <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
-                                        <p>No Images Added</p>
+                                {images.map((img, index) => (
+                                    <div key={index} className="flex items-center p-2 gap-2 border rounded">
+                                        <Image src={img} alt={`Character image ${index + 1}`} width={64} height={64} className="h-16 w-16 object-cover rounded-sm bg-muted"/>
+                                        <div className="flex-grow text-xs truncate text-muted-foreground">{t('preview')} {index + 1}</div>
+                                        <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleRemoveImage(index)}>
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
                                     </div>
-                                )}
-                                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
-                                <Button variant="outline" size="sm" className="w-full" onClick={triggerFileSelect}>
-                                    <Plus className="mr-2 h-4 w-4"/> Add Image
-                                </Button>
+                                ))}
                             </div>
-                             <div className="flex flex-col gap-2 pt-4">
-                                <Button onClick={handleSaveChanges}>
-                                    <Save className="mr-2 h-4 w-4"/> Save Changes
-                                </Button>
-                                <Button variant="outline" onClick={() => router.push('/gallery')}>Cancel</Button>
-                            </div>
+                            {images.length === 0 && (
+                                 <div className="text-center text-muted-foreground text-xs p-8 border-2 border-dashed rounded-md">
+                                    <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
+                                    <p>{t('noImagesAdded')}</p>
+                                </div>
+                            )}
+                            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+                            <Button variant="outline" size="sm" className="w-full" onClick={triggerFileSelect}>
+                                <Plus className="mr-2 h-4 w-4"/> {t('addImage')}
+                            </Button>
+                        </div>
+                         <div className="flex flex-col gap-2 pt-4">
+                            <Button onClick={handleSaveChanges}>
+                                <Save className="mr-2 h-4 w-4"/> {t('saveChanges')}
+                            </Button>
+                            <Button variant="outline" onClick={() => router.push('/gallery')}>{t('cancel')}</Button>
                         </div>
                     </TabsContent>
 
-                    {/* STORY TAB */}
                     <TabsContent value="story" className="mt-6">
                         <div className="space-y-4">
                             <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full shrink-0">
                                 {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Bot className="mr-2 h-4 w-4" />}
-                                {isGeneratingStory ? 'Generating...' : (story ? 'Regenerate Story' : 'Generate Story')}
+                                {isGeneratingStory ? t('generating') : (story ? t('regenerateStory') : t('generateStory'))}
                             </Button>
                             
-                            {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse py-4">Writing a story...</p>}
+                            {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse py-4">{t('writingStory')}</p>}
                             
                             {story && (
                                 <div className="relative p-4 border rounded bg-muted/30 space-y-2">
@@ -295,7 +288,7 @@ function EditClient() {
                                 <Select onValueChange={setTargetLanguage} defaultValue={targetLanguage}>
                                   <SelectTrigger className="w-[150px] !text-xs h-9">
                                     <Languages className="h-3 w-3 mr-1"/>
-                                    <SelectValue placeholder="Language" />
+                                    <SelectValue placeholder={t('language')} />
                                   </SelectTrigger>
                                   <SelectContent>
                                     {languageOptions.map(lang => (
@@ -306,7 +299,7 @@ function EditClient() {
                                   </SelectContent>
                                 </Select>
                                 <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" variant="outline" className="flex-1 h-9">
-                                  {isTranslating ? <Loader className="animate-spin h-4 w-4" /> : 'Translate'}
+                                  {isTranslating ? <Loader className="animate-spin h-4 w-4" /> : t('translate')}
                                 </Button>
                               </div>
                             )}
@@ -314,7 +307,7 @@ function EditClient() {
                             {(isTranslating || translatedStory) && (
                               <div className="relative p-4 border rounded bg-muted/30">
                                   {isTranslating && !translatedStory ? (
-                                      <p className="text-xs text-center animate-pulse">Translating...</p>
+                                      <p className="text-xs text-center animate-pulse">{t('translating')}</p>
                                   ) : (
                                      <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>
                                   )}
@@ -328,18 +321,17 @@ function EditClient() {
 
                              <div className="flex flex-col gap-2 pt-4">
                                 <Button onClick={handleSaveChanges}>
-                                    <Save className="mr-2 h-4 w-4"/> Save Changes
+                                    <Save className="mr-2 h-4 w-4"/> {t('saveChanges')}
                                 </Button>
-                                <Button variant="outline" onClick={() => router.push('/gallery')}>Cancel</Button>
+                                <Button variant="outline" onClick={() => router.push('/gallery')}>{t('cancel')}</Button>
                             </div>
                         </div>
                     </TabsContent>
 
-                    {/* PROMPT TAB */}
                     <TabsContent value="prompt" className="mt-6">
                         <div className="space-y-4">
                             <div>
-                                <h3 className="text-sm uppercase mb-2 text-muted-foreground">Original Prompt</h3>
+                                <h3 className="text-sm uppercase mb-2 text-muted-foreground">{t('originalPrompt')}</h3>
                                 <div className="relative p-3 border rounded bg-muted/30">
                                     <p className="text-xs whitespace-pre-wrap">{originalPrompt}</p>
                                     <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(originalPrompt)}>
@@ -350,15 +342,15 @@ function EditClient() {
 
                             <Button onClick={handleImprovePrompt} disabled={isImproving} className="w-full">
                                 {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                                {isImproving ? 'Improving...' : 'Improve with AI'}
+                                {isImproving ? t('improving') : t('improveWithAi')}
                             </Button>
 
                             {(isImproving || improvedPrompt) && (
                                 <div>
-                                    <h3 className="text-sm uppercase mb-2 text-muted-foreground">Improved Prompt</h3>
+                                    <h3 className="text-sm uppercase mb-2 text-muted-foreground">{t('improvedPrompt')}</h3>
                                     <div className="relative p-3 border rounded bg-muted/30">
                                         {isImproving && !improvedPrompt ? (
-                                            <p className="text-xs text-center animate-pulse">Generating...</p>
+                                            <p className="text-xs text-center animate-pulse">{t('generating')}</p>
                                         ) : (
                                             <p className="text-xs whitespace-pre-wrap">{improvedPrompt}</p>
                                         )}
@@ -378,11 +370,12 @@ function EditClient() {
     );
 }
 
-// Wrap the client component in Suspense to handle dynamic rendering of search params
-export default function EditPage() {
+export default function EditPageSuspenseWrapper() {
     return (
         <Suspense fallback={<div>Loading...</div>}>
             <EditClient />
         </Suspense>
     );
 }
+
+    

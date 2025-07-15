@@ -11,14 +11,15 @@ import { useSearchParams, useRouter } from 'next/navigation';
 const PRESETS_STORAGE_KEY = 'character_presets';
 const DATAPACKS_STORAGE_KEY = 'character_datapacks';
 const CONTENT_MODE_KEY = 'content_mode';
-const MULTI_SELECT_CATEGORIES = ['Enhancer']; // Categories that allow multiple selections
+const MULTI_SELECT_CATEGORIES = ['Enhancer'];
 
 interface UseCharacterCreatorProps {
   sfwOptions: GenderCharacterOptions;
   nsfwOptions: GenderCharacterOptions;
+  t: (key: string, options?: any) => string;
 }
 
-export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCreatorProps) {
+export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacterCreatorProps) {
   const [config, setConfig] = useState<CharacterConfiguration>({ Gender: 'Female' });
   const [presets, setPresets] = useState<Preset[]>([]);
   const [dataPacks, setDataPacks] = useState<DataPack[]>([]);
@@ -34,40 +35,34 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
     return MULTI_SELECT_CATEGORIES.includes(category);
   }, []);
 
-  // Load presets, data packs, and character from URL search params on initial mount.
   useEffect(() => {
-    // Set content mode from localStorage
     const savedMode = localStorage.getItem(CONTENT_MODE_KEY);
     if (savedMode === 'nsfw' || savedMode === 'sfw') {
       setContentModeState(savedMode);
     } else {
-      // Default to SFW if nothing is set
       localStorage.setItem(CONTENT_MODE_KEY, 'sfw');
       setContentModeState('sfw');
     }
 
-    // Load presets from local storage.
     try {
       const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
       const loadedPresets = storedPresets ? JSON.parse(storedPresets) : [];
       setPresets(loadedPresets);
 
-      // Check for a 'load' parameter in the URL to load a specific preset.
       const presetToLoadName = searchParams.get('load');
       if (presetToLoadName) {
         const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
         if (presetToLoad) {
-          handleLoadPreset(presetToLoad, false); // Load without showing a toast.
+          handleLoadPreset(presetToLoad, false);
           const newPath = window.location.pathname;
           router.replace(newPath, { scroll: false });
         }
       }
     } catch (error) {
       console.error("Failed to load presets from localStorage", error);
-      toast({ title: 'Error', description: 'No se pudieron cargar los personajes.', variant: 'destructive'});
+      toast({ title: t('error'), description: t('toastLoadError'), variant: 'destructive'});
     }
 
-    // Load data packs from local storage.
     try {
       const storedDataPacks = localStorage.getItem(DATAPACKS_STORAGE_KEY);
       if (storedDataPacks) {
@@ -75,15 +70,14 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
       }
     } catch (error) {
       console.error("Failed to load data packs from localStorage", error);
-      toast({ title: 'Error', description: 'No se pudieron cargar los paquetes de datos.', variant: 'destructive'});
+      toast({ title: t('error'), description: t('toastDataPackLoadError'), variant: 'destructive'});
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Empty dependency array ensures this runs only once on mount.
+  }, []);
 
   const setContentMode = (mode: 'sfw' | 'nsfw') => {
       localStorage.setItem(CONTENT_MODE_KEY, mode);
       setContentModeState(mode);
-      // Reset config when changing mode to avoid keeping NSFW items in SFW mode
       setConfig({ Gender: config.Gender || 'Female' });
   };
 
@@ -105,7 +99,6 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
         return result;
     }
 
-    // Process base options based on selected content mode
     const commonOptions = characterOptions.Common[category];
     const maleOptions = characterOptions.Male[category];
     const femaleOptions = characterOptions.Female[category];
@@ -115,7 +108,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
 
     if (selectedGender === 'Male' && maleOptions) maleOptions.forEach(o => baseCombined.add(o));
     else if (selectedGender === 'Female' && femaleOptions) femaleOptions.forEach(o => baseCombined.add(o));
-    else if (!selectedGender || selectedGender === 'Non-binary') { // Mix all for non-binary/unset
+    else if (!selectedGender || selectedGender === 'Non-binary') { 
         if (maleOptions) maleOptions.forEach(o => baseCombined.add(o));
         if (femaleOptions) femaleOptions.forEach(o => baseCombined.add(o));
     }
@@ -128,14 +121,12 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
         });
     }
 
-    // Process data packs
     dataPacks.forEach(pack => {
         if (pack.yamlContent) {
             try {
                 const options = yaml.load(pack.yamlContent) as CharacterOptions;
                 if (typeof options === 'object' && options !== null && options[category]) {
                     const packOptions = options[category];
-                    // Here you could add NSFW filtering for data packs if they adopted the s/nsfw format
                     result.options[pack.name] = packOptions;
                     packOptions.forEach(opt => {
                         result.packSources[opt] = pack.name;
@@ -156,7 +147,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
     setPresetName(presetToLoad.name);
     setSeed(presetToLoad.seed || '');
     if (showToast) {
-        toast({ title: 'Personaje Cargado!', description: `Se ha cargado "${presetToLoad.name}".` });
+        toast({ title: t('toastCharacterLoaded'), description: t('toastCharacterLoadedDesc', { name: presetToLoad.name }) });
     }
   };
 
@@ -166,18 +157,14 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
     if (isCategoryMultiSelect(category)) {
       const currentValues = (newConfig[category] as string[] || []);
       if (currentValues.includes(value)) {
-        // Remove if already selected
         newConfig[category] = currentValues.filter(v => v !== value);
       } else {
-        // Add if not selected
         newConfig[category] = [...currentValues, value];
       }
     } else {
-      // Single select logic
       newConfig[category] = value;
     }
 
-    // Reset gender-specific options if gender changes
     if (category === 'Gender' && value !== config.Gender) {
         Object.keys(characterOptions.Male).forEach(key => delete newConfig[key]);
         Object.keys(characterOptions.Female).forEach(key => delete newConfig[key]);
@@ -189,31 +176,31 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
     const reader = new FileReader();
     reader.onload = (e) => {
       setCharacterImage(e.target?.result as string);
-      toast({ title: '¡Imagen cargada!' });
+      toast({ title: t('toastImageUploaded') });
     };
     reader.onerror = () => {
-      toast({ title: '¡Error!', description: 'No se pudo leer el archivo.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('toastFileReadError'), variant: 'destructive' });
     }
     reader.readAsDataURL(file);
   };
 
   const handleSavePreset = () => {
     if (!presetName.trim()) {
-      toast({ title: 'Error', description: 'Por favor, introduce un nombre para el preset.', variant: 'destructive' });
+      toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
       return;
     }
     const existingPreset = presets.find(p => p.name === presetName);
     const newPreset: Preset = { 
         name: presetName, 
         config, 
-        images: characterImage ? [characterImage] : [], 
+        images: characterImage ? [characterImage] : (existingPreset?.images || []),
         story: existingPreset?.story || '',
         seed: seed,
     };
     const updatedPresets = [...presets.filter(p => p.name !== presetName), newPreset];
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
-    toast({ title: '¡Personaje Guardado!', description: `"${presetName}" ha sido guardado.` });
+    toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: presetName }) });
   };
   
   const generatedPrompt = useMemo(() => {
@@ -224,10 +211,9 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
     const randomConfig: CharacterConfiguration = { ...config }; 
 
     categoriesToRandomize.forEach(category => {
-      // Skip multi-select for now, can be implemented later
       if (isCategoryMultiSelect(category)) return;
 
-      if (category === 'Gender') { // Handle gender separately if needed
+      if (category === 'Gender') {
         const genders = ['Male', 'Female', 'Non-binary'];
         randomConfig['Gender'] = genders[Math.floor(Math.random() * genders.length)];
         return;
@@ -237,14 +223,14 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions }: UseCharacterCre
       const flattenedOptions = Object.values(options).flat();
 
       if (flattenedOptions.length > 0) {
-        const randomIndex = Math.floor(Math.random() * (flattenedOptions.length + 1)); // +1 to include "None"
+        const randomIndex = Math.floor(Math.random() * (flattenedOptions.length + 1));
         randomConfig[category] = randomIndex === flattenedOptions.length ? ' ' : flattenedOptions[randomIndex];
       }
     });
 
     setConfig(randomConfig);
 
-    toast({ title: '¡Personaje aleatorizado!' });
+    toast({ title: t('toastCharacterRandomized') });
   };
 
   return {
