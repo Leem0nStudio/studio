@@ -16,10 +16,14 @@ const firebaseConfig: FirebaseOptions = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
+// A simple check to see if the Firebase config is populated.
+const isFirebaseConfigured = !!firebaseConfig.apiKey && firebaseConfig.apiKey !== 'YOUR_API_KEY';
+
 // Initialize Firebase
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-const auth = getAuth(app);
-const firestore = getFirestore(app);
+const app = !getApps().length && isFirebaseConfigured ? initializeApp(firebaseConfig) : (getApps().length > 0 ? getApp() : undefined);
+const auth = app ? getAuth(app) : undefined;
+const firestore = app ? getFirestore(app) : undefined;
+
 
 // Auth Context
 interface AuthContextType {
@@ -35,8 +39,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         // This effect runs only on the client, after the component mounts.
-        // It attempts to sign in the user anonymously.
+        // It attempts to sign in the user anonymously if Firebase is configured.
         const signIn = async () => {
+            if (!auth) return;
             try {
                 await signInAnonymously(auth);
             } catch (error) {
@@ -44,7 +49,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             }
         };
         
-        if (!user && !loading) {
+        if (isFirebaseConfigured && !user && !loading) {
             signIn();
         }
 
@@ -52,7 +57,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 
     return (
-        <AuthContext.Provider value={{ user, loading, error }}>
+        <AuthContext.Provider value={{ user, loading: loading || !isFirebaseConfigured, error }}>
             {children}
         </AuthContext.Provider>
     );
