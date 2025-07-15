@@ -30,7 +30,7 @@ function useLocalApiKey() {
     setApiKey(null);
   }, []);
 
-  return { apiKey, setApiKey: setLocalApiKey, deleteApiKey, isLoaded };
+  return { apiKey, setApiKey: setLocalApiKey, deleteApiKey: deleteLocalApiKey, isLoaded };
 }
 
 function useRemoteApiKey() {
