@@ -77,7 +77,8 @@ export function resolvePrompt(config: CharacterConfiguration): string {
   const addSkinColor = (): string => {
     const skin = features['skin color'] as string;
     delete features['skin color'];
-    return skin ? `, ${skin.toLowerCase()}` : '';
+    // This now creates a specific phrase like ", with tan skin" instead of just ", tan"
+    return skin ? `, with ${skin.toLowerCase()}` : '';
   };
 
 
@@ -101,7 +102,15 @@ export function resolvePrompt(config: CharacterConfiguration): string {
     .flatMap(key => features[key]); // Flatten array values
 
   // Join the initial parts and add the rest
-  let finalPrompt = promptParts.filter(Boolean).join(' ');
+  let finalPrompt = promptParts.filter(Boolean).join(''); // Use join('') as parts now include their own spacing/commas
+
+  // Clean up starting comma if skin color was the first addition after the main phrase
+  if (finalPrompt.startsWith('A fantasy') && finalPrompt.includes(',')) {
+      const firstPart = finalPrompt.split(',')[0];
+      const rest = finalPrompt.substring(firstPart.length);
+      finalPrompt = firstPart + rest.replace(/^,/, '');
+  }
+
 
   if (remainingFeatures.length > 0) {
     finalPrompt += `, wearing ${remainingFeatures.join(', ')}`;
