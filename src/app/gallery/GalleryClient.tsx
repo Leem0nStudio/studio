@@ -6,7 +6,7 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import, Globe } from 'lucide-react';
+import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import, Globe, User } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from '@/components/ui/carousel';
 import Image from 'next/image';
@@ -533,7 +533,7 @@ export default function GalleryClient() {
     <div className="container mx-auto max-w-6xl p-4 font-body">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center">
-            <Link href="/">
+            <Link href="/feed">
             <Button variant="ghost" size="icon" className="mr-2">
                 <ArrowLeft />
             </Button>
@@ -542,6 +542,9 @@ export default function GalleryClient() {
         </div>
         <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
+            <Link href="/profile">
+                <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('profile')}</Button>
+            </Link>
             <Dialog>
                 <DialogTrigger asChild>
                     <Button variant="outline"><Import className="mr-2 h-4 w-4" /> {t('import')}</Button>
