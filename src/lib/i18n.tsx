@@ -25,6 +25,10 @@ const translations = {
     'details': 'Details',
     'story': 'Story',
     'prompt': 'Prompt',
+    'editImagePrompt': 'Edit Image/Prompt',
+    'editBaseCharacter': 'Edit Base Character',
+    'baseCharacter': 'Base Character',
+    'baseCharacterDesc': 'Edit the core traits of this character. This will not affect existing images.',
 
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -89,6 +93,7 @@ const translations = {
     'importCharacter': 'Import Character',
     'importCharacterDesc': 'Paste the character export string below.',
     'importCharacterPlaceholder': 'Paste character string here...',
+    'storyPlaceholder': 'Write a story for your character here...',
 
     // Edit Page
     'editCharacter': 'Edit Character: {name}',
@@ -163,6 +168,7 @@ const translations = {
     'toastCharacterSaved': 'Character Saved!',
     'toastCharacterSavedDesc': '"{name}" has been saved.',
     'toastCharacterRandomized': 'Character randomized!',
+    'toastImageRequired': 'Image Required',
   },
   es: {
     // General
@@ -185,6 +191,11 @@ const translations = {
     'details': 'Detalles',
     'story': 'Historia',
     'prompt': 'Prompt',
+    'editImagePrompt': 'Editar Imagen/Prompt',
+    'editBaseCharacter': 'Editar Personaje Base',
+    'baseCharacter': 'Personaje Base',
+    'baseCharacterDesc': 'Edita los rasgos principales de este personaje. Esto no afectará a las imágenes existentes.',
+
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
@@ -249,6 +260,7 @@ const translations = {
     'importCharacter': 'Importar Personaje',
     'importCharacterDesc': 'Pega la cadena de exportación del personaje a continuación.',
     'importCharacterPlaceholder': 'Pega la cadena del personaje aquí...',
+    'storyPlaceholder': 'Escribe una historia para tu personaje aquí...',
 
     // Edit Page
     'editCharacter': 'Editar Personaje: {name}',
@@ -323,6 +335,7 @@ const translations = {
     'toastCharacterSaved': '¡Personaje Guardado!',
     'toastCharacterSavedDesc': '"{name}" ha sido guardado.',
     'toastCharacterRandomized': '¡Personaje aleatorizado!',
+    'toastImageRequired': 'Se requiere una imagen',
   },
 };
 
@@ -336,7 +349,7 @@ type I18nContextType = {
 const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
 export const I18nProvider = ({ children }: { children: React.ReactNode }) => {
-  const [currentLanguage, setCurrentLanguage] = useState<Language>('es');
+  const [currentLanguage, setCurrentLanguage] = useState<Language>('en');
 
   useEffect(() => {
     const savedLang = localStorage.getItem('language');
@@ -374,5 +387,3 @@ export const useI18n = () => {
   }
   return context;
 };
-
-    

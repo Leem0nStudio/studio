@@ -29,6 +29,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
   const searchParams = useSearchParams();
   const router = useRouter();
   const [contentMode, setContentModeState] = useState<'sfw' | 'nsfw'>('sfw');
+  const [seed, setSeed] = useState('');
   
   const isCategoryMultiSelect = useCallback((category: string) => {
     return MULTI_SELECT_CATEGORIES.includes(category);
@@ -53,7 +54,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
         const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
         if (presetToLoad) {
           const imageIndexToLoad = searchParams.get('imageIndex');
-          const image = imageIndexToLoad ? presetToLoad.images[parseInt(imageIndexToLoad, 10)] : undefined;
+          const image = imageIndexToLoad !== null ? presetToLoad.images[parseInt(imageIndexToLoad, 10)] : undefined;
           handleLoadPreset(presetToLoad, image, false);
 
           const newUrl = new URL(window.location.href);
@@ -145,14 +146,15 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
   }, [dataPacks, characterOptions, selectedGender]);
 
   const handleLoadPreset = (presetToLoad: Preset, imageToLoad?: CharacterImage, showToast = true) => {
+    setPresetName(presetToLoad.name);
     if (imageToLoad) {
       setConfig(imageToLoad.config);
-      setPresetName(presetToLoad.name);
       setCharacterImage(imageToLoad);
+      setSeed(imageToLoad.seed);
     } else {
       setConfig(presetToLoad.baseConfig);
-      setPresetName(presetToLoad.name);
-      setCharacterImage(presetToLoad.images?.[0]);
+      setCharacterImage(undefined);
+      setSeed('');
     }
 
     if (showToast) {
@@ -187,9 +189,11 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
     reader.onload = (e) => {
       const newUrl = e.target?.result as string;
       if (characterImage) {
-        setCharacterImage({ ...characterImage, url: newUrl, config: config });
+        // We are editing an existing image, just update its URL
+        setCharacterImage({ ...characterImage, url: newUrl });
       } else {
-        setCharacterImage({ url: newUrl, config: config, seed: '' });
+        // We are adding a new image
+        setCharacterImage({ url: newUrl, config: config, seed: seed });
       }
       toast({ title: t('toastImageUploaded') });
     };
@@ -204,7 +208,6 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
       toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
       return;
     }
-    const currentSeed = searchParams.get('seed') || characterImage?.seed || '';
 
     let updatedPresets;
     const existingPresetIndex = presets.findIndex(p => p.name === presetName);
@@ -215,23 +218,34 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
       updatedPreset.baseConfig = { ...updatedPreset.baseConfig, ...config };
 
       if (characterImage) {
+        // This is a new or updated CharacterImage object.
+        const newImageObject: CharacterImage = {
+          ...characterImage,
+          config: config,
+          seed: seed,
+        };
+
         const existingImageIndex = updatedPreset.images.findIndex(img => img.url === characterImage.url);
         if (existingImageIndex > -1) {
-          // Update existing image
-          updatedPreset.images[existingImageIndex] = { ...characterImage, config, seed: currentSeed };
+          // Update existing image in the array
+          updatedPreset.images[existingImageIndex] = newImageObject;
         } else {
-          // Add new image
-          updatedPreset.images.push({ ...characterImage, config, seed: currentSeed });
+          // Add as a new image if the URL is new (e.g., after upload)
+          updatedPreset.images.push(newImageObject);
         }
       }
       updatedPresets = [...presets];
       updatedPresets[existingPresetIndex] = updatedPreset;
     } else {
       // Create new preset
+       if (!characterImage) {
+        toast({ title: t('error'), description: t('toastImageRequired'), variant: 'destructive' });
+        return;
+      }
       const newPreset: Preset = {
         name: presetName.trim(),
         baseConfig: config,
-        images: characterImage ? [{ ...characterImage, config, seed: currentSeed }] : [],
+        images: [{ ...characterImage, config, seed: seed }],
         story: ''
       };
       updatedPresets = [...presets, newPreset];
@@ -284,6 +298,8 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
     handleLoadPreset,
     generatedPrompt,
     handleRandomize,
+    seed,
+    setSeed,
     getOptionsForCategory,
     isCategoryMultiSelect,
     contentMode,

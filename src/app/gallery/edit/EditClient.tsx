@@ -7,16 +7,9 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, Save, Trash2, Plus } from 'lucide-react';
-import Image from 'next/image';
-import { generateStory } from '@/ai/flows/generate-story-flow';
-import { translateText } from '@/ai/flows/translate-text-flow';
-import { improvePrompt } from '@/ai/flows/improve-prompt';
-import { resolvePrompt } from '@/lib/prompt-resolver';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowLeft, Save, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n } from '@/lib/i18n.tsx';
 
@@ -31,24 +24,11 @@ function EditClient() {
     const [presets, setPresets] = useState<Preset[]>([]);
     const [character, setCharacter] = useState<Preset | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const fileInputRef = useRef<HTMLInputElement>(null);
     
     // States for editing
     const [name, setName] = useState('');
-    const [seed, setSeed] = useState('');
-    const [images, setImages] = useState<string[]>([]);
     const [story, setStory] = useState('');
-    
-    // State for AI operations
-    const [isGeneratingStory, setIsGeneratingStory] = useState(false);
-    const [isTranslating, setIsTranslating] = useState(false);
-    const [translatedStory, setTranslatedStory] = useState('');
-    const [targetLanguage, setTargetLanguage] = useState('Spanish');
-    const [isImproving, setIsImproving] = useState(false);
-    const [improvedPrompt, setImprovedPrompt] = useState('');
-    
-    const originalPrompt = character ? resolvePrompt(character.config) : '';
-    
+        
     useEffect(() => {
         try {
             const storedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
@@ -61,9 +41,6 @@ function EditClient() {
                 if (foundCharacter) {
                     setCharacter(foundCharacter);
                     setName(foundCharacter.name);
-                    setSeed(foundCharacter.seed || '');
-                    const charImages = foundCharacter.images || (foundCharacter as any).image ? [(foundCharacter as any).image] : [];
-                    setImages(charImages);
                     setStory(foundCharacter.story || '');
                 }
             }
@@ -75,30 +52,6 @@ function EditClient() {
         }
     }, [searchParams, toast, t]);
 
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const newImage = e.target?.result as string;
-                setImages(prev => [...prev, newImage]);
-                toast({ title: t('toastImageAdded') });
-            };
-            reader.onerror = () => {
-                toast({ title: t('error'), description: t('toastFileReadError'), variant: 'destructive' });
-            }
-            reader.readAsDataURL(file);
-        }
-        if (event.target) {
-            event.target.value = '';
-        }
-    };
-
-    const triggerFileSelect = () => fileInputRef.current?.click();
-
-    const handleRemoveImage = (index: number) => {
-        setImages(prev => prev.filter((_, i) => i !== index));
-    };
 
     const handleSaveChanges = () => {
         if (!character || !name.trim()) {
@@ -106,10 +59,10 @@ function EditClient() {
             return;
         }
 
-        const updatedPreset: Preset = { ...character, name: name.trim(), seed, images, story };
+        const updatedCharacterData: Preset = { ...character, name: name.trim(), story };
         
         const updatedPresets = presets.map(p => 
-            p.name === character.name || p.name === updatedPreset.name ? updatedPreset : p
+            p.name === character.name ? updatedCharacterData : p
         );
         
         localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
@@ -117,63 +70,10 @@ function EditClient() {
         router.push('/gallery');
     };
     
-    const handleCopy = (text: string) => {
-        if(!text) return;
-        navigator.clipboard.writeText(text);
-        toast({ title: t('toastCopied') });
-    };
-
-    const handleGenerateStory = async () => {
+    const handleLoadInCreator = () => {
         if (!character) return;
-        setIsGeneratingStory(true);
-        setStory('');
-        setTranslatedStory('');
-        try {
-            const result = await generateStory({ prompt: originalPrompt, characterName: character.name });
-            setStory(result.story);
-        } catch (error) {
-            console.error('Failed to generate story:', error);
-            toast({ title: t('error'), description: t('toastStoryError'), variant: 'destructive'});
-        } finally {
-            setIsGeneratingStory(false);
-        }
-    };
-  
-    const handleTranslateStory = async () => {
-        if (!story) return;
-        setIsTranslating(true);
-        setTranslatedStory('');
-        try {
-            const { translatedText } = await translateText({ text: story, targetLanguage });
-            setTranslatedStory(translatedText);
-        } catch (error) {
-            console.error('Failed to translate story:', error);
-            toast({ title: t('error'), description: t('toastTranslateError'), variant: 'destructive'});
-        } finally {
-            setIsTranslating(false);
-        }
-    };
-
-    const handleImprovePrompt = async () => {
-        setIsImproving(true);
-        setImprovedPrompt('');
-        try {
-            const { refinedPrompt } = await improvePrompt({ prompt: originalPrompt });
-            setImprovedPrompt(refinedPrompt);
-        } catch (error) {
-            console.error('Failed to improve prompt:', error);
-            toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive'});
-        } finally {
-            setIsImproving(false);
-        }
-    };
-
-    const languageOptions = [
-      { value: 'Spanish', label: 'Spanish' },
-      { value: 'French', label: 'French' },
-      { value: 'Japanese', label: 'Japanese' },
-      { value: 'German', label: 'German' },
-    ];
+        router.push(`/creator?load=${encodeURIComponent(character.name)}`);
+    }
 
     if (isLoading) {
         return (
@@ -181,8 +81,6 @@ function EditClient() {
                 <Skeleton className="h-8 w-48" />
                 <Skeleton className="h-10 w-full" />
                 <div className="space-y-4 mt-4">
-                    <Skeleton className="h-6 w-32" />
-                    <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-6 w-32" />
                     <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-6 w-32" />
@@ -197,6 +95,7 @@ function EditClient() {
             <div className="container mx-auto max-w-2xl p-4 text-center">
                 <h1 className="text-xl uppercase mb-4">{t('characterNotFound')}</h1>
                 <p className="text-muted-foreground mb-4">{t('characterNotFoundDesc')}</p>
+
                 <Link href="/gallery">
                     <Button>{t('backToGallery')}</Button>
                 </Link>
@@ -217,154 +116,35 @@ function EditClient() {
                     </div>
                 </header>
 
-                <Tabs defaultValue="edit" className="w-full">
-                    <TabsList className="grid w-full grid-cols-3">
-                        <TabsTrigger value="edit">{t('details')}</TabsTrigger>
-                        <TabsTrigger value="story">{t('story')}</TabsTrigger>
-                        <TabsTrigger value="prompt">{t('prompt')}</TabsTrigger>
-                    </TabsList>
+                <div className="space-y-6">
+                    <div className="space-y-2">
+                        <label className="text-xs uppercase text-muted-foreground">{t('characterName')}</label>
+                        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('characterName')} />
+                    </div>
+                    <div className="space-y-2">
+                        <label className="text-xs uppercase text-muted-foreground">{t('story')}</label>
+                        <Textarea 
+                            value={story}
+                            onChange={(e) => setStory(e.target.value)}
+                            placeholder={t('storyPlaceholder')}
+                            rows={8}
+                        />
+                    </div>
+                    <div className="space-y-2">
+                         <label className="text-xs uppercase text-muted-foreground">{t('baseCharacter')}</label>
+                         <p className="text-xs text-muted-foreground pb-2">{t('baseCharacterDesc')}</p>
+                         <Button variant="outline" className="w-full" onClick={handleLoadInCreator}>
+                            <Plus className="mr-2 h-4 w-4"/> {t('editBaseCharacter')}
+                        </Button>
+                    </div>
                     
-                    <TabsContent value="edit" className="mt-6 space-y-6">
-                        <div className="space-y-2">
-                            <label className="text-xs uppercase text-muted-foreground">{t('characterName')}</label>
-                            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('characterName')} />
-                        </div>
-                        <div className="space-y-2">
-                            <label className="text-xs uppercase text-muted-foreground">{t('imageSeed')}</label>
-                            <Input value={seed} onChange={(e) => setSeed(e.target.value)} placeholder={t('imageSeedPlaceholder')} />
-                        </div>
-                        <div className="space-y-2">
-                            <label className="text-xs uppercase text-muted-foreground">{t('characterImages')}</label>
-                            <div className="space-y-2">
-                                {images.map((img, index) => (
-                                    <div key={index} className="flex items-center p-2 gap-2 border rounded">
-                                        <Image src={img} alt={`Character image ${index + 1}`} width={64} height={64} className="h-16 w-16 object-cover rounded-sm bg-muted"/>
-                                        <div className="flex-grow text-xs truncate text-muted-foreground">{t('preview')} {index + 1}</div>
-                                        <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleRemoveImage(index)}>
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                ))}
-                            </div>
-                            {images.length === 0 && (
-                                 <div className="text-center text-muted-foreground text-xs p-8 border-2 border-dashed rounded-md">
-                                    <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
-                                    <p>{t('noImagesAdded')}</p>
-                                </div>
-                            )}
-                            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
-                            <Button variant="outline" size="sm" className="w-full" onClick={triggerFileSelect}>
-                                <Plus className="mr-2 h-4 w-4"/> {t('addImage')}
-                            </Button>
-                        </div>
-                         <div className="flex flex-col gap-2 pt-4">
-                            <Button onClick={handleSaveChanges}>
-                                <Save className="mr-2 h-4 w-4"/> {t('saveChanges')}
-                            </Button>
-                            <Button variant="outline" onClick={() => router.push('/gallery')}>{t('cancel')}</Button>
-                        </div>
-                    </TabsContent>
-
-                    <TabsContent value="story" className="mt-6">
-                        <div className="space-y-4">
-                            <Button onClick={handleGenerateStory} disabled={isGeneratingStory} className="w-full shrink-0">
-                                {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Bot className="mr-2 h-4 w-4" />}
-                                {isGeneratingStory ? t('generating') : (story ? t('regenerateStory') : t('generateStory'))}
-                            </Button>
-                            
-                            {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse py-4">{t('writingStory')}</p>}
-                            
-                            {story && (
-                                <div className="relative p-4 border rounded bg-muted/30 space-y-2">
-                                    <p className="text-xs whitespace-pre-wrap">{story}</p>
-                                    <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(story)}>
-                                        <Copy className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            )}
-
-                            {story && (
-                              <div className="flex gap-2 items-center p-4 border rounded">
-                                <Select onValueChange={setTargetLanguage} defaultValue={targetLanguage}>
-                                  <SelectTrigger className="w-[150px] !text-xs h-9">
-                                    <Languages className="h-3 w-3 mr-1"/>
-                                    <SelectValue placeholder={t('language')} />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {languageOptions.map(lang => (
-                                      <SelectItem key={lang.value} value={lang.value} className="!text-xs">
-                                        {lang.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <Button onClick={handleTranslateStory} disabled={isTranslating} size="sm" variant="outline" className="flex-1 h-9">
-                                  {isTranslating ? <Loader className="animate-spin h-4 w-4" /> : t('translate')}
-                                </Button>
-                              </div>
-                            )}
-                            
-                            {(isTranslating || translatedStory) && (
-                              <div className="relative p-4 border rounded bg-muted/30">
-                                  {isTranslating && !translatedStory ? (
-                                      <p className="text-xs text-center animate-pulse">{t('translating')}</p>
-                                  ) : (
-                                     <p className="text-xs whitespace-pre-wrap">{translatedStory}</p>
-                                  )}
-                                {translatedStory && (
-                                  <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(translatedStory)}>
-                                    <Copy className="h-4 w-4" />
-                                  </Button>
-                                )}
-                              </div>
-                            )}
-
-                             <div className="flex flex-col gap-2 pt-4">
-                                <Button onClick={handleSaveChanges}>
-                                    <Save className="mr-2 h-4 w-4"/> {t('saveChanges')}
-                                </Button>
-                                <Button variant="outline" onClick={() => router.push('/gallery')}>{t('cancel')}</Button>
-                            </div>
-                        </div>
-                    </TabsContent>
-
-                    <TabsContent value="prompt" className="mt-6">
-                        <div className="space-y-4">
-                            <div>
-                                <h3 className="text-sm uppercase mb-2 text-muted-foreground">{t('originalPrompt')}</h3>
-                                <div className="relative p-3 border rounded bg-muted/30">
-                                    <p className="text-xs whitespace-pre-wrap">{originalPrompt}</p>
-                                    <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(originalPrompt)}>
-                                        <Copy className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            </div>
-
-                            <Button onClick={handleImprovePrompt} disabled={isImproving} className="w-full">
-                                {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                                {isImproving ? t('improving') : t('improveWithAi')}
-                            </Button>
-
-                            {(isImproving || improvedPrompt) && (
-                                <div>
-                                    <h3 className="text-sm uppercase mb-2 text-muted-foreground">{t('improvedPrompt')}</h3>
-                                    <div className="relative p-3 border rounded bg-muted/30">
-                                        {isImproving && !improvedPrompt ? (
-                                            <p className="text-xs text-center animate-pulse">{t('generating')}</p>
-                                        ) : (
-                                            <p className="text-xs whitespace-pre-wrap">{improvedPrompt}</p>
-                                        )}
-                                        {improvedPrompt && (
-                                            <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(improvedPrompt)}>
-                                                <Copy className="h-4 w-4" />
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </TabsContent>
-                </Tabs>
+                    <div className="flex flex-col gap-2 pt-4">
+                        <Button onClick={handleSaveChanges}>
+                            <Save className="mr-2 h-4 w-4"/> {t('saveChanges')}
+                        </Button>
+                        <Button variant="outline" onClick={() => router.push('/gallery')}>{t('cancel')}</Button>
+                    </div>
+                </div>
             </div>
         </main>
     );
@@ -377,5 +157,3 @@ export default function EditPageSuspenseWrapper() {
         </Suspense>
     );
 }
-
-    

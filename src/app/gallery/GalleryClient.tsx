@@ -6,9 +6,9 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Upload, Share2, Import } from 'lucide-react';
+import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from '@/components/ui/carousel';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
@@ -26,7 +26,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
     const { toast } = useToast();
     const [isImproving, setIsImproving] = useState(false);
     const [improvedPrompt, setImprovedPrompt] = useState('');
-    const originalPrompt = resolvePrompt(preset.config);
+    const originalPrompt = resolvePrompt(preset.baseConfig);
 
     const handleImprovePrompt = async () => {
         setIsImproving(true);
@@ -104,7 +104,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
   const { toast } = useToast();
-  const generatedPrompt = resolvePrompt(preset.config);
+  const generatedPrompt = resolvePrompt(preset.baseConfig);
 
   useEffect(() => {
     setStory(preset.story || '');
@@ -263,7 +263,7 @@ function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: 
             const decodedString = decodeURIComponent(atob(importString));
             const preset = JSON.parse(decodedString) as Preset;
             
-            if (preset.name && preset.config) {
+            if (preset.name && preset.baseConfig) {
                 onImport(preset);
                 toast({ title: t('toastImportSuccess'), description: t('toastImportSuccessDesc', { name: preset.name }) });
             } else {
@@ -306,23 +306,14 @@ export default function GalleryClient() {
   const { toast } = useToast();
   const { t, setLanguage, currentLanguage } = useI18n();
   const [presets, setPresets] = useState<Preset[]>([]);
+  const [carouselApis, setCarouselApis] = useState<Record<string, CarouselApi | undefined>>({});
   const router = useRouter();
 
   useEffect(() => {
     try {
       const storedPacks = localStorage.getItem(PRESETS_STORAGE_KEY);
       if (storedPacks) {
-        const loadedPresets = JSON.parse(storedPacks);
-        const migratedPresets = loadedPresets.map((p: any) => {
-          if (p.image && !p.images) {
-            return { ...p, images: [p.image], image: undefined };
-          }
-          if (!p.images) {
-            return { ...p, images: [] };
-          }
-          return p;
-        });
-        setPresets(migratedPresets);
+        setPresets(JSON.parse(storedPacks));
       }
     } catch (error) {
       console.error("Failed to load presets from localStorage", error);
@@ -338,8 +329,14 @@ export default function GalleryClient() {
     toast({ title: t('toastDeleted'), description: t('toastDeletedDesc', { name: packNameToDelete })});
   };
 
-  const handleLoadCharacter = (preset: Preset) => {
-    router.push(`/gallery/edit?character=${encodeURIComponent(preset.name)}`);
+  const handleEditCharacter = (presetName: string) => {
+    router.push(`/gallery/edit?character=${encodeURIComponent(presetName)}`);
+  };
+
+  const handleLoadImageInCreator = (presetName: string) => {
+    const api = carouselApis[presetName];
+    const imageIndex = api ? api.selectedScrollSnap() : 0;
+    router.push(`/creator?load=${encodeURIComponent(presetName)}&imageIndex=${imageIndex}`);
   };
 
   const handleStoryUpdate = (presetName: string, newStory: string) => {
@@ -404,13 +401,13 @@ export default function GalleryClient() {
                   <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || t('noStory')}</CardDescription>
               </CardHeader>
               <CardContent className="flex-grow flex items-center justify-center bg-black/20 p-0">
-                  <Carousel className="w-full">
+                  <Carousel className="w-full" setApi={(api) => setCarouselApis(prev => ({...prev, [preset.name]: api}))}>
                     <CarouselContent>
                       {preset.images && preset.images.length > 0 ? (
                         preset.images.map((img, index) => (
                           <CarouselItem key={index}>
                             <div className="p-1 flex items-center justify-center h-[250px]">
-                              <Image src={img} alt={`${preset.name} - Image ${index + 1}`} width={250} height={250} className="object-contain max-h-full w-auto"/>
+                              <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} width={250} height={250} className="object-contain max-h-full w-auto"/>
                             </div>
                           </CarouselItem>
                         ))
@@ -435,7 +432,7 @@ export default function GalleryClient() {
                   <Button variant="destructive" size="icon" onClick={() => handleDeletePreset(preset.name)}>
                     <Trash2 className="h-4 w-4"/>
                   </Button>
-                  <Button variant="outline" size="icon" onClick={() => handleLoadCharacter(preset)}>
+                  <Button variant="outline" size="icon" onClick={() => handleEditCharacter(preset.name)}>
                     <Pencil className="h-4 w-4"/>
                   </Button>
                   <Dialog>
@@ -456,8 +453,8 @@ export default function GalleryClient() {
                       </DialogTrigger>
                       <ExportDialog preset={preset} t={t} />
                   </Dialog>
-                  <Button size="icon" onClick={() => router.push(`/creator?load=${encodeURIComponent(preset.name)}`)}>
-                      <Upload className="h-4 w-4" />
+                  <Button size="icon" onClick={() => handleLoadImageInCreator(preset.name)} title={t('editImagePrompt')}>
+                      <Wand2 className="h-4 w-4" />
                   </Button>
               </CardFooter>
             </Card>
