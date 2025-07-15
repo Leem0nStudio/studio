@@ -91,7 +91,9 @@ function EditClient() {
             }
             reader.readAsDataURL(file);
         }
-        event.target.value = '';
+        if (event.target) {
+            event.target.value = '';
+        }
     };
 
     const triggerFileSelect = () => fileInputRef.current?.click();
@@ -107,7 +109,10 @@ function EditClient() {
         }
 
         const updatedPreset: Preset = { ...character, name: name.trim(), seed, images, story };
-        const updatedPresets = presets.map(p => p.name === character.name ? updatedPreset : p);
+        
+        const updatedPresets = presets.map(p => 
+            p.name === character.name || p.name === updatedPreset.name ? updatedPreset : p
+        );
         
         localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
         toast({ title: 'Character Updated!', description: `"${name}" has been saved.` });
@@ -374,7 +379,7 @@ function EditClient() {
 }
 
 // Wrap the client component in Suspense to handle dynamic rendering of search params
-export default function EditPageSuspenseWrapper() {
+export default function EditPage() {
     return (
         <Suspense fallback={<div>Loading...</div>}>
             <EditClient />
