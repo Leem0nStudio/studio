@@ -55,6 +55,7 @@ export default function FeedClient() {
   const { user, loading: authLoading, signInWithGoogle } = useAuth();
 
   const presetsQuery = useMemo(() => {
+    if (!firestore) return undefined;
     return query(collection(firestore, 'presets'), where('isPublic', '==', true));
   }, []);
 

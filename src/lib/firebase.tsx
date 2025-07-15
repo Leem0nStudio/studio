@@ -40,7 +40,7 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const [user, loadingFromHook, error] = auth ? useAuthState(auth) : [null, false, undefined];
+    const [user, loadingFromHook, error] = auth ? useAuthState(auth) : [null, true, undefined];
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -55,7 +55,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 
     const signInWithGoogle = async () => {
-      if (!auth || !provider || !firestore) {
+      if (!isFirebaseConfigured || !auth || !provider || !firestore) {
           console.error("Firebase not configured correctly for sign-in.");
           return;
       };
