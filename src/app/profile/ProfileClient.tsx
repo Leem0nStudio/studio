@@ -1,12 +1,12 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader, Languages, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Upload, Trash2, Save, Wand2, Loader, Languages, Eye, EyeOff, LogOut } from 'lucide-react';
 import type { DataPack } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,23 +18,35 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { formatYaml } from '@/ai/flows/format-yaml-flow';
-import { useApiKey } from '@/hooks/useApiKey';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/lib/firebase';
+import { useUserData } from '@/hooks/useUserData';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
 
 export default function ProfileClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { toast } = useToast();
   const { dataPacks, loading, error, addDataPack, deleteDataPack } = useDataPacks();
-  const { apiKey, setApiKey, deleteApiKey, isLoaded: isApiKeyLoaded } = useApiKey();
+  const { user, signOut } = useAuth();
+  const { userData, updateUserData, loading: userDataLoading } = useUserData();
   
   const [newPackContent, setNewPackContent] = useState('');
   const [newPackName, setNewPackName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isFormatting, setIsFormatting] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
-  const [tempApiKey, setTempApiKey] = useState(apiKey || '');
+  const [tempApiKey, setTempApiKey] = useState('');
+  
+  useEffect(() => {
+    if (userData?.apiKey) {
+      setTempApiKey(userData.apiKey);
+    } else {
+      setTempApiKey('');
+    }
+  }, [userData]);
 
 
   const triggerFileSelect = () => {
@@ -92,7 +104,7 @@ export default function ProfileClient() {
       return;
     }
 
-    if (!apiKey) {
+    if (!userData?.apiKey) {
       toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
       return;
     }
@@ -111,22 +123,20 @@ export default function ProfileClient() {
   };
 
   const handleSaveApiKey = () => {
-    if (tempApiKey) {
-      setApiKey(tempApiKey);
-      toast({ title: t('toastApiKeySaved'), description: t('toastApiKeySavedDesc') });
-    } else {
-        handleDeleteApiKey();
-    }
+    updateUserData({ apiKey: tempApiKey });
+    toast({ title: t('toastApiKeySaved'), description: t('toastApiKeySavedDesc') });
   };
 
   const handleDeleteApiKey = () => {
-    deleteApiKey();
+    updateUserData({ apiKey: '' });
     setTempApiKey('');
     toast({ title: t('toastApiKeyDeleted'), description: t('toastApiKeyDeletedDesc') });
   };
   
   const toggleLanguage = () => {
-    setLanguage(currentLanguage === 'en' ? 'es' : 'en');
+    const newLang = currentLanguage === 'en' ? 'es' : 'en';
+    setLanguage(newLang);
+    updateUserData({ language: newLang });
   }
 
   const renderDataPacks = () => {
@@ -180,11 +190,27 @@ export default function ProfileClient() {
             </Link>
             <h1 className="text-2xl uppercase">{t('profile')}</h1>
         </div>
-        <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
+        <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
+            <Button variant="outline" size="sm" onClick={signOut}><LogOut className="h-4 w-4 mr-2"/> {t('signOut')}</Button>
+        </div>
       </div>
+      
+      {user && (
+         <div className="flex items-center gap-4 p-4 mb-8 border-2 bg-card">
+            <Avatar className="h-16 w-16">
+                <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'User'} />
+                <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
+            </Avatar>
+            <div>
+                <h2 className="text-lg uppercase">{user.displayName}</h2>
+                <p className="text-sm text-muted-foreground">{user.email}</p>
+            </div>
+        </div>
+      )}
+
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        
         <div className="space-y-8">
              <Card>
               <CardHeader>
@@ -202,6 +228,7 @@ export default function ProfileClient() {
                         onChange={(e) => setTempApiKey(e.target.value)}
                         placeholder={t('apiKeyPlaceholder')}
                         className="pr-10"
+                        disabled={userDataLoading}
                       />
                       <Button
                         variant="ghost"
@@ -215,11 +242,11 @@ export default function ProfileClient() {
                 </div>
               </CardContent>
               <CardFooter className="flex gap-2">
-                <Button onClick={handleSaveApiKey} className="flex-1">
+                <Button onClick={handleSaveApiKey} className="flex-1" disabled={userDataLoading}>
                   <Save className="mr-2 h-4 w-4"/>
                   {t('saveKey')}
                 </Button>
-                <Button onClick={handleDeleteApiKey} variant="destructive" className="flex-1">
+                <Button onClick={handleDeleteApiKey} variant="destructive" className="flex-1" disabled={userDataLoading || !tempApiKey}>
                   <Trash2 className="mr-2 h-4 w-4"/>
                   {t('deleteKey')}
                 </Button>
@@ -276,7 +303,7 @@ export default function ProfileClient() {
                 variant="outline" 
                 size="sm" 
                 onClick={handleFormatYaml} 
-                disabled={isFormatting || !newPackContent || !isApiKeyLoaded || !apiKey}
+                disabled={isFormatting || !newPackContent || !userData?.apiKey}
                 className="absolute top-2 right-2"
               >
                 {isFormatting ? <Loader className="animate-spin h-4 w-4" /> : <Wand2 className="h-4 w-4 mr-1"/>}

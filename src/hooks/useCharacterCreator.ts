@@ -7,8 +7,8 @@ import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { useUserData } from './useUserData';
 
-const CONTENT_MODE_KEY = 'content_mode';
 const MULTI_SELECT_CATEGORIES = ['Enhancer'];
 
 interface UseCharacterCreatorProps {
@@ -28,23 +28,17 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [contentMode, setContentModeState] = useState<'sfw' | 'nsfw'>('sfw');
+  const { userData, updateUserData } = useUserData();
   const [seed, setSeed] = useState('');
   const [originalLoadedPreset, setOriginalLoadedPreset] = useState<Preset | null>(null);
+  
+  const contentMode = useMemo(() => userData?.contentMode || 'sfw', [userData]);
   
   const isCategoryMultiSelect = useCallback((category: string) => {
     return MULTI_SELECT_CATEGORIES.includes(category);
   }, []);
 
   useEffect(() => {
-    const savedMode = localStorage.getItem(CONTENT_MODE_KEY);
-    if (savedMode === 'nsfw' || savedMode === 'sfw') {
-      setContentModeState(savedMode);
-    } else {
-      localStorage.setItem(CONTENT_MODE_KEY, 'sfw');
-      setContentModeState('sfw');
-    }
-    
     if (!presets) return;
 
     const presetToLoadId = searchParams.get('load');
@@ -67,8 +61,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
   }, [presets]);
 
   const setContentMode = (mode: 'sfw' | 'nsfw') => {
-      localStorage.setItem(CONTENT_MODE_KEY, mode);
-      setContentModeState(mode);
+      updateUserData({ contentMode: mode });
       setConfig({ Gender: config.Gender || 'Female' });
   };
 
@@ -229,7 +222,8 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
             name: trimmedName,
             baseConfig: config,
             images: [imageToSave],
-            story: ''
+            story: '',
+            isPublic: false
         };
         addPreset(newPreset).then(() => {
           toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: trimmedName }) });

@@ -2,6 +2,7 @@
 'use client';
 
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { useUserData } from '@/hooks/useUserData';
 
 const translations = {
   en: {
@@ -34,13 +35,18 @@ const translations = {
     'dataPacks': 'Data Packs',
     'profile': 'Profile',
     'settings': 'Settings',
-
+    'signOut': 'Sign Out',
+    'signIn': 'Sign In',
+    'signInWithGoogle': 'Sign In with Google',
+    'signInPrompt': 'Welcome!',
+    'signInPromptDesc': 'Sign in to begin creating and managing your characters.',
+    
     // Toggle Language
     'toggleLanguage': 'Change language',
 
     // Main Page
     'welcomeTitle': 'Welcome to Character Engine!',
-    'welcomeDescription': 'This application allows character creation and can generate content that is not suitable for all audiences (NSFW).<br /><br />Please choose your experience mode. This preference will be saved in your browser.',
+    'welcomeDescription': 'This application allows character creation and can generate content that is not suitable for all audiences (NSFW).<br /><br />Please choose your experience mode. This preference will be saved to your account.',
     'nsfwMode': 'Unfiltered Mode (NSFW)',
     'sfwMode': 'Safe Mode (SFW)',
     'appSubtitle': 'Your creative suite for character design and storytelling.',
@@ -48,7 +54,7 @@ const translations = {
     'createCharacterDescription': 'Design a new character from scratch with a wide range of options and custom data packs.',
     'characterGallery': 'Character Gallery',
     'characterGalleryDescription': 'View, manage, and generate stories for your saved characters.',
-    'profileDescription': 'Manage your custom data packs and API keys.',
+    'profileDescription': 'Manage your account, data packs, and API keys.',
 
     // Creator Page
     'newCharacter': 'New Character',
@@ -112,12 +118,12 @@ const translations = {
 
     // Profile Page
     'apiKeyManagement': 'API Key Management',
-    'apiKeyManagementDesc': 'Provide your own Google AI API key to use the generative features.',
+    'apiKeyManagementDesc': 'Provide your own Google AI API key to use the generative features. This key is stored securely in your user profile.',
     'apiKeyPlaceholder': 'Enter your Google AI API key',
     'saveKey': 'Save Key',
     'deleteKey': 'Delete Key',
     'existingDataPacks': 'Existing Data Packs',
-    'existingDataPacksDesc': 'Manage your locally stored data packs.',
+    'existingDataPacksDesc': 'Manage your cloud-synced data packs.',
     'viewing': 'Viewing: {name}',
     'noDataPacks': 'No data packs imported yet.',
     'createNewDataPack': 'Create New Data Pack',
@@ -131,9 +137,9 @@ const translations = {
     // Toasts
     'toastApiKeyMissing': 'API Key Missing. Please set your Google AI API key in your profile.',
     'toastApiKeySaved': 'API Key Saved!',
-    'toastApiKeySavedDesc': 'Your key has been saved in your browser.',
+    'toastApiKeySavedDesc': 'Your key has been saved to your profile.',
     'toastApiKeyDeleted': 'API Key Deleted!',
-    'toastApiKeyDeletedDesc': 'Your key has been removed from your browser.',
+    'toastApiKeyDeletedDesc': 'Your key has been removed from your profile.',
     'toastPromptImproved': 'Prompt improved!',
     'toastPromptImprovedDesc': 'The AI has refined your prompt.',
     'toastPromptImproveError': 'Could not improve the prompt at this time.',
@@ -203,13 +209,18 @@ const translations = {
     'dataPacks': 'Paquetes de Datos',
     'profile': 'Perfil',
     'settings': 'Configuración',
+    'signOut': 'Cerrar Sesión',
+    'signIn': 'Iniciar Sesión',
+    'signInWithGoogle': 'Iniciar Sesión con Google',
+    'signInPrompt': '¡Bienvenido!',
+    'signInPromptDesc': 'Inicia sesión para comenzar a crear y gestionar tus personajes.',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
 
     // Main Page
     'welcomeTitle': '¡Bienvenido a Character Engine!',
-    'welcomeDescription': 'Esta aplicación permite la creación de personajes y puede generar contenido que no es apto para todo público (NSFW).<br /><br />Por favor, elige tu modo de experiencia. Esta preferencia se guardará en tu navegador.',
+    'welcomeDescription': 'Esta aplicación permite la creación de personajes y puede generar contenido que no es apto para todo público (NSFW).<br /><br />Por favor, elige tu modo de experiencia. Esta preferencia se guardará en tu cuenta.',
     'nsfwMode': 'Modo Sin Filtro (NSFW)',
     'sfwMode': 'Modo Seguro (SFW)',
     'appSubtitle': 'Tu suite creativa para diseño de personajes y narración.',
@@ -217,7 +228,7 @@ const translations = {
     'createCharacterDescription': 'Diseña un nuevo personaje desde cero con una amplia gama de opciones y paquetes de datos personalizados.',
     'characterGallery': 'Galería de Personajes',
     'characterGalleryDescription': 'Visualiza, gestiona y genera historias para tus personajes guardados.',
-    'profileDescription': 'Gestiona tus paquetes de datos personalizados y claves de API.',
+    'profileDescription': 'Gestiona tu cuenta, paquetes de datos y claves de API.',
 
     // Creator Page
     'newCharacter': 'Nuevo Personaje',
@@ -281,12 +292,12 @@ const translations = {
 
     // Profile Page
     'apiKeyManagement': 'Gestión de Clave de API',
-    'apiKeyManagementDesc': 'Proporciona tu propia clave de API de Google AI para usar las funciones generativas.',
+    'apiKeyManagementDesc': 'Proporciona tu propia clave de API de Google AI para usar las funciones generativas. Esta clave se almacena de forma segura en tu perfil de usuario.',
     'apiKeyPlaceholder': 'Introduce tu clave de API de Google AI',
     'saveKey': 'Guardar Clave',
     'deleteKey': 'Eliminar Clave',
     'existingDataPacks': 'Paquetes de Datos Existentes',
-    'existingDataPacksDesc': 'Gestiona tus paquetes de datos almacenados localmente.',
+    'existingDataPacksDesc': 'Gestiona tus paquetes de datos sincronizados en la nube.',
     'viewing': 'Viendo: {name}',
     'noDataPacks': 'Aún no se han importado paquetes de datos.',
     'createNewDataPack': 'Crear Nuevo Paquete de Datos',
@@ -300,9 +311,9 @@ const translations = {
     // Toasts
     'toastApiKeyMissing': 'Falta la Clave de API. Por favor, configura tu clave de API de Google AI en tu perfil.',
     'toastApiKeySaved': '¡Clave de API Guardada!',
-    'toastApiKeySavedDesc': 'Tu clave ha sido guardada en tu navegador.',
+    'toastApiKeySavedDesc': 'Tu clave ha sido guardada en tu perfil.',
     'toastApiKeyDeleted': '¡Clave de API Eliminada!',
-    'toastApiKeyDeletedDesc': 'Tu clave ha sido eliminada de tu navegador.',
+    'toastApiKeyDeletedDesc': 'Tu clave ha sido eliminada de tu perfil.',
     'toastPromptImproved': '¡Prompt mejorado!',
     'toastPromptImprovedDesc': 'La IA ha refinado tu prompt.',
     'toastPromptImproveError': 'No se pudo mejorar el prompt en este momento.',
@@ -355,25 +366,18 @@ const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
 export const I18nProvider = ({ children }: { children: React.ReactNode }) => {
   const [currentLanguage, setCurrentLanguage] = useState<Language>('en');
+  const { userData } = useUserData();
 
   useEffect(() => {
-    try {
-      const savedLang = localStorage.getItem('language');
-      if (savedLang && (savedLang === 'en' || savedLang === 'es')) {
-        setCurrentLanguage(savedLang);
-      }
-    } catch (error) {
-        console.error("Could not access localStorage to get language.", error);
+    if (userData?.language) {
+      setCurrentLanguage(userData.language);
     }
-  }, []);
+  }, [userData?.language]);
 
   const setLanguage = (lang: Language) => {
-    try {
-      localStorage.setItem('language', lang);
-      setCurrentLanguage(lang);
-    } catch (error) {
-      console.error("Could not access localStorage to set language.", error);
-    }
+    // The actual update is now handled by the component calling this,
+    // which will then trigger the useEffect above.
+    setCurrentLanguage(lang);
   };
 
   const t = (key: string, options?: Record<string, string | number>): string => {

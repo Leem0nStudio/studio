@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { GalleryHorizontal, PlusCircle, User, ShieldCheck, ShieldAlert, Languages } from "lucide-react";
+import { GalleryHorizontal, PlusCircle, User, ShieldCheck, ShieldAlert, Languages, LogIn } from "lucide-react";
 import Link from "next/link";
 import {
   AlertDialog,
@@ -15,27 +15,32 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useI18n } from '@/lib/i18n.tsx';
-
-const CONTENT_MODE_KEY = 'content_mode';
+import { useAuth } from '@/lib/firebase';
+import { useUserData } from '@/hooks/useUserData';
 
 export default function DashboardPage() {
-  const [showModal, setShowModal] = useState(false);
   const { t, setLanguage, currentLanguage } = useI18n();
+  const { user, loading, signInWithGoogle } = useAuth();
+  const { userData, updateUserData, loading: userDataLoading } = useUserData();
+  const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
-    const mode = localStorage.getItem(CONTENT_MODE_KEY);
-    if (!mode) {
+    if (!loading && !userDataLoading && user && !userData?.contentMode) {
       setShowModal(true);
     }
-  }, []);
+  }, [user, loading, userData, userDataLoading]);
 
   const handleModeSelect = (mode: 'sfw' | 'nsfw') => {
-    localStorage.setItem(CONTENT_MODE_KEY, mode);
+    updateUserData({ contentMode: mode });
     setShowModal(false);
   };
   
   const toggleLanguage = () => {
-    setLanguage(currentLanguage === 'en' ? 'es' : 'en');
+    const newLang = currentLanguage === 'en' ? 'es' : 'en';
+    setLanguage(newLang);
+    if (user) {
+        updateUserData({ language: newLang });
+    }
   }
 
   return (
@@ -72,50 +77,68 @@ export default function DashboardPage() {
         <p className="text-muted-foreground mb-8">
           {t('appSubtitle')}
         </p>
+        
+        {!user && !loading && (
+          <div className="flex justify-center">
+            <Card className="max-w-sm">
+                <CardHeader>
+                    <CardTitle>{t('signInPrompt')}</CardTitle>
+                    <CardDescription>{t('signInPromptDesc')}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Button onClick={signInWithGoogle} className="w-full">
+                        <LogIn className="mr-2 h-4 w-4" /> {t('signInWithGoogle')}
+                    </Button>
+                </CardContent>
+            </Card>
+          </div>
+        )}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Link href="/creator">
-            <Card className="hover:border-primary hover:bg-primary/5 transition-all h-full">
-              <CardHeader>
-                <PlusCircle className="h-10 w-10 mx-auto mb-4 text-primary" />
-                <CardTitle>{t('createCharacter')}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription>
-                  {t('createCharacterDescription')}
-                </CardDescription>
-              </CardContent>
-            </Card>
-          </Link>
-          
-          <Link href="/gallery">
-            <Card className="hover:border-primary hover:bg-primary/5 transition-all h-full">
-              <CardHeader>
-                <GalleryHorizontal className="h-10 w-10 mx-auto mb-4 text-primary" />
-                <CardTitle>{t('characterGallery')}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription>
-                  {t('characterGalleryDescription')}
-                </CardDescription>
-              </CardContent>
-            </Card>
-          </Link>
+        {user && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Link href="/creator">
+              <Card className="hover:border-primary hover:bg-primary/5 transition-all h-full">
+                <CardHeader>
+                  <PlusCircle className="h-10 w-10 mx-auto mb-4 text-primary" />
+                  <CardTitle>{t('createCharacter')}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CardDescription>
+                    {t('createCharacterDescription')}
+                  </CardDescription>
+                </CardContent>
+              </Card>
+            </Link>
+            
+            <Link href="/gallery">
+              <Card className="hover:border-primary hover:bg-primary/5 transition-all h-full">
+                <CardHeader>
+                  <GalleryHorizontal className="h-10 w-10 mx-auto mb-4 text-primary" />
+                  <CardTitle>{t('characterGallery')}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CardDescription>
+                    {t('characterGalleryDescription')}
+                  </CardDescription>
+                </CardContent>
+              </Card>
+            </Link>
 
-          <Link href="/profile">
-            <Card className="hover:border-primary hover:bg-primary/5 transition-all h-full">
-              <CardHeader>
-                <User className="h-10 w-10 mx-auto mb-4 text-primary" />
-                <CardTitle>{t('profile')}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription>
-                  {t('profileDescription')}
-                </CardDescription>
-              </CardContent>
-            </Card>
-          </Link>
-        </div>
+            <Link href="/profile">
+              <Card className="hover:border-primary hover:bg-primary/5 transition-all h-full">
+                <CardHeader>
+                  <User className="h-10 w-10 mx-auto mb-4 text-primary" />
+                  <CardTitle>{t('profile')}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CardDescription>
+                    {t('profileDescription')}
+                  </CardDescription>
+                </CardContent>
+              </Card>
+            </Link>
+          </div>
+        )}
       </div>
     </main>
   );

@@ -39,5 +39,9 @@ export {
     Sparkle,
     Wind,
     Sun,
-    Moon
+    Moon,
+    LogIn,
+    LogOut,
+    ShieldCheck,
+    ShieldAlert
 } from 'lucide-react';
