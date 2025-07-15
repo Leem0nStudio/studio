@@ -35,7 +35,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType>({ user: null, loading: true });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const [user, loading, error] = useAuthState(auth);
+    const [user, loading, error] = auth ? useAuthState(auth) : [null, false, undefined];
 
     useEffect(() => {
         // This effect runs only on the client, after the component mounts.
