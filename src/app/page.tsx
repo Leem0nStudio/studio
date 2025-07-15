@@ -74,8 +74,8 @@ export default function DashboardPage() {
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Link href="/creator">
-            <Card className="hover:border-primary hover:bg-primary/5 transition-all h-full">
+          <Link href="/creator" passHref legacyBehavior>
+            <Card as="a" className="hover:border-primary hover:bg-primary/5 transition-all h-full">
               <CardHeader>
                 <PlusCircle className="h-10 w-10 mx-auto mb-4 text-primary" />
                 <CardTitle>{t('createCharacter')}</CardTitle>
@@ -88,8 +88,8 @@ export default function DashboardPage() {
             </Card>
           </Link>
           
-          <Link href="/gallery">
-            <Card className="hover:border-primary hover:bg-primary/5 transition-all h-full">
+          <Link href="/gallery" passHref legacyBehavior>
+            <Card as="a" className="hover:border-primary hover:bg-primary/5 transition-all h-full">
               <CardHeader>
                 <GalleryHorizontal className="h-10 w-10 mx-auto mb-4 text-primary" />
                 <CardTitle>{t('characterGallery')}</CardTitle>
@@ -102,8 +102,8 @@ export default function DashboardPage() {
             </Card>
           </Link>
 
-          <Link href="/profile">
-            <Card className="hover:border-primary hover:bg-primary/5 transition-all h-full">
+          <Link href="/profile" passHref legacyBehavior>
+            <Card as="a" className="hover:border-primary hover:bg-primary/5 transition-all h-full">
               <CardHeader>
                 <User className="h-10 w-10 mx-auto mb-4 text-primary" />
                 <CardTitle>{t('profile')}</CardTitle>
