@@ -3,12 +3,13 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useAuth } from '@/lib/firebase';
+import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { useI18n } from '@/lib/i18n';
-import { LogIn } from 'lucide-react';
+import { LogIn, AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LoginClient() {
   const { t } = useI18n();
@@ -50,8 +51,17 @@ export default function LoginClient() {
           <CardTitle className="text-2xl">{t('signInPrompt')}</CardTitle>
           <CardDescription>{t('signInPromptDesc')}</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button onClick={handleSignIn} className="w-full" disabled={loading}>
+        <CardContent className="space-y-4">
+          {!isFirebaseConfigured && (
+              <Alert variant="destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTitle>Error</AlertTitle>
+                  <AlertDescription>
+                      Firebase is not configured. Please add your credentials to the environment variables.
+                  </AlertDescription>
+              </Alert>
+          )}
+          <Button onClick={handleSignIn} className="w-full" disabled={loading || !isFirebaseConfigured}>
             <LogIn className="mr-2 h-4 w-4" />
             {t('signInWithGoogle')}
           </Button>
