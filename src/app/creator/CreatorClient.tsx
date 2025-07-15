@@ -204,12 +204,12 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     }
   };
   
-  const handleSaveAndExit = () => {
+  const handleSaveAndExit = async () => {
     if (!presetName) {
         toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive'});
         return;
     }
-    savePreset();
+    await savePreset();
     router.push('/gallery');
   }
 
