@@ -40,11 +40,13 @@ const translations = {
     'signInWithGoogle': 'Sign In with Google',
     'signInPrompt': 'Welcome!',
     'signInPromptDesc': 'Sign in to begin creating and managing your characters.',
+    'myDashboard': 'My Dashboard',
+    'viewDetails': 'View Details',
     
     // Toggle Language
     'toggleLanguage': 'Change language',
 
-    // Main Page
+    // Main Page / Feed
     'welcomeTitle': 'Welcome to Character Engine!',
     'welcomeDescription': 'This application allows character creation and can generate content that is not suitable for all audiences (NSFW).<br /><br />Please choose your experience mode. This preference will be saved to your account.',
     'nsfwMode': 'Unfiltered Mode (NSFW)',
@@ -55,6 +57,9 @@ const translations = {
     'characterGallery': 'Character Gallery',
     'characterGalleryDescription': 'View, manage, and generate stories for your saved characters.',
     'profileDescription': 'Manage your account, data packs, and API keys.',
+    'communityFeed': 'Community Feed',
+    'noPublicCharacters': 'No Public Characters Found',
+    'noPublicCharactersDesc': 'Be the first to share a character with the community!',
 
     // Creator Page
     'newCharacter': 'New Character',
@@ -214,11 +219,13 @@ const translations = {
     'signInWithGoogle': 'Iniciar Sesión con Google',
     'signInPrompt': '¡Bienvenido!',
     'signInPromptDesc': 'Inicia sesión para comenzar a crear y gestionar tus personajes.',
+    'myDashboard': 'Mi Panel',
+    'viewDetails': 'Ver Detalles',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
 
-    // Main Page
+    // Main Page / Feed
     'welcomeTitle': '¡Bienvenido a Character Engine!',
     'welcomeDescription': 'Esta aplicación permite la creación de personajes y puede generar contenido que no es apto para todo público (NSFW).<br /><br />Por favor, elige tu modo de experiencia. Esta preferencia se guardará en tu cuenta.',
     'nsfwMode': 'Modo Sin Filtro (NSFW)',
@@ -229,6 +236,9 @@ const translations = {
     'characterGallery': 'Galería de Personajes',
     'characterGalleryDescription': 'Visualiza, gestiona y genera historias para tus personajes guardados.',
     'profileDescription': 'Gestiona tu cuenta, paquetes de datos y claves de API.',
+    'communityFeed': 'Feed de la Comunidad',
+    'noPublicCharacters': 'No se Encontraron Personajes Públicos',
+    'noPublicCharactersDesc': '¡Sé el primero en compartir un personaje con la comunidad!',
 
     // Creator Page
     'newCharacter': 'Nuevo Personaje',

@@ -16,9 +16,9 @@ const firebaseConfig: FirebaseOptions = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-const isFirebaseConfigured = !!firebaseConfig.apiKey && firebaseConfig.apiKey !== 'YOUR_API_KEY';
+const isFirebaseConfigured = !!(firebaseConfig.apiKey && firebaseConfig.apiKey !== 'YOUR_API_KEY' && firebaseConfig.projectId);
 
-const app = !getApps().length && isFirebaseConfigured ? initializeApp(firebaseConfig) : (getApps().length > 0 ? getApp() : undefined);
+const app = isFirebaseConfigured ? (!getApps().length ? initializeApp(firebaseConfig) : getApp()) : undefined;
 const auth = app ? getAuth(app) : undefined;
 const firestore = app ? getFirestore(app) : undefined;
 const provider = auth ? new GoogleAuthProvider() : undefined;
@@ -40,10 +40,25 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const [user, loading, error] = auth ? useAuthState(auth) : [null, true, undefined];
+    const [user, loadingFromHook, error] = auth ? useAuthState(auth) : [null, false, undefined];
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        // If firebase is not configured, we stop loading and there's no user.
+        if (!isFirebaseConfigured) {
+            setLoading(false);
+            return;
+        }
+        // Otherwise, the loading state is determined by the hook.
+        setLoading(loadingFromHook);
+    }, [loadingFromHook]);
+
 
     const signInWithGoogle = async () => {
-      if (!auth || !provider || !firestore) return;
+      if (!auth || !provider || !firestore) {
+          console.error("Firebase not configured correctly for sign-in.");
+          return;
+      };
       try {
         const result = await signInWithPopup(auth, provider);
         const user = result.user;
@@ -74,7 +89,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     
     const value = {
       user,
-      loading: loading || !isFirebaseConfigured,
+      loading,
       error,
       signInWithGoogle,
       signOut
