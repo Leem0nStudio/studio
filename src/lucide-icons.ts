@@ -44,5 +44,6 @@ export {
     LogOut,
     ShieldCheck,
     ShieldAlert,
-    Globe
+    Globe,
+    Library
 } from 'lucide-react';

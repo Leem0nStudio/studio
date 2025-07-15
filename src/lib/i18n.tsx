@@ -86,7 +86,7 @@ const translations = {
     'saveCharacter': 'Save Character',
     'confirmSave': 'Confirm Save',
     'confirmSaveDesc': 'Are you sure you want to save "{name}"?',
-    'confirmAndExit': 'Confirm and Exit',
+    'saveAndExit': 'Save and Exit',
     'toggleContentMode': 'Switch to {mode} mode',
 
     // Gallery Page
@@ -272,7 +272,7 @@ const translations = {
     'saveCharacter': 'Guardar Personaje',
     'confirmSave': 'Confirmar Guardado',
     'confirmSaveDesc': '¿Estás seguro de que quieres guardar "{name}"?',
-    'confirmAndExit': 'Confirmar y Salir',
+    'saveAndExit': 'Guardar y Salir',
     'toggleContentMode': 'Cambiar a modo {mode}',
 
     // Gallery Page

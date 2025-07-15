@@ -5,7 +5,7 @@ import type { GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Wand2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Wand2, Library } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -29,6 +29,7 @@ import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { useApiKey } from '@/hooks/useApiKey';
+import { useRouter } from 'next/navigation';
 
 const wizardSteps = [
   { 
@@ -114,6 +115,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   const { presets, addPreset, updatePreset } = useCharacterPresets();
   const { dataPacks } = useDataPacks();
   const { apiKey, isLoaded: isApiKeyLoaded } = useApiKey();
+  const router = useRouter();
 
   const {
     config,
@@ -202,12 +204,13 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     }
   };
   
-  const handleSave = () => {
+  const handleSaveAndExit = () => {
     if (!presetName) {
         toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive'});
         return;
     }
     savePreset();
+    router.push('/gallery');
   }
 
   const handleCopy = (text: string) => {
@@ -375,7 +378,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
             <Button variant="ghost" size="icon" onClick={() => handleRandomize(currentStepInfo.categories)}><Dices /></Button>
             <Dialog>
               <DialogTrigger asChild>
-                <Button variant="ghost" size="icon"><Loader /></Button>
+                <Button variant="ghost" size="icon" title={t('loadCharacter')}><Library /></Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
@@ -445,9 +448,9 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                             <DialogClose asChild>
                                 <Button variant="outline">{t('cancel')}</Button>
                             </DialogClose>
-                             <Link href="/gallery" passHref>
-                                <Button onClick={handleSave}>{t('confirmAndExit')}</Button>
-                             </Link>
+                            <DialogClose asChild>
+                                <Button onClick={handleSaveAndExit}>{t('saveAndExit')}</Button>
+                            </DialogClose>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>

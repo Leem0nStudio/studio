@@ -187,7 +187,7 @@ export default function ProfileClient() {
     <div className="container mx-auto max-w-6xl p-4 font-body">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center">
-            <Link href="/">
+            <Link href="/gallery">
               <Button variant="ghost" size="icon" className="mr-2">
                 <ArrowLeft />
               </Button>
