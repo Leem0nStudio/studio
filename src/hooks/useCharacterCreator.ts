@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import type { CharacterConfiguration, Preset, CharacterOptions, DataPack, GenderCharacterOptions, CategoryOptions } from '@/lib/types';
+import type { CharacterConfiguration, Preset, CharacterOptions, DataPack, GenderCharacterOptions, CategoryOptions, CharacterImage } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
@@ -24,13 +24,12 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
   const [presets, setPresets] = useState<Preset[]>([]);
   const [dataPacks, setDataPacks] = useState<DataPack[]>([]);
   const [presetName, setPresetName] = useState('');
-  const [characterImage, setCharacterImage] = useState<string | undefined>(undefined);
-  const [seed, setSeed] = useState('');
-  const [contentMode, setContentModeState] = useState<'sfw' | 'nsfw'>('sfw');
+  const [characterImage, setCharacterImage] = useState<CharacterImage | undefined>(undefined);
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
-
+  const [contentMode, setContentModeState] = useState<'sfw' | 'nsfw'>('sfw');
+  
   const isCategoryMultiSelect = useCallback((category: string) => {
     return MULTI_SELECT_CATEGORIES.includes(category);
   }, []);
@@ -53,9 +52,14 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
       if (presetToLoadName) {
         const presetToLoad = loadedPresets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
         if (presetToLoad) {
-          handleLoadPreset(presetToLoad, false);
-          const newPath = window.location.pathname;
-          router.replace(newPath, { scroll: false });
+          const imageIndexToLoad = searchParams.get('imageIndex');
+          const image = imageIndexToLoad ? presetToLoad.images[parseInt(imageIndexToLoad, 10)] : undefined;
+          handleLoadPreset(presetToLoad, image, false);
+
+          const newUrl = new URL(window.location.href);
+          newUrl.searchParams.delete('load');
+          newUrl.searchParams.delete('imageIndex');
+          router.replace(newUrl.toString(), { scroll: false });
         }
       }
     } catch (error) {
@@ -140,16 +144,22 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
 
   }, [dataPacks, characterOptions, selectedGender]);
 
+  const handleLoadPreset = (presetToLoad: Preset, imageToLoad?: CharacterImage, showToast = true) => {
+    if (imageToLoad) {
+      setConfig(imageToLoad.config);
+      setPresetName(presetToLoad.name);
+      setCharacterImage(imageToLoad);
+    } else {
+      setConfig(presetToLoad.baseConfig);
+      setPresetName(presetToLoad.name);
+      setCharacterImage(presetToLoad.images?.[0]);
+    }
 
-  const handleLoadPreset = (presetToLoad: Preset, showToast = true) => {
-    setConfig(presetToLoad.config);
-    setCharacterImage(presetToLoad.images?.[0]);
-    setPresetName(presetToLoad.name);
-    setSeed(presetToLoad.seed || '');
     if (showToast) {
         toast({ title: t('toastCharacterLoaded'), description: t('toastCharacterLoadedDesc', { name: presetToLoad.name }) });
     }
   };
+
 
   const handleOptionSelect = (category: string, value: string) => {
     const newConfig = { ...config };
@@ -175,7 +185,12 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
   const handleImageUpload = (file: File) => {
     const reader = new FileReader();
     reader.onload = (e) => {
-      setCharacterImage(e.target?.result as string);
+      const newUrl = e.target?.result as string;
+      if (characterImage) {
+        setCharacterImage({ ...characterImage, url: newUrl, config: config });
+      } else {
+        setCharacterImage({ url: newUrl, config: config, seed: '' });
+      }
       toast({ title: t('toastImageUploaded') });
     };
     reader.onerror = () => {
@@ -189,15 +204,39 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
       toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
       return;
     }
-    const existingPreset = presets.find(p => p.name === presetName);
-    const newPreset: Preset = { 
-        name: presetName, 
-        config, 
-        images: characterImage ? [characterImage] : (existingPreset?.images || []),
-        story: existingPreset?.story || '',
-        seed: seed,
-    };
-    const updatedPresets = [...presets.filter(p => p.name !== presetName), newPreset];
+    const currentSeed = searchParams.get('seed') || characterImage?.seed || '';
+
+    let updatedPresets;
+    const existingPresetIndex = presets.findIndex(p => p.name === presetName);
+
+    if (existingPresetIndex > -1) {
+      // Update existing preset
+      const updatedPreset = { ...presets[existingPresetIndex] };
+      updatedPreset.baseConfig = { ...updatedPreset.baseConfig, ...config };
+
+      if (characterImage) {
+        const existingImageIndex = updatedPreset.images.findIndex(img => img.url === characterImage.url);
+        if (existingImageIndex > -1) {
+          // Update existing image
+          updatedPreset.images[existingImageIndex] = { ...characterImage, config, seed: currentSeed };
+        } else {
+          // Add new image
+          updatedPreset.images.push({ ...characterImage, config, seed: currentSeed });
+        }
+      }
+      updatedPresets = [...presets];
+      updatedPresets[existingPresetIndex] = updatedPreset;
+    } else {
+      // Create new preset
+      const newPreset: Preset = {
+        name: presetName.trim(),
+        baseConfig: config,
+        images: characterImage ? [{ ...characterImage, config, seed: currentSeed }] : [],
+        story: ''
+      };
+      updatedPresets = [...presets, newPreset];
+    }
+    
     setPresets(updatedPresets);
     localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedPresets));
     toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: presetName }) });
@@ -245,8 +284,6 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
     handleLoadPreset,
     generatedPrompt,
     handleRandomize,
-    seed,
-    setSeed,
     getOptionsForCategory,
     isCategoryMultiSelect,
     contentMode,
