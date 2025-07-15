@@ -19,11 +19,16 @@ const nextConfig = {
     ],
   },
   webpack: (config, { isServer }) => {
-    // This is to prevent the "Module not found: Can't resolve 'fs'" error
+    // This is to prevent "Module not found" errors for Node.js modules
     // when using server-side packages on the client.
     if (!isServer) {
       config.resolve.fallback = {
+        ...config.resolve.fallback,
         fs: false,
+        tls: false,
+        net: false,
+        dns: false,
+        child_process: false,
       };
     }
     return config;
