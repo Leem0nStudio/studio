@@ -55,8 +55,10 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
         if (presetToLoad) {
           const imageIndexToLoad = searchParams.get('imageIndex');
           const image = imageIndexToLoad !== null && presetToLoad.images ? presetToLoad.images[parseInt(imageIndexToLoad, 10)] : undefined;
+          
           handleLoadPreset(presetToLoad, image, false);
 
+          // Clean up URL params after loading
           const newUrl = new URL(window.location.href);
           newUrl.searchParams.delete('load');
           newUrl.searchParams.delete('imageIndex');
@@ -202,43 +204,36 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacter
       toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
       return;
     }
-     if (!characterImage || !characterImage.url) {
-      toast({ title: t('error'), description: t('toastImageRequired'), variant: 'destructive' });
-      return;
-    }
 
-    const updatedImageObject: CharacterImage = {
-        url: characterImage.url,
-        config: config,
-        seed: seed,
-    };
+    const imageToSave: CharacterImage = characterImage ? 
+      { ...characterImage, config, seed } : 
+      { url: `https://placehold.co/400x400.png?text=${encodeURIComponent(presetName)}`, config, seed };
 
     let updatedPresets;
-    const existingPresetIndex = presets.findIndex(p => p.name === presetName);
+    const existingPresetIndex = presets.findIndex(p => p.name === presetName.trim());
 
     if (existingPresetIndex > -1) {
       // Update existing preset
       const updatedPreset = { ...presets[existingPresetIndex] };
-      updatedPreset.baseConfig = { ...updatedPreset.baseConfig, ...config };
+      updatedPreset.baseConfig = { ...updatedPreset.baseConfig, ...config }; // Update base config
 
-      const existingImageIndex = updatedPreset.images.findIndex(img => img.url === updatedImageObject.url);
+      const existingImageIndex = updatedPreset.images.findIndex(img => img.url === characterImage?.url);
 
       if (existingImageIndex > -1) {
         // This exact image URL exists, update it.
-        updatedPreset.images[existingImageIndex] = updatedImageObject;
+        updatedPreset.images[existingImageIndex] = imageToSave;
       } else {
         // This is a new image for an existing character.
-        updatedPreset.images.push(updatedImageObject);
+        updatedPreset.images.push(imageToSave);
       }
       updatedPresets = [...presets];
       updatedPresets[existingPresetIndex] = updatedPreset;
-
     } else {
       // Create new preset
       const newPreset: Preset = {
         name: presetName.trim(),
         baseConfig: config,
-        images: [updatedImageObject],
+        images: [imageToSave],
         story: ''
       };
       updatedPresets = [...presets, newPreset];

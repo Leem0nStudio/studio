@@ -25,10 +25,11 @@ const translations = {
     'details': 'Details',
     'story': 'Story',
     'prompt': 'Prompt',
-    'editImagePrompt': 'Edit Image/Prompt',
-    'editBaseCharacter': 'Edit Base Character',
+    'editImagePrompt': 'Edit Prompt',
+    'editBaseCharacter': 'Edit Base Traits',
     'baseCharacter': 'Base Character',
     'baseCharacterDesc': 'Edit the core traits of this character. This will not affect existing images.',
+    'delete': 'Delete',
 
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -57,7 +58,7 @@ const translations = {
     'imageSeed': 'Image Seed (Optional)',
     'imageSeedPlaceholder': 'Enter the image seed...',
     'characterImage': 'Character Image',
-    'noImage': 'No Image',
+    'noImage': 'No Image Uploaded',
     'uploadImage': 'Upload Image',
     'promptPreview': 'Prompt Preview',
     'improve': 'Improve',
@@ -168,7 +169,6 @@ const translations = {
     'toastCharacterSaved': 'Character Saved!',
     'toastCharacterSavedDesc': '"{name}" has been saved.',
     'toastCharacterRandomized': 'Character randomized!',
-    'toastImageRequired': 'Image Required',
   },
   es: {
     // General
@@ -191,11 +191,11 @@ const translations = {
     'details': 'Detalles',
     'story': 'Historia',
     'prompt': 'Prompt',
-    'editImagePrompt': 'Editar Imagen/Prompt',
-    'editBaseCharacter': 'Editar Personaje Base',
+    'editImagePrompt': 'Editar Prompt',
+    'editBaseCharacter': 'Editar Rasgos Base',
     'baseCharacter': 'Personaje Base',
     'baseCharacterDesc': 'Edita los rasgos principales de este personaje. Esto no afectará a las imágenes existentes.',
-
+    'delete': 'Eliminar',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
@@ -224,7 +224,7 @@ const translations = {
     'imageSeed': 'Seed de Imagen (Opcional)',
     'imageSeedPlaceholder': 'Introduce el seed de la imagen...',
     'characterImage': 'Imagen del Personaje',
-    'noImage': 'Sin Imagen',
+    'noImage': 'No se ha subido imagen',
     'uploadImage': 'Subir Imagen',
     'promptPreview': 'Vista Previa del Prompt',
     'improve': 'Mejorar',
@@ -335,7 +335,6 @@ const translations = {
     'toastCharacterSaved': '¡Personaje Guardado!',
     'toastCharacterSavedDesc': '"{name}" ha sido guardado.',
     'toastCharacterRandomized': '¡Personaje aleatorizado!',
-    'toastImageRequired': 'Se requiere una imagen',
   },
 };
 

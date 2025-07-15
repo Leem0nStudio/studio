@@ -17,19 +17,20 @@ export type CharacterConfiguration = {
   [category:string]: string | string[]; // Allow string or array of strings for multi-select
 };
 
+export interface CharacterImage {
+  url: string;
+  config: CharacterConfiguration;
+  seed: string;
+}
+
 export interface Preset {
   name: string;
-  config: CharacterConfiguration;
-  images?: string[]; // Changed from image: string to images: string[]
+  baseConfig: CharacterConfiguration;
+  images: CharacterImage[];
   story?: string;
-  seed?: string;
 }
 
 export interface DataPack {
     name: string;
     yamlContent: string;
 }
-
-    
-
-    

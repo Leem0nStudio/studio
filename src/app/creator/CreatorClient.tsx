@@ -259,8 +259,8 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
             <label className="text-xs uppercase text-muted-foreground">{t('characterImage')}</label>
             <Card>
                 <CardContent className="p-4 flex items-center justify-center min-h-[150px]">
-                    {characterImage ? (
-                        <Image src={characterImage} alt="Character" width={150} height={150} className="object-contain max-h-[150px] w-auto"/>
+                    {characterImage?.url ? (
+                        <Image src={characterImage.url} alt="Character" width={150} height={150} className="object-contain max-h-[150px] w-auto"/>
                     ) : (
                         <div className="text-center text-muted-foreground text-xs">
                             <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
@@ -439,5 +439,3 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     </main>
   );
 }
-
-    
