@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { I18nProvider } from '@/lib/i18n.tsx';
-import { AuthProvider } from '@/lib/firebase';
+import { AuthProvider } from '@/lib/firebase.tsx';
 
 export const metadata: Metadata = {
   title: 'Character Engine',

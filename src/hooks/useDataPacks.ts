@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { DataPack } from '@/lib/types';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, addDoc, deleteDoc, doc, query, where } from 'firebase/firestore';
-import { useAuth, firestore } from '@/lib/firebase';
+import { useAuth, firestore } from '@/lib/firebase.tsx';
 
 const DATAPACKS_COLLECTION = 'datapacks';
 

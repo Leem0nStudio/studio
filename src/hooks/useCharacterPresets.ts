@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { Preset } from '@/lib/types';
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { collection, addDoc, updateDoc, deleteDoc, doc, query, where } from 'firebase/firestore';
-import { useAuth, firestore } from '@/lib/firebase';
+import { useAuth, firestore } from '@/lib/firebase.tsx';
 
 const PRESETS_COLLECTION = 'presets';
 

@@ -21,11 +21,6 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
 const firestore = getFirestore(app);
 
-// Sign in anonymously
-signInAnonymously(auth).catch((error) => {
-  console.error("Anonymous sign-in failed:", error);
-});
-
 // Auth Context
 interface AuthContextType {
     user: User | null | undefined;
@@ -37,6 +32,24 @@ const AuthContext = createContext<AuthContextType>({ user: null, loading: true }
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, loading, error] = useAuthState(auth);
+
+    useEffect(() => {
+        // This effect runs only on the client, after the component mounts.
+        // It attempts to sign in the user anonymously.
+        const signIn = async () => {
+            try {
+                await signInAnonymously(auth);
+            } catch (error) {
+                console.error("Anonymous sign-in failed:", error);
+            }
+        };
+        
+        if (!user && !loading) {
+            signIn();
+        }
+
+    }, [user, loading]);
+
 
     return (
         <AuthContext.Provider value={{ user, loading, error }}>
