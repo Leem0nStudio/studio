@@ -406,17 +406,15 @@ function CharacterCard({
           </DialogTrigger>
           <ExportDialog preset={preset} t={t} />
         </Dialog>
-        {isFirebaseConfigured && (
-            <Button 
-                variant="outline"
-                size="icon" 
-                onClick={() => onTogglePublic(preset)}
-                className={cn(preset.isPublic ? 'text-primary' : '')}
-                title={preset.isPublic ? t('makePrivate') : t('makePublic')}
-            >
-                <Globe className="h-4 w-4"/>
-            </Button>
-        )}
+        <Button 
+            variant="outline"
+            size="icon" 
+            onClick={() => onTogglePublic(preset)}
+            className={cn(preset.isPublic ? 'text-primary' : '')}
+            title={preset.isPublic ? t('makePrivate') : t('makePublic')}
+        >
+            <Globe className="h-4 w-4"/>
+        </Button>
         <Button size="icon" onClick={handleLoad} title={t('editImagePrompt')}>
           <Wand2 className="h-4 w-4" />
         </Button>
@@ -457,6 +455,10 @@ export default function GalleryClient() {
   };
   
   const handleTogglePublic = (preset: Preset) => {
+    if (!isFirebaseConfigured) {
+        toast({ title: t('error'), description: 'This feature is only available in cloud mode.', variant: 'destructive' });
+        return;
+    }
     const updatedPreset = { ...preset, isPublic: !preset.isPublic };
     updatePreset(updatedPreset).then(() => {
       toast({
