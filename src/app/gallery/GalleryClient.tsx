@@ -215,7 +215,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
 
       {story && (
         <div className="flex gap-2 items-center p-4 border-t border-border shrink-0">
-          <Select onValueChange={setTargetLanguage} defaultValue={targetLanguage}>
+          <Select onValuechange={setTargetLanguage} defaultValue={targetLanguage}>
             <SelectTrigger className="w-[150px] !text-xs h-9">
               <Languages className="h-3 w-3 mr-1"/>
               <SelectValue placeholder={t('language')} />
