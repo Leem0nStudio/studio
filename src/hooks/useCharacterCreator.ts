@@ -8,6 +8,7 @@ import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useDataPacks } from './useDataPacks';
+import { useCharacterPresets } from './useCharacterPresets';
 
 const CONTENT_MODE_KEY = 'content_mode';
 const MULTI_SELECT_CATEGORIES = ['Enhancer'];
@@ -16,14 +17,12 @@ interface UseCharacterCreatorProps {
   sfwOptions: GenderCharacterOptions;
   nsfwOptions: GenderCharacterOptions;
   t: (key: string, options?: any) => string;
-  savePreset: (preset: Preset) => void;
-  updatePreset: (preset: Preset, oldName?: string) => void;
-  presets: Preset[];
 }
 
-export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: addPreset, updatePreset, presets }: UseCharacterCreatorProps) {
+export function useCharacterCreator({ sfwOptions, nsfwOptions, t }: UseCharacterCreatorProps) {
   const [config, setConfig] = useState<CharacterConfiguration>({ Gender: 'Female' });
   const { dataPacks } = useDataPacks();
+  const { presets, loading, addPreset, updatePreset } = useCharacterPresets();
   const [presetName, setPresetName] = useState('');
   const [characterImage, setCharacterImage] = useState<CharacterImage | undefined>(undefined);
   const { toast } = useToast();
@@ -45,10 +44,12 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: ad
       localStorage.setItem(CONTENT_MODE_KEY, 'sfw');
       setContentModeState('sfw');
     }
+    
+    if (loading) return;
 
-    const presetToLoadName = searchParams.get('load');
-    if (presetToLoadName) {
-      const presetToLoad = presets.find((p: Preset) => p.name === decodeURIComponent(presetToLoadName));
+    const presetToLoadId = searchParams.get('load');
+    if (presetToLoadId && presets) {
+      const presetToLoad = presets.find((p: Preset) => p.id === decodeURIComponent(presetToLoadId));
       if (presetToLoad) {
         const imageIndexToLoad = searchParams.get('imageIndex');
         const image = imageIndexToLoad !== null && presetToLoad.images ? presetToLoad.images[parseInt(imageIndexToLoad, 10)] : undefined;
@@ -61,7 +62,9 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: ad
         router.replace(newUrl.toString(), { scroll: false });
       }
     }
-  }, []);
+  // We only want to run this when presets have loaded.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, presets]);
 
   const setContentMode = (mode: 'sfw' | 'nsfw') => {
       localStorage.setItem(CONTENT_MODE_KEY, mode);
@@ -196,7 +199,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: ad
     };
 
     if (originalLoadedPreset) {
-        const updatedPreset = { ...originalLoadedPreset };
+        const updatedPreset: Preset = { ...originalLoadedPreset };
         updatedPreset.name = trimmedName;
 
         const isEditingBaseConfig = !characterImage;
@@ -217,8 +220,9 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: ad
             }
         }
         
-        updatePreset(updatedPreset, originalLoadedPreset.name);
-        toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: trimmedName }) });
+        updatePreset(updatedPreset).then(() => {
+          toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: trimmedName }) });
+        });
 
     } else {
         const newPreset: Preset = {
@@ -227,8 +231,9 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, savePreset: ad
             images: [imageToSave],
             story: ''
         };
-        addPreset(newPreset);
-        toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: trimmedName }) });
+        addPreset(newPreset).then(() => {
+          toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: trimmedName }) });
+        });
     }
   };
   

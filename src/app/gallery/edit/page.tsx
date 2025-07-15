@@ -22,9 +22,8 @@ function EditClient() {
     const router = useRouter();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const { presets, updatePreset } = useCharacterPresets();
+    const { presets, loading, updatePreset } = useCharacterPresets();
     const [character, setCharacter] = useState<Preset | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
     
     // States for editing
     const [name, setName] = useState('');
@@ -32,9 +31,9 @@ function EditClient() {
     const [images, setImages] = useState<CharacterImage[]>([]);
         
     useEffect(() => {
-        const characterName = searchParams.get('character');
-        if (characterName) {
-            const foundCharacter = presets.find((p: Preset) => p.name === decodeURIComponent(characterName));
+        const characterId = searchParams.get('character');
+        if (characterId && presets) {
+            const foundCharacter = presets.find((p: Preset) => p.id === decodeURIComponent(characterId));
             if (foundCharacter) {
                 setCharacter(foundCharacter);
                 setName(foundCharacter.name);
@@ -42,7 +41,6 @@ function EditClient() {
                 setImages(foundCharacter.images || []);
             }
         }
-        setIsLoading(false);
     }, [searchParams, presets]);
 
 
@@ -54,15 +52,15 @@ function EditClient() {
 
         const updatedCharacterData: Preset = { ...character, name: name.trim(), story, images };
         
-        updatePreset(updatedCharacterData, character.name);
-        
-        toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: name }) });
-        router.push('/gallery');
+        updatePreset(updatedCharacterData).then(() => {
+            toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: name }) });
+            router.push('/gallery');
+        });
     };
     
     const handleLoadInCreator = (imageIndex?: number) => {
         if (!character) return;
-        let url = `/creator?load=${encodeURIComponent(character.name)}`;
+        let url = `/creator?load=${encodeURIComponent(character.id!)}`;
         if (typeof imageIndex === 'number') {
             url += `&imageIndex=${imageIndex}`;
         }
@@ -108,7 +106,7 @@ function EditClient() {
     }
 
 
-    if (isLoading) {
+    if (loading) {
         return (
             <div className="container mx-auto max-w-2xl p-4 space-y-4">
                 <Skeleton className="h-8 w-48" />

@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
@@ -97,7 +98,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
     )
 }
 
-function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpdate: (presetName: string, newStory: string) => void, t: (key: string) => string }) {
+function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpdate: (presetId: string, newStory: string) => void, t: (key: string) => string }) {
   const [story, setStory] = useState(preset.story || '');
   const [translatedStory, setTranslatedStory] = useState('');
   const [targetLanguage, setTargetLanguage] = useState('Spanish');
@@ -125,7 +126,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
     try {
       const { story } = await generateStory({ prompt: generatedPrompt, characterName: preset.name });
       setStory(story);
-      onStoryUpdate(preset.name, story);
+      onStoryUpdate(preset.id!, story);
     } catch (error) {
       console.error('Failed to generate story:', error);
       toast({ title: t('error'), description: t('toastStoryError'), variant: 'destructive'});
@@ -293,7 +294,7 @@ function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: 
                     <Button variant="outline">{t('cancel')}</Button>
                 </DialogClose>
                  <DialogClose asChild>
-                    <Button onClick={handleImport}>{t('importCharacter')}</Button>
+                    <Button onClick={handleImport}>{t('import')}</Button>
                  </DialogClose>
             </DialogFooter>
         </DialogContent>
@@ -311,17 +312,17 @@ function CharacterCard({
   t
 }: {
   preset: Preset;
-  onDelete: (name: string) => void;
-  onEdit: (name: string) => void;
-  onLoadInCreator: (name: string, imageIndex: number) => void;
-  onStoryUpdate: (name: string, story: string) => void;
+  onDelete: (id: string) => void;
+  onEdit: (id: string) => void;
+  onLoadInCreator: (id: string, imageIndex: number) => void;
+  onStoryUpdate: (id: string, story: string) => void;
   t: (key: string, options?: any) => string;
 }) {
   const [api, setApi] = useState<CarouselApi>();
 
   const handleLoad = () => {
     const imageIndex = api ? api.selectedScrollSnap() : 0;
-    onLoadInCreator(preset.name, imageIndex);
+    onLoadInCreator(preset.id!, imageIndex);
   };
 
   return (
@@ -362,10 +363,10 @@ function CharacterCard({
         </Carousel>
       </CardContent>
       <CardFooter className="grid grid-cols-6 gap-1 mt-auto p-2 border-t-3">
-        <Button variant="destructive" size="icon" onClick={() => onDelete(preset.name)}>
+        <Button variant="destructive" size="icon" onClick={() => onDelete(preset.id!)}>
           <Trash2 className="h-4 w-4"/>
         </Button>
-        <Button variant="outline" size="icon" onClick={() => onEdit(preset.name)}>
+        <Button variant="outline" size="icon" onClick={() => onEdit(preset.id!)}>
           <Pencil className="h-4 w-4"/>
         </Button>
         <Dialog>
@@ -398,24 +399,28 @@ function CharacterCard({
 export default function GalleryClient() {
   const { toast } = useToast();
   const { t, setLanguage, currentLanguage } = useI18n();
-  const { presets, deletePreset, updatePreset, addPreset } = useCharacterPresets();
+  const { presets, loading, error, addPreset, updatePreset, deletePreset } = useCharacterPresets();
   const router = useRouter();
 
-  const handleDeletePreset = (packNameToDelete: string) => {
-    deletePreset(packNameToDelete);
-    toast({ title: t('toastDeleted'), description: t('toastDeletedDesc', { name: packNameToDelete })});
+  const handleDeletePreset = (id: string) => {
+    deletePreset(id).then(() => {
+        toast({ title: t('toastDeleted'), description: t('toastDeletedDesc')});
+    }).catch(e => {
+        console.error("Failed to delete preset", e);
+        toast({ title: t('error'), description: "Failed to delete character.", variant: 'destructive'});
+    });
   };
 
-  const handleEditCharacter = (presetName: string) => {
-    router.push(`/gallery/edit?character=${encodeURIComponent(presetName)}`);
+  const handleEditCharacter = (id: string) => {
+    router.push(`/gallery/edit?character=${encodeURIComponent(id)}`);
   };
 
-  const handleLoadImageInCreator = useCallback((presetName: string, imageIndex: number) => {
-    router.push(`/creator?load=${encodeURIComponent(presetName)}&imageIndex=${imageIndex}`);
+  const handleLoadImageInCreator = useCallback((id: string, imageIndex: number) => {
+    router.push(`/creator?load=${encodeURIComponent(id)}&imageIndex=${imageIndex}`);
   }, [router]);
 
-  const handleStoryUpdate = (presetName: string, newStory: string) => {
-    const preset = presets.find(p => p.name === presetName);
+  const handleStoryUpdate = (id: string, newStory: string) => {
+    const preset = presets.find(p => p.id === id);
     if (preset) {
         updatePreset({ ...preset, story: newStory });
     }
@@ -429,6 +434,55 @@ export default function GalleryClient() {
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   }
+
+  const renderContent = () => {
+    if (loading) {
+      return (
+        <div className="grid grid-cols-1 justify-items-center md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="w-full max-w-sm space-y-2">
+              <Skeleton className="h-8 w-1/2" />
+              <Skeleton className="h-6 w-full" />
+              <Skeleton className="h-[250px] w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ))}
+        </div>
+      );
+    }
+    
+    if (error) {
+        return <div className="text-center text-destructive">{t('errorLoading', { entity: t('characters') })}: {error.message}</div>
+    }
+
+    if (presets.length > 0) {
+      return (
+        <div className="grid grid-cols-1 justify-items-center md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {presets.map(preset => (
+            <CharacterCard
+              key={preset.id}
+              preset={preset}
+              onDelete={handleDeletePreset}
+              onEdit={handleEditCharacter}
+              onLoadInCreator={handleLoadImageInCreator}
+              onStoryUpdate={handleStoryUpdate}
+              t={t}
+            />
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="text-center py-16 border-3 border-dashed border-border">
+        <h2 className="text-xl uppercase">{t('noCharactersFound')}</h2>
+        <p className="text-muted-foreground mt-2">{t('noCharactersFoundDesc')}</p>
+        <Link href="/creator">
+          <Button className="mt-4">{t('createACharacter')}</Button>
+        </Link>
+      </div>
+    );
+  };
 
   return (
     <div className="container mx-auto max-w-6xl p-4 font-body">
@@ -457,30 +511,7 @@ export default function GalleryClient() {
             </Link>
         </div>
       </div>
-
-      {presets.length > 0 ? (
-        <div className="grid grid-cols-1 justify-items-center md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {presets.map(preset => (
-            <CharacterCard
-              key={preset.name}
-              preset={preset}
-              onDelete={handleDeletePreset}
-              onEdit={handleEditCharacter}
-              onLoadInCreator={handleLoadImageInCreator}
-              onStoryUpdate={handleStoryUpdate}
-              t={t}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-16 border-3 border-dashed border-border">
-          <h2 className="text-xl uppercase">{t('noCharactersFound')}</h2>
-          <p className="text-muted-foreground mt-2">{t('noCharactersFoundDesc')}</p>
-          <Link href="/creator">
-            <Button className="mt-4">{t('createACharacter')}</Button>
-          </Link>
-        </div>
-      )}
+      {renderContent()}
     </div>
   );
 }

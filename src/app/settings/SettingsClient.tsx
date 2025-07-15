@@ -20,6 +20,7 @@ import {
 import { formatYaml } from '@/ai/flows/format-yaml-flow';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useDataPacks } from '@/hooks/useDataPacks';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 const API_KEY_STORAGE_KEY = 'google_api_key';
@@ -28,7 +29,7 @@ const API_KEY_STORAGE_KEY = 'google_api_key';
 export default function SettingsClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { toast } = useToast();
-  const { dataPacks, addDataPack, deleteDataPack } = useDataPacks();
+  const { dataPacks, loading, error, addDataPack, deleteDataPack } = useDataPacks();
   
   const [newPackContent, setNewPackContent] = useState('');
   const [newPackName, setNewPackName] = useState('');
@@ -86,15 +87,17 @@ export default function SettingsClient() {
       name: newPackName.trim(),
       yamlContent: newPackContent,
     };
-    addDataPack(newPack);
-    setNewPackName('');
-    setNewPackContent('');
-    toast({ title: t('success'), description: t('toastPackSavedSuccess', { name: newPack.name })});
+    addDataPack(newPack).then(() => {
+        setNewPackName('');
+        setNewPackContent('');
+        toast({ title: t('success'), description: t('toastPackSavedSuccess', { name: newPack.name })});
+    });
   };
 
-  const handleDeleteDataPack = (packNameToDelete: string) => {
-    deleteDataPack(packNameToDelete);
-    toast({ title: t('toastDeleted'), description: t('toastPackDeletedSuccess', { name: packNameToDelete })});
+  const handleDeleteDataPack = (id: string) => {
+    deleteDataPack(id).then(() => {
+        toast({ title: t('toastDeleted'), description: t('toastPackDeletedSuccess')});
+    });
   }
   
   const handleFormatYaml = async () => {
@@ -133,6 +136,46 @@ export default function SettingsClient() {
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   }
+
+  const renderDataPacks = () => {
+    if (loading) {
+      return (
+        <div className="space-y-2">
+            {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+        </div>
+      );
+    }
+    
+    if(error){
+        return <p className="text-sm text-destructive text-center py-8">{t('errorLoading', { entity: t('dataPacks') })}: {error.message}</p>
+    }
+    
+    if (dataPacks.length > 0) {
+      return dataPacks.map(pack => (
+        <div key={pack.id} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
+           <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
+           <div className="flex items-center gap-1">
+             <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="ghost" size="sm">{t('view')}</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{t('viewing', { name: pack.name })}</DialogTitle>
+                </DialogHeader>
+                <Textarea readOnly value={pack.yamlContent} rows={15} className="!text-xs font-mono"/>
+              </DialogContent>
+             </Dialog>
+             <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleDeleteDataPack(pack.id!)}>
+               <Trash2 className="h-4 w-4"/>
+             </Button>
+          </div>
+        </div>
+      ));
+    }
+    
+    return <p className="text-sm text-muted-foreground text-center py-8">{t('noDataPacks')}</p>;
+  };
 
   return (
     <div className="container mx-auto max-w-6xl p-4 font-body">
@@ -199,31 +242,7 @@ export default function SettingsClient() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
-                {isClient && dataPacks.length > 0 ? (
-                  dataPacks.map(pack => (
-                    <div key={pack.name} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
-                       <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
-                       <div className="flex items-center gap-1">
-                         <Dialog>
-                          <DialogTrigger asChild>
-                            <Button variant="ghost" size="sm">{t('view')}</Button>
-                          </DialogTrigger>
-                          <DialogContent>
-                            <DialogHeader>
-                              <DialogTitle>{t('viewing', { name: pack.name })}</DialogTitle>
-                            </DialogHeader>
-                            <Textarea readOnly value={pack.yamlContent} rows={15} className="!text-xs font-mono"/>
-                          </DialogContent>
-                         </Dialog>
-                         <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleDeleteDataPack(pack.name)}>
-                           <Trash2 className="h-4 w-4"/>
-                         </Button>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground text-center py-8">{t('noDataPacks')}</p>
-                )}
+                 {renderDataPacks()}
               </CardContent>
             </Card>
         </div>

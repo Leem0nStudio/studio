@@ -3,9 +3,10 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { I18nProvider } from '@/lib/i18n.tsx';
+import { AuthProvider } from '@/lib/firebase';
 
 export const metadata: Metadata = {
-  title: 'Character Creator',
+  title: 'Character Engine',
   description: 'Create and refine character concepts',
 };
 
@@ -25,13 +26,13 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <I18nProvider>
-          {children}
-          <Toaster />
-        </I18nProvider>
+        <AuthProvider>
+            <I18nProvider>
+                {children}
+                <Toaster />
+            </I18nProvider>
+        </AuthProvider>
       </body>
     </html>
   );
 }
-
-    

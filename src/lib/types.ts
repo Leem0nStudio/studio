@@ -24,6 +24,8 @@ export interface CharacterImage {
 }
 
 export interface Preset {
+  id?: string;
+  userId?: string;
   name: string;
   baseConfig: CharacterConfiguration;
   images: CharacterImage[];
@@ -31,6 +33,8 @@ export interface Preset {
 }
 
 export interface DataPack {
+    id?: string;
+    userId?: string;
     name: string;
     yamlContent: string;
 }
