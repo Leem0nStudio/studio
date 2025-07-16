@@ -1,7 +1,4 @@
 
-
-'use client';
-
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { useDocument } from 'react-firebase-hooks/firestore';
@@ -18,6 +15,8 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import Image from 'next/image';
 
 function CharacterDetailClient({ characterId }: { characterId: string }) {
+  'use client';
+
   const { t, setLanguage, currentLanguage } = useI18n();
 
   const [value, loading, error] = useDocument(
