@@ -38,6 +38,7 @@ const analyzeParametersPrompt = ai.definePrompt({
   model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert at parsing and structuring data. Your task is to analyze the following block of text, which contains parameters for an AI-generated image, and extract the specified fields into a structured JSON object.
 
+- The keys in the JSON object must be in camelCase (e.g., 'prompt', 'negativePrompt', 'cfgScale').
 - The positive prompt is usually labeled "Prompt".
 - The negative prompt is usually labeled "Negative prompt".
 - Other fields like "Seed", "CFG scale", "Steps", "Sampler", and "Clip skip" should be identified and their values extracted.
