@@ -350,37 +350,33 @@ function CharacterCard({
   return (
     <Card className="flex flex-col w-full max-w-sm overflow-hidden">
         <CardContent className="p-0 relative aspect-square flex-grow">
-            <div className="absolute inset-0 w-full h-full">
-                <Carousel className="w-full h-full" setApi={setApi}>
-                    <CarouselContent>
-                        {preset.images && preset.images.length > 0 ? (
-                        preset.images.map((img, index) => {
-                            if (!img || !img.url) return null;
-                            return (
-                            <CarouselItem key={index}>
-                                <div className="relative h-full w-full">
-                                    <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} fill className="object-cover"/>
-                                </div>
-                            </CarouselItem>
-                            )
-                        })
-                        ) : (
-                        <CarouselItem>
-                            <div className="flex items-center justify-center h-full w-full text-center text-muted-foreground text-sm p-8 bg-muted">
-                                <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
-                                <p>{t('noImage')}</p>
-                            </div>
+            <Carousel className="w-full h-full" setApi={setApi}>
+                <CarouselContent className="h-full">
+                    {preset.images && preset.images.length > 0 ? (
+                    preset.images.map((img, index) => {
+                        if (!img || !img.url) return null;
+                        return (
+                        <CarouselItem key={index} className="relative h-full w-full">
+                            <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} fill className="object-cover"/>
                         </CarouselItem>
-                        )}
-                    </CarouselContent>
-                    {preset.images && preset.images.length > 1 && (
-                        <>
-                        <CarouselPrevious className="absolute left-2" />
-                        <CarouselNext className="absolute right-2" />
-                        </>
+                        )
+                    })
+                    ) : (
+                    <CarouselItem className="h-full w-full">
+                        <div className="flex items-center justify-center h-full w-full text-center text-muted-foreground text-sm p-8 bg-muted">
+                            <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
+                            <p>{t('noImage')}</p>
+                        </div>
+                    </CarouselItem>
                     )}
-                </Carousel>
-            </div>
+                </CarouselContent>
+                {preset.images && preset.images.length > 1 && (
+                    <>
+                    <CarouselPrevious className="absolute left-2" />
+                    <CarouselNext className="absolute right-2" />
+                    </>
+                )}
+            </Carousel>
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent p-4">
                 <CardTitle className="text-primary-foreground drop-shadow-lg">{preset.name}</CardTitle>
                 <CardDescription className="text-primary-foreground/80 text-xs pt-1 line-clamp-2 drop-shadow-md">{preset.story || t('noStory')}</CardDescription>
@@ -390,7 +386,7 @@ function CharacterCard({
         <CardFooter className="p-2 border-t-3 flex flex-col gap-1">
             <Button variant="outline" size="sm" onClick={handleEdit} className="w-full">
                 <Pencil className="h-4 w-4 mr-2"/>
-                {t('editCharacter')}
+                {t('editCharacter', { name: preset.name })}
             </Button>
             <div className="grid grid-cols-3 gap-1 w-full">
                 <Dialog>
