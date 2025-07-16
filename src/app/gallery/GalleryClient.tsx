@@ -319,7 +319,6 @@ function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: 
 }
 
 
-// We extract the CharacterCard into its own component to prevent re-rendering issues with the carousel's setApi callback.
 function CharacterCard({
   preset,
   onDelete,
@@ -345,83 +344,84 @@ function CharacterCard({
   };
 
   return (
-    <Card className="flex flex-col w-full max-w-sm">
-      <CardHeader className="text-center pb-2">
-        <CardTitle>{preset.name}</CardTitle>
-        <CardDescription className="text-xs pt-1 line-clamp-2 h-8">{preset.story || t('noStory')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex-grow flex items-center justify-center p-0 aspect-square">
-        <Carousel className="w-full" setApi={setApi}>
-          <CarouselContent>
-            {preset.images && preset.images.length > 0 ? (
-              preset.images.map((img, index) => {
-                if (!img || !img.url) return null;
-                return (
-                  <CarouselItem key={index}>
-                    <div className="p-1 flex items-center justify-center h-full">
-                      <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} width={250} height={250} className="object-contain max-h-full w-auto"/>
-                    </div>
-                  </CarouselItem>
-                )
-              })
-            ) : (
-              <CarouselItem>
-                <div className="flex items-center justify-center h-[250px] text-center text-muted-foreground text-sm p-8">
-                  <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
-                  <p>{t('noImage')}</p>
-                </div>
-              </CarouselItem>
-            )}
-          </CarouselContent>
-          {preset.images && preset.images.length > 1 && (
-            <>
-              <CarouselPrevious className="absolute left-2" />
-              <CarouselNext className="absolute right-2" />
-            </>
-          )}
-        </Carousel>
-      </CardContent>
-      <CardFooter className="p-2 border-t-3">
-        <div className="grid grid-cols-4 gap-1 w-full">
-            <Button variant="destructive" size="icon" onClick={() => onDelete(preset.id!)} title={t('delete')}>
-                <Trash2 className="h-4 w-4"/>
-            </Button>
-            <Button variant="outline" size="icon" onClick={() => onEdit(preset.id!)} title={t('editCharacter', { name: '' })}>
-                <Pencil className="h-4 w-4"/>
-            </Button>
-            <Dialog>
-                <DialogTrigger asChild>
-                    <Button variant="outline" size="icon" title={t('story')}><Bot className="h-4 w-4"/></Button>
-                </DialogTrigger>
-                <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />
-            </Dialog>
-            <Dialog>
-                <DialogTrigger asChild>
-                    <Button variant="outline" size="icon" title={t('prompt')}><FileText className="h-4 w-4"/></Button>
-                </DialogTrigger>
-                <PromptDialog preset={preset} t={t} />
-            </Dialog>
-            <Dialog>
-                <DialogTrigger asChild>
-                    <Button variant="outline" size="icon" title={t('export')}><Share2 className="h-4 w-4"/></Button>
-                </DialogTrigger>
-                <ExportDialog preset={preset} t={t} />
-            </Dialog>
-            <Button 
-                variant="outline"
-                size="icon" 
-                onClick={() => onTogglePublic(preset)}
-                className={cn(preset.isPublic ? 'text-primary' : '')}
-                title={preset.isPublic ? t('makePrivate') : t('makePublic')}
-            >
-                <Globe className="h-4 w-4"/>
-            </Button>
-            <Button size="icon" onClick={handleLoad} title={t('editImagePrompt')} className="col-span-2">
-                <Wand2 className="h-4 w-4" />
-                <span className="text-xs">{t('editImagePrompt')}</span>
-            </Button>
-        </div>
-      </CardFooter>
+    <Card className="flex flex-col w-full max-w-sm overflow-hidden">
+        <CardContent className="p-0 relative aspect-square flex-grow">
+            <Carousel className="w-full h-full" setApi={setApi}>
+                <CarouselContent>
+                    {preset.images && preset.images.length > 0 ? (
+                    preset.images.map((img, index) => {
+                        if (!img || !img.url) return null;
+                        return (
+                        <CarouselItem key={index}>
+                            <div className="flex items-center justify-center h-full w-full">
+                                <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} fill className="object-cover"/>
+                            </div>
+                        </CarouselItem>
+                        )
+                    })
+                    ) : (
+                    <CarouselItem>
+                        <div className="flex items-center justify-center h-full w-full text-center text-muted-foreground text-sm p-8 bg-muted">
+                            <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
+                            <p>{t('noImage')}</p>
+                        </div>
+                    </CarouselItem>
+                    )}
+                </CarouselContent>
+                {preset.images && preset.images.length > 1 && (
+                    <>
+                    <CarouselPrevious className="absolute left-2" />
+                    <CarouselNext className="absolute right-2" />
+                    </>
+                )}
+            </Carousel>
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent p-4">
+                <CardTitle className="text-primary-foreground drop-shadow-lg">{preset.name}</CardTitle>
+                <CardDescription className="text-primary-foreground/80 text-xs pt-1 line-clamp-2 drop-shadow-md">{preset.story || t('noStory')}</CardDescription>
+            </div>
+        </CardContent>
+
+        <CardFooter className="p-2 border-t-3">
+            <div className="grid grid-cols-4 gap-1 w-full">
+                <Button variant="outline" size="icon" onClick={() => onEdit(preset.id!)} title={t('editCharacter', { name: '' })}>
+                    <Pencil className="h-4 w-4"/>
+                </Button>
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" size="icon" title={t('story')}><Bot className="h-4 w-4"/></Button>
+                    </DialogTrigger>
+                    <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />
+                </Dialog>
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" size="icon" title={t('prompt')}><FileText className="h-4 w-4"/></Button>
+                    </DialogTrigger>
+                    <PromptDialog preset={preset} t={t} />
+                </Dialog>
+                 <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" size="icon" title={t('export')}><Share2 className="h-4 w-4"/></Button>
+                    </DialogTrigger>
+                    <ExportDialog preset={preset} t={t} />
+                </Dialog>
+                <Button size="icon" onClick={handleLoad} title={t('editImagePrompt')} className="col-span-2">
+                    <Wand2 className="h-4 w-4" />
+                    <span className="text-xs">{t('editImagePrompt')}</span>
+                </Button>
+                <Button 
+                    variant="outline"
+                    size="icon" 
+                    onClick={() => onTogglePublic(preset)}
+                    className={cn(preset.isPublic ? 'text-primary' : '', 'col-start-1')}
+                    title={preset.isPublic ? t('makePrivate') : t('makePublic')}
+                >
+                    <Globe className="h-4 w-4"/>
+                </Button>
+                <Button variant="destructive" size="icon" onClick={() => onDelete(preset.id!)} title={t('delete')}>
+                    <Trash2 className="h-4 w-4"/>
+                </Button>
+            </div>
+        </CardFooter>
     </Card>
   );
 }
@@ -519,7 +519,7 @@ export default function GalleryClient() {
 
     if (presets.length > 0) {
       return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {presets.map(preset => (
             <CharacterCard
               key={preset.id}
@@ -581,3 +581,5 @@ export default function GalleryClient() {
     </div>
   );
 }
+
+    
