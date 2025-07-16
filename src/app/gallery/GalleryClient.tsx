@@ -356,9 +356,9 @@ function CharacterCard({
                     preset.images.map((img, index) => {
                         if (!img || !img.url) return null;
                         return (
-                        <CarouselItem key={index} className="relative h-full w-full">
-                            <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} fill className="object-cover"/>
-                        </CarouselItem>
+                          <CarouselItem key={index} className="relative h-full w-full">
+                              <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} fill className="object-cover"/>
+                          </CarouselItem>
                         )
                     })
                     ) : (
@@ -383,7 +383,7 @@ function CharacterCard({
             </div>
         </CardContent>
 
-        <CardFooter className="p-2 border-t-3 flex flex-col gap-1">
+        <CardFooter className="p-2 border-t flex flex-col gap-1">
             <Button variant="outline" size="sm" onClick={handleEdit} className="w-full">
                 <Pencil className="h-4 w-4 mr-2"/>
                 {t('editCharacter', { name: preset.name })}
