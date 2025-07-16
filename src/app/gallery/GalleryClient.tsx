@@ -342,6 +342,10 @@ function CharacterCard({
     const imageIndex = api ? api.selectedScrollSnap() : 0;
     onLoadInCreator(preset.id!, imageIndex);
   };
+  
+  const handleEdit = () => {
+    onEdit(preset.id!);
+  };
 
   return (
     <Card className="flex flex-col w-full max-w-sm overflow-hidden">
@@ -382,9 +386,10 @@ function CharacterCard({
         </CardContent>
 
         <CardFooter className="p-2 border-t-3">
-            <div className="grid grid-cols-4 gap-1 w-full">
-                <Button variant="outline" size="icon" onClick={() => onEdit(preset.id!)} title={t('editCharacter', { name: '' })}>
-                    <Pencil className="h-4 w-4"/>
+            <div className="grid grid-cols-3 gap-1 w-full">
+                <Button variant="outline" size="sm" onClick={handleEdit} title={t('editCharacter', { name: '' })} className="col-span-3">
+                    <Pencil className="h-4 w-4 mr-2"/>
+                    {t('editCharacter')}
                 </Button>
                 <Dialog>
                     <DialogTrigger asChild>
@@ -392,7 +397,7 @@ function CharacterCard({
                     </DialogTrigger>
                     <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />
                 </Dialog>
-                <Dialog>
+                 <Dialog>
                     <DialogTrigger asChild>
                         <Button variant="outline" size="icon" title={t('prompt')}><FileText className="h-4 w-4"/></Button>
                     </DialogTrigger>
@@ -404,18 +409,18 @@ function CharacterCard({
                     </DialogTrigger>
                     <ExportDialog preset={preset} t={t} />
                 </Dialog>
-                <Button size="icon" onClick={handleLoad} title={t('editImagePrompt')} className="col-span-2">
-                    <Wand2 className="h-4 w-4" />
-                    <span className="text-xs">{t('editImagePrompt')}</span>
-                </Button>
+                
                 <Button 
                     variant="outline"
                     size="icon" 
                     onClick={() => onTogglePublic(preset)}
-                    className={cn(preset.isPublic ? 'text-primary' : '', 'col-start-1')}
+                    className={cn(preset.isPublic ? 'text-primary' : '')}
                     title={preset.isPublic ? t('makePrivate') : t('makePublic')}
                 >
                     <Globe className="h-4 w-4"/>
+                </Button>
+                <Button variant="outline" size="icon" onClick={handleLoad} title={t('editImagePrompt')}>
+                    <Wand2 className="h-4 w-4" />
                 </Button>
                 <Button variant="destructive" size="icon" onClick={() => onDelete(preset.id!)} title={t('delete')}>
                     <Trash2 className="h-4 w-4"/>
@@ -486,8 +491,6 @@ export default function GalleryClient() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
             <div key={i} className="w-full max-w-sm space-y-2">
-              <Skeleton className="h-8 w-1/2" />
-              <Skeleton className="h-6 w-full" />
               <Skeleton className="h-[250px] w-full" />
               <Skeleton className="h-20 w-full" />
             </div>
@@ -581,5 +584,3 @@ export default function GalleryClient() {
     </div>
   );
 }
-
-    
