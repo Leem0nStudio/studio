@@ -23,10 +23,9 @@ import { useDataPacks } from '@/hooks/useDataPacks';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { useUserData } from '@/hooks/useUserData';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useApiKey } from '@/hooks/useApiKey';
 import { useAdmin } from '@/hooks/useAdmin';
-import Image from 'next/image';
 
 export default function ProfileClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
@@ -78,7 +77,15 @@ export default function ProfileClient() {
     if (dataPacksLoading) {
       return (
         <div className="space-y-2">
-            {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+            {[...Array(3)].map((_, i) => (
+                <div key={i} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
+                    <Skeleton className="h-5 w-32" />
+                    <div className="flex items-center gap-1">
+                        <Skeleton className="h-8 w-16" />
+                        <Skeleton className="h-8 w-8" />
+                    </div>
+                </div>
+            ))}
         </div>
       );
     }
@@ -134,7 +141,7 @@ export default function ProfileClient() {
       {isFirebaseConfigured && user && (
          <div className="flex items-center gap-4 p-4 mb-8 border-2 bg-card">
             <Avatar className="h-16 w-16">
-                {user.photoURL && <Image unoptimized src={user.photoURL} alt={user.displayName || 'User'} width={64} height={64} className="rounded-full" />}
+                {user.photoURL && <img src={user.photoURL} alt={user.displayName || 'User'} width={64} height={64} className="rounded-full" />}
                 <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
             </Avatar>
             <div>

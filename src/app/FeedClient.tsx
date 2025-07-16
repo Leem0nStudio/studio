@@ -39,11 +39,10 @@ export default function FeedClient({ initialPresets }: { initialPresets: Preset[
     // Show loading skeleton if auth or presets are loading.
     if ((isFirebaseConfigured && authLoading) || presetsLoading) {
       return (
-        <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
           {[...Array(8)].map((_, i) => (
-            <div key={i} className="w-full max-w-sm space-y-2">
-              <Skeleton className="aspect-square w-full" />
-              <Skeleton className="h-10 w-full" />
+            <div key={i} className="inline-block w-full break-inside-avoid-column">
+                <Skeleton className="aspect-[3/4] w-full" />
             </div>
           ))}
         </div>

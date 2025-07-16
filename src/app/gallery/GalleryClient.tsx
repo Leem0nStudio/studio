@@ -24,6 +24,7 @@ import { CharacterCard } from '@/components/character/CharacterCard';
 import { useRouter } from 'next/navigation';
 import { FloatingActionMenu } from '@/components/character/FloatingActionMenu';
 import { TikTokIcon, InstagramIcon, XIcon } from '@/components/ui/social-icons';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
     const { toast } = useToast();
@@ -499,11 +500,10 @@ export default function GalleryClient() {
   const renderContent = () => {
     if (loading || authLoading) {
       return (
-        <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="w-full max-w-sm space-y-2">
-              <Skeleton className="aspect-square w-full" />
-              <Skeleton className="h-10 w-full" />
+            <div key={i} className="inline-block w-full break-inside-avoid-column">
+                <Skeleton className="aspect-[3/4] w-full" />
             </div>
           ))}
         </div>
@@ -512,20 +512,16 @@ export default function GalleryClient() {
     
     if (error) {
         return (
-            <div className="col-span-full mt-4 bg-destructive/10 border-destructive">
-                <div className="p-4">
-                    <h3 className="flex items-center gap-2 font-bold">
-                        <AlertTriangle />
-                        {t('errorLoading', { entity: t('characters') })}
-                    </h3>
-                    <p className="text-destructive-foreground/80 text-sm mt-1">
-                        {error.message}
-                    </p>
-                    <p className="text-sm mt-4">
-                        Please check your internet connection and try again. If the problem persists, the service may be temporarily unavailable.
-                    </p>
-                </div>
-            </div>
+            <Alert variant="destructive" className="mt-4">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>{t('errorLoading', { entity: t('characters') })}</AlertTitle>
+              <AlertDescription>
+                {error.message}
+                 <p className="text-sm mt-4">
+                    Please check your internet connection and try again. If the problem persists, the service may be temporarily unavailable.
+                </p>
+              </AlertDescription>
+            </Alert>
         )
     }
 
