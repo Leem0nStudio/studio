@@ -4,19 +4,19 @@
 import type { Preset } from '@/lib/types';
 import Link from 'next/link';
 import { ImageIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
-interface CharacterCardProps {
+interface CharacterCardProps extends React.HTMLAttributes<HTMLDivElement> {
   preset: Preset;
   children?: React.ReactNode;
 }
 
-export function CharacterCard({ preset, children }: CharacterCardProps) {
+export function CharacterCard({ preset, children, ...props }: CharacterCardProps) {
   const primaryImage = preset.images && preset.images.length > 0 ? preset.images[0].url : null;
   const hasImages = !!primaryImage;
   
   return (
-    <div className="inline-block w-full break-inside-avoid-column relative group overflow-hidden border-2 border-border/20 bg-card">
+    <div {...props} className="inline-block w-full break-inside-avoid-column relative group overflow-hidden border-2 border-border/20 bg-card">
       {hasImages ? (
         <img
             src={primaryImage!}
