@@ -39,11 +39,11 @@ const analyzeParametersPrompt = ai.definePrompt({
   prompt: `You are an expert at parsing and structuring data. Your task is to analyze the following block of text, which contains parameters for an AI-generated image, and extract the specified fields into a structured JSON object.
 
 - The keys in the JSON object must be in camelCase (e.g., 'prompt', 'negativePrompt', 'cfgScale').
-- The positive prompt is usually labeled "Prompt".
+- The positive prompt is usually the block of text that comes first, before any explicit labels like "Negative prompt:" or "Steps:". Identify and extract this as the 'prompt'.
 - The negative prompt is usually labeled "Negative prompt".
 - Other fields like "Seed", "CFG scale", "Steps", "Sampler", and "Clip skip" should be identified and their values extracted.
-- Ensure numeric values are converted to numbers.
-- The seed value should be a number.
+- Ensure numeric values are converted to numbers where appropriate (like steps, cfgScale, clipSkip).
+- The seed value should be treated as a number initially.
 - If a field is not present in the text, omit it from the final JSON object.
 
 Here is the text to parse:
