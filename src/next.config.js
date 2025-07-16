@@ -29,15 +29,7 @@ const nextConfig = {
         pathname: '/**',
       },
     ],
-    unoptimized: false,
-    dangerouslyAllowSVG: true,
-    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
-    // Allow data URIs
-    allowFutureImage: true,
-    domains: [], // 'domains' is deprecated, but we'll leave it empty. Use remotePatterns.
-    formats: ['image/avif', 'image/webp'],
-    // Allow data protocol
-    protocol: 'https',
+    unoptimized: true,
   },
   webpack: (config, { isServer }) => {
     // This is to prevent "Module not found" errors for Node.js modules
