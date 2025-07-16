@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils';
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
     const { toast } = useToast();
-    const { apiKey, isLoaded } } from useApiKey();
+    const { apiKey, isLoaded } = useApiKey();
     const [isImproving, setIsImproving] = useState(false);
     const [improvedPrompt, setImprovedPrompt] = useState('');
     const originalPrompt = resolvePrompt(preset.baseConfig);
@@ -604,5 +604,3 @@ export default function GalleryClient() {
     </div>
   );
 }
-
-    
