@@ -133,7 +133,6 @@ function CharacterDetailClient({ characterId }: { characterId: string }) {
   );
 }
 
-
 export default function CharacterDetailPage({ params }: { params: { characterId: string } }) {
     const { characterId } = params;
     return (
