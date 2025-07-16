@@ -6,7 +6,7 @@ import type { GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Library } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Library, PersonStanding } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -31,6 +31,8 @@ import { useDataPacks } from '@/hooks/useDataPacks';
 import { useApiKey } from '@/hooks/useApiKey';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/firebase';
+import { cn } from '@/lib/utils';
+import { getCategoryIcon } from '@/lib/get-category-icon';
 
 const wizardSteps = [
   { 
@@ -318,6 +320,37 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
       );
     }
 
+    const renderCategoryItem = (category: string) => {
+      const Icon = getCategoryIcon(category);
+      const isMulti = isCategoryMultiSelect(category);
+
+      return (
+        <AccordionItem 
+            value={category} 
+            key={category} 
+            className="border-b-0"
+            ref={el => accordionRefs.current[category] = el}
+        >
+          <AccordionTrigger>
+             <CardHeader className="p-3 w-full text-left flex flex-row items-center gap-2">
+              <Icon className="h-4 w-4 text-primary" />
+              <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
+            </CardHeader>
+          </AccordionTrigger>
+          <AccordionContent>
+            <CategorySelection 
+              category={category}
+              config={config}
+              getOptionsForCategory={getOptionsForCategory}
+              onSelect={handleSelectionAndAdvance}
+              isMultiSelect={isMulti}
+              t={t}
+            />
+          </AccordionContent>
+        </AccordionItem>
+      );
+    };
+
     return (
        <Accordion 
           type="single" 
@@ -326,33 +359,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
           value={activeAccordionItem}
           onValueChange={setActiveAccordionItem}
        >
-        {currentStepInfo.categories.map(category => {
-          const isMulti = isCategoryMultiSelect(category);
-          return (
-            <AccordionItem 
-                value={category} 
-                key={category} 
-                className="border-b-0"
-                ref={el => accordionRefs.current[category] = el}
-            >
-              <AccordionTrigger>
-                 <CardHeader className="p-3 w-full text-left">
-                  <CardTitle className="text-sm">{category.replace(/-/g, ' ')}</CardTitle>
-                </CardHeader>
-              </AccordionTrigger>
-              <AccordionContent>
-                <CategorySelection 
-                  category={category}
-                  config={config}
-                  getOptionsForCategory={getOptionsForCategory}
-                  onSelect={handleSelectionAndAdvance}
-                  isMultiSelect={isMulti}
-                  t={t}
-                />
-              </AccordionContent>
-            </AccordionItem>
-          )
-        })}
+        {currentStepInfo.categories.map(renderCategoryItem)}
       </Accordion>
     );
   };

@@ -1,6 +1,7 @@
 
 export { 
-    ArrowLeft, 
+    ArrowLeft,
+    ArrowRight,
     Dices, 
     Save, 
     Copy, 

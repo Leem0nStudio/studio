@@ -4,7 +4,7 @@
 import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Languages, LogIn, User } from 'lucide-react';
+import { Languages, LogIn, User, AlertTriangle } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useAuth, isFirebaseConfigured, firestore } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,6 +12,7 @@ import { CharacterCard, ViewDetailsButton } from '@/components/character/Charact
 import { useCollectionData } from 'react-firebase-hooks/firestore';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { useMemo } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 // This component now fetches its own data, ensuring it works correctly on the client side.
 export default function FeedClient({ initialPresets }: { initialPresets: Preset[] }) {
@@ -50,7 +51,18 @@ export default function FeedClient({ initialPresets }: { initialPresets: Preset[
     }
     
     if (error) {
-        return <p className="text-center text-destructive">{t('errorLoading', { entity: t('characters') })}</p>
+        return (
+            <Alert variant="destructive" className="mt-4">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>{t('errorLoading', { entity: t('characters') })}</AlertTitle>
+              <AlertDescription>
+                {error.message}
+                 <p className="text-sm mt-4">
+                    Please check your internet connection and try again. If the problem persists, the service may be temporarily unavailable.
+                </p>
+              </AlertDescription>
+            </Alert>
+        )
     }
 
     if (presets && presets.length > 0) {

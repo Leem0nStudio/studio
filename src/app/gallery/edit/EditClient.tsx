@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -106,14 +107,36 @@ export default function EditClient() {
 
     if (loading) {
         return (
-            <div className="container mx-auto max-w-2xl p-4 space-y-4">
-                <Skeleton className="h-8 w-48" />
-                <Skeleton className="h-10 w-full" />
-                <div className="space-y-4 mt-4">
-                    <Skeleton className="h-6 w-32" />
+            <div className="container mx-auto max-w-2xl p-4 space-y-6">
+                <div className="flex items-center gap-2">
+                    <Skeleton className="h-10 w-10" />
+                    <div className="space-y-2">
+                        <Skeleton className="h-6 w-48" />
+                        <Skeleton className="h-4 w-64" />
+                    </div>
+                </div>
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-24" />
                     <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-6 w-32" />
-                    <Skeleton className="h-40 w-full" />
+                </div>
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-24 w-full" />
+                </div>
+                <div className="space-y-2">
+                    <Skeleton className="h-10 w-full" />
+                </div>
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-24" />
+                    <div className="grid grid-cols-3 gap-2">
+                        <Skeleton className="aspect-square w-full" />
+                        <Skeleton className="aspect-square w-full" />
+                        <Skeleton className="aspect-square w-full" />
+                    </div>
+                </div>
+                <div className="flex flex-col gap-2 pt-4">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
                 </div>
             </div>
         );
