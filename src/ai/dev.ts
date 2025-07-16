@@ -1,3 +1,4 @@
+
 import { config } from 'dotenv';
 config();
 
@@ -6,3 +7,4 @@ import './flows/format-yaml-flow';
 import './flows/generate-story-flow';
 import './flows/improve-prompt';
 import './flows/translate-text-flow';
+import './flows/analyze-image-parameters-flow';

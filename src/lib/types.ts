@@ -17,10 +17,20 @@ export type CharacterConfiguration = {
   [category:string]: string | string[]; // Allow string or array of strings for multi-select
 };
 
+export interface GenerationParameters {
+  prompt: string;
+  negativePrompt?: string;
+  sampler?: string;
+  cfgScale?: number;
+  steps?: number;
+  clipSkip?: number;
+}
+
 export interface CharacterImage {
   url: string;
   config: CharacterConfiguration;
   seed: string;
+  generationParams?: GenerationParameters;
 }
 
 export interface Preset {

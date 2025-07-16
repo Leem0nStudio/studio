@@ -1,0 +1,71 @@
+
+'use server';
+
+/**
+ * @fileOverview An AI flow to parse unstructured image generation data into a structured object.
+ *
+ * - analyzeImageParameters - The function to call to parse the text.
+ * - AnalyzeImageParametersInput - The input type for the function.
+ * - AnalyzeImageParametersOutput - The output type for the function.
+ */
+
+import {z} from 'zod';
+import {ai} from '@/ai/genkit';
+import type { GenerationParameters } from '@/lib/types';
+
+const AnalyzeImageParametersInputSchema = z.object({
+  text: z.string().describe('A block of text containing image generation parameters, potentially including prompts, seeds, samplers, etc.'),
+});
+export type AnalyzeImageParametersInput = z.infer<typeof AnalyzeImageParametersInputSchema>;
+
+// We use the Zod schema to define the structure of our output.
+const GenerationParametersSchema = z.object({
+  prompt: z.string().describe("The main positive prompt."),
+  negativePrompt: z.string().optional().describe("The negative prompt, if present."),
+  seed: z.string().optional().describe("The generation seed, as a string."),
+  sampler: z.string().optional().describe("The sampler used (e.g., Euler a, DPM++)."),
+  cfgScale: z.number().optional().describe("The CFG Scale value."),
+  steps: z.number().optional().describe("The number of generation steps."),
+  clipSkip: z.number().optional().describe("The Clip Skip value."),
+}).describe("A structured object containing image generation parameters.");
+
+export type AnalyzeImageParametersOutput = z.infer<typeof GenerationParametersSchema>;
+
+const analyzeParametersPrompt = ai.definePrompt({
+  name: 'analyzeImageParametersPrompt',
+  inputSchema: AnalyzeImageParametersInputSchema,
+  outputSchema: GenerationParametersSchema,
+  prompt: `You are an expert at parsing and structuring data. Your task is to analyze the following block of text, which contains parameters for an AI-generated image, and extract the specified fields into a structured JSON object.
+
+- The positive prompt is usually labeled "Prompt".
+- The negative prompt is usually labeled "Negative prompt".
+- Other fields like "Seed", "CFG scale", "Steps", "Sampler", and "Clip skip" should be identified and their values extracted.
+- Ensure numeric values are converted to numbers.
+- If a field is not present in the text, omit it from the final JSON object.
+
+Here is the text to parse:
+{{{text}}}
+`,
+});
+
+const analyzeImageParametersFlow = ai.defineFlow(
+  {
+    name: 'analyzeImageParametersFlow',
+    inputSchema: AnalyzeImageParametersInputSchema,
+    outputSchema: GenerationParametersSchema,
+  },
+  async (input) => {
+    const {output} = await analyzeParametersPrompt(input);
+    if (!output) {
+      throw new Error("Analysis failed: The AI model did not return a valid object.");
+    }
+    return output;
+  }
+);
+
+
+export async function analyzeImageParameters(
+  input: AnalyzeImageParametersInput
+): Promise<AnalyzeImageParametersOutput> {
+  return analyzeImageParametersFlow(input);
+}
