@@ -55,7 +55,9 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
     );
   }
   
-  const prompt = resolvePrompt(character.baseConfig);
+  // Use the config of the first image for the main prompt display, or base config if no images.
+  const displayConfig = character.images?.[0]?.config || character.baseConfig;
+  const prompt = resolvePrompt(displayConfig);
 
   return (
     <div className="container mx-auto max-w-4xl p-4 font-body">
@@ -80,7 +82,7 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
                   <CarouselItem key={index}>
                     <div className="p-1 flex items-center justify-center bg-black/10 aspect-square relative">
                         <img
-                            src={img.url}
+                            src={img.url.includes('placehold.co') ? `${img.url}?text=Image+${index + 1}` : img.url}
                             alt={`${character.name} - Image ${index + 1}`}
                             className="object-contain w-full h-full"
                         />

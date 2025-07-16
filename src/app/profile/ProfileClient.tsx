@@ -1,13 +1,13 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { ArrowLeft, Trash2, Save, Languages, Eye, EyeOff, LogOut, Award } from 'lucide-react';
-import type { DataPack } from '@/lib/types';
+import type { DataPack, Preset } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
@@ -16,6 +16,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogClose,
+  DialogFooter,
+  DialogDescription
 } from "@/components/ui/dialog"
 import { useI18n } from '@/lib/i18n.tsx';
 import { useDataPacks } from '@/hooks/useDataPacks';
@@ -26,6 +29,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useApiKey } from '@/hooks/useApiKey';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Badge } from '@/components/ui/badge';
+import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 
 export default function ProfileClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
@@ -35,6 +39,7 @@ export default function ProfileClient() {
   const { userData, updateUserData } = useUserData();
   const { apiKey, setApiKey, deleteApiKey, isLoaded: isApiKeyLoaded } = useApiKey();
   const { isPro, loading: proStatusLoading } = useProStatus();
+  const { presets, updatePreset, loading: presetsLoading } = useCharacterPresets();
   
   const [showApiKey, setShowApiKey] = useState(false);
   const [tempApiKey, setTempApiKey] = useState('');
@@ -47,22 +52,39 @@ export default function ProfileClient() {
     }
   }, [apiKey]);
 
+  const characterCollections = useMemo(() => {
+    const colls = new Set(presets.map(p => p.collection).filter(Boolean));
+    return Array.from(colls as Set<string>);
+  }, [presets]);
+
 
   const handleDeleteDataPack = (id: string) => {
     deleteDataPack(id).then(() => {
-        toast({ title: t('toastDeleted'), description: t('toastPackDeletedSuccess')});
+        toast({ title: t('toastDeleted', { _default: 'Deleted!' }), description: t('toastPackDeletedSuccess', { _default: 'Data pack was deleted.'})});
     });
+  }
+  
+  const handleDeleteCollection = async (collectionName: string) => {
+    const presetsInCollection = presets.filter(p => p.collection === collectionName);
+    try {
+        await Promise.all(
+            presetsInCollection.map(p => updatePreset({ ...p, collection: '' }))
+        );
+        toast({ title: t('toastCollectionRemoved', { _default: 'Collection Removed' }), description: t('toastCollectionRemovedDesc', { name: collectionName, _default: `The "${collectionName}" collection has been removed from all characters.` }) });
+    } catch (e) {
+        toast({ title: t('error', { _default: 'Error' }), description: (e as Error).message, variant: 'destructive' });
+    }
   }
 
   const handleSaveApiKey = () => {
     setApiKey(tempApiKey);
-    toast({ title: t('toastApiKeySaved'), description: t('toastApiKeySavedDesc') });
+    toast({ title: t('toastApiKeySaved', { _default: 'API Key Saved!' }), description: t('toastApiKeySavedDesc', { _default: 'Your key has been saved.' }) });
   };
 
   const handleDeleteApiKey = () => {
     deleteApiKey();
     setTempApiKey('');
-    toast({ title: t('toastApiKeyDeleted'), description: t('toastApiKeyDeletedDesc') });
+    toast({ title: t('toastApiKeyDeleted', { _default: 'API Key Deleted!' }), description: t('toastApiKeyDeletedDesc', { _default: 'Your key has been removed.' }) });
   };
   
   const handleLanguageChange = () => {
@@ -77,7 +99,7 @@ export default function ProfileClient() {
     if (dataPacksLoading) {
       return (
         <div className="space-y-2">
-            {[...Array(3)].map((_, i) => (
+            {[...Array(2)].map((_, i) => (
                 <div key={i} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
                     <Skeleton className="h-5 w-32" />
                     <div className="flex items-center gap-1">
@@ -94,8 +116,10 @@ export default function ProfileClient() {
         return <p className="text-sm text-destructive text-center py-8">{t('errorLoading', { entity: t('dataPacks') })}: {error.message}</p>
     }
     
-    if (dataPacks.length > 0) {
-      return dataPacks.map(pack => (
+    const userOwnedPacks = dataPacks.filter(p => p.type !== 'premium' || isPro);
+
+    if (userOwnedPacks.length > 0) {
+      return userOwnedPacks.map(pack => (
         <div key={pack.id} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
            <div className="flex items-center gap-2">
              <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
@@ -128,6 +152,48 @@ export default function ProfileClient() {
     
     return <p className="text-sm text-muted-foreground text-center py-8">{t('noDataPacks')}</p>;
   };
+  
+  const renderCollections = () => {
+    if (presetsLoading) {
+      return (
+        <div className="space-y-2">
+          {[...Array(2)].map((_, i) => (
+            <div key={i} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-8 w-8" />
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (characterCollections.length > 0) {
+      return characterCollections.map(collectionName => (
+        <div key={collectionName} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
+          <span className="text-sm font-semibold truncate pr-2">{collectionName}</span>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="destructive" size="icon" className="h-8 w-8">
+                <Trash2 className="h-4 w-4"/>
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{t('areYouSure', { _default: 'Are you sure?' })}</DialogTitle>
+                <DialogDescription>{t('areYouSureDescCollection', { name: collectionName, _default: `This will remove the collection "${collectionName}" from all associated characters. The characters themselves will not be deleted.` })}</DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild><Button variant="outline">{t('cancel', { _default: 'Cancel' })}</Button></DialogClose>
+                <DialogClose asChild><Button variant="destructive" onClick={() => handleDeleteCollection(collectionName)}>{t('delete', { _default: 'Delete' })}</Button></DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      ));
+    }
+
+    return <p className="text-sm text-muted-foreground text-center py-8">{t('noCollections', { _default: 'No collections created yet.' })}</p>;
+  }
 
   return (
     <div className="container mx-auto max-w-4xl p-4 font-body">
@@ -201,8 +267,18 @@ export default function ProfileClient() {
               </Button>
             </CardFooter>
           </Card>
-
+          
           <Card>
+            <CardHeader>
+              <CardTitle>{t('collectionManagement', { _default: 'Collection Management' })}</CardTitle>
+              <CardDescription>{t('collectionManagementDesc', { _default: 'View and manage your character collections.' })}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
+                {renderCollections()}
+            </CardContent>
+          </Card>
+
+          <Card className="md:col-span-2">
             <CardHeader>
               <CardTitle>{t('existingDataPacks')}</CardTitle>
               <CardDescription>
