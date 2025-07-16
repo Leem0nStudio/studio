@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import type { GenderCharacterOptions } from '@/lib/types';
@@ -22,7 +23,6 @@ import { useState, useEffect, useRef } from 'react';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import Image from 'next/image';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { useI18n } from '@/lib/i18n.tsx';
@@ -283,7 +283,8 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
             <Card>
                 <CardContent className="p-4 flex items-center justify-center min-h-[150px]">
                     {characterImage?.url ? (
-                        <Image src={characterImage.url} alt="Character" width={150} height={150} className="object-contain max-h-[150px] w-auto"/>
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={characterImage.url} alt="Character" className="object-contain max-h-[150px] w-auto"/>
                     ) : (
                         <div className="text-center text-muted-foreground text-xs">
                             <ImageIcon className="mx-auto mb-2 h-8 w-8"/>

@@ -4,14 +4,13 @@
 
 import { Suspense, use } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
 import { firestore } from '@/lib/firebase';
 import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Languages, Bot, FileText, Wand2, Copy, Loader, ImageIcon } from 'lucide-react';
+import { ArrowLeft, Languages, ImageIcon } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -81,13 +80,12 @@ function CharacterDetailClient({ characterId }: { characterId: string }) {
               {character.images && character.images.length > 0 ? (
                 character.images.map((img, index) => (
                   <CarouselItem key={index}>
-                    <div className="p-1 flex items-center justify-center bg-black/10">
-                        <Image
+                    <div className="p-1 flex items-center justify-center bg-black/10 aspect-square relative">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
                             src={img.url}
                             alt={`${character.name} - Image ${index + 1}`}
-                            width={500}
-                            height={500}
-                            className="object-contain max-h-[500px] w-auto"
+                            className="object-contain w-full h-full"
                         />
                     </div>
                   </CarouselItem>

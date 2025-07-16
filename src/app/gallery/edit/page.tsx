@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useRef, Suspense } from 'react';
@@ -12,7 +13,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n } from '@/lib/i18n.tsx';
-import Image from 'next/image';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 
 function EditClient() {
@@ -174,7 +174,8 @@ function EditClient() {
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             {images.map((image, index) => (
                                 <div key={image.url} className="relative group aspect-square border-2 border-border p-1">
-                                    <Image src={image.url} alt={`Image ${index + 1}`} layout="fill" className="object-contain" />
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={image.url} alt={`Image ${index + 1}`} className="object-contain w-full h-full" />
                                     <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 p-1">
                                         <Button size="sm" className="w-full text-xs" onClick={() => handleLoadInCreator(index)}>
                                             <Wand2 className="h-4 w-4 mr-1"/>{t('editImagePrompt')}
