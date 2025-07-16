@@ -2,9 +2,13 @@ import { Suspense } from 'react';
 import CharacterDetailClient from './CharacterDetailClient';
 import { Skeleton } from '@/components/ui/skeleton';
 
+// Este es el componente de página (Server Component).
+// Su única responsabilidad es recibir los parámetros de la ruta
+// y renderizar el componente de cliente, pasándole el ID del personaje.
 export default function CharacterDetailPage({ params }: { params: { characterId: string } }) {
     const { characterId } = params;
 
+    // Un esqueleto de carga para usar con Suspense.
     const LoadingSkeleton = () => (
       <div className="container mx-auto max-w-4xl p-4 space-y-4">
         <Skeleton className="h-8 w-48" />

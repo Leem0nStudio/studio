@@ -1,10 +1,9 @@
-
 import FeedClient from './FeedClient';
 import type { Preset } from '@/lib/types';
 
-// This is now a simple Server Component that passes control to the client component.
-// The client component will be responsible for fetching its own data.
-export default async function HomePage() {
+// La página principal es ahora un componente de servidor simple.
+// Pasa el control al componente de cliente, que se encargará de obtener sus propios datos.
+export default function HomePage() {
   const initialPresets: Preset[] = [];
 
   return (
