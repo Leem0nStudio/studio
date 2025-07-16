@@ -58,7 +58,7 @@ export default function FeedClient({ initialPresets }: { initialPresets: Preset[
               <AlertDescription>
                 {error.message}
                  <p className="text-sm mt-4">
-                    Please check your internet connection and try again. If the problem persists, the service may be temporarily unavailable.
+                    {t('errorLoading', { entity: t('characters') })}
                 </p>
               </AlertDescription>
             </Alert>
