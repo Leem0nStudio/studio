@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -18,7 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
-import { isFirebaseConfigured } from '@/lib/firebase';
+import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { CharacterCard } from '@/components/character/CharacterCard';
 import { useRouter } from 'next/navigation';
@@ -365,6 +365,7 @@ function GalleryCharacterActions({
                     onClick={() => onTogglePublic(preset)}
                     className={cn(preset.isPublic ? 'text-primary' : '')}
                     title={preset.isPublic ? t('makePublic') : t('makePrivate')}
+                    disabled={!isFirebaseConfigured}
                 >
                     <Globe className="h-4 w-4"/>
                 </Button>
@@ -405,6 +406,14 @@ export default function GalleryClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { presets, loading, error, addPreset, updatePreset, deletePreset } = useCharacterPresets();
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+  
+  // Redirect to login if not authenticated and auth is not loading.
+  useEffect(() => {
+    if (!authLoading && !user && isFirebaseConfigured) {
+      router.replace('/login');
+    }
+  }, [user, authLoading, router]);
 
   const handleDeletePreset = (id: string) => {
     deletePreset(id).then(() => {
@@ -454,7 +463,7 @@ export default function GalleryClient() {
   }
 
   const renderContent = () => {
-    if (loading) {
+    if (loading || authLoading) {
       return (
         <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (

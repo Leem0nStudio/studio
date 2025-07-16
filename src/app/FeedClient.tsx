@@ -1,40 +1,27 @@
 
 'use client';
 
-import { useMemo } from 'react';
 import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Languages, LogIn, User } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { useAuth, firestore, isFirebaseConfigured } from '@/lib/firebase';
-import { useCollection } from 'react-firebase-hooks/firestore';
-import { collection, query, where } from 'firebase/firestore';
+import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CharacterCard, ViewDetailsButton } from '@/components/character/CharacterCard';
 
-export default function FeedClient() {
+// This component now receives presets as a prop and is only responsible for rendering UI and client-side interactions.
+export default function FeedClient({ initialPresets }: { initialPresets: Preset[] }) {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { user, loading: authLoading } = useAuth();
-
-  const presetsQuery = useMemo(() => {
-    if (!isFirebaseConfigured || !firestore) return undefined;
-    return query(collection(firestore, 'presets'), where('isPublic', '==', true));
-  }, []);
-
-  const [value, collectionLoading, error] = useCollection(presetsQuery);
-
-  const presets = useMemo(() => {
-    if (!value) return [];
-    return value.docs.map(doc => ({ id: doc.id, ...doc.data() } as Preset));
-  }, [value]);
 
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   };
 
   const renderContent = () => {
-    if (isFirebaseConfigured && (collectionLoading || authLoading)) {
+    // We can still show a loading skeleton while auth state is being resolved.
+    if (isFirebaseConfigured && authLoading) {
       return (
         <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {[...Array(8)].map((_, i) => (
@@ -47,14 +34,10 @@ export default function FeedClient() {
       );
     }
 
-    if (error) {
-      return <div className="text-center text-destructive">{t('errorLoading', { entity: t('characters') })}: {error.message}</div>;
-    }
-
-    if (presets.length > 0) {
+    if (initialPresets.length > 0) {
       return (
         <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {presets.map(preset => (
+          {initialPresets.map(preset => (
             <CharacterCard key={preset.id} preset={preset} t={t}>
               <ViewDetailsButton presetId={preset.id!} t={t} />
             </CharacterCard>
@@ -82,11 +65,13 @@ export default function FeedClient() {
                <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('characterGallery')}</Button>
              </Link>
            ) : (
-            <Link href="/login">
-              <Button>
-                <LogIn className="mr-2 h-4 w-4" /> {t('signIn')}
-              </Button>
-            </Link>
+            isFirebaseConfigured ? (
+              <Link href="/login">
+                <Button>
+                  <LogIn className="mr-2 h-4 w-4" /> {t('signIn')}
+                </Button>
+              </Link>
+            ) : null
            )
           }
         </div>
