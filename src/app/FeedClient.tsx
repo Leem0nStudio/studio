@@ -44,7 +44,9 @@ function FeedError({ error, t }: { error: Error; t: (key: string, options?: any)
 
 // --- Sub-component for displaying content ---
 function FeedContent({ presets, t }: { presets: Preset[]; t: (key: string, options?: any) => string }) {
-  if (presets.length === 0) {
+  const validPresets = presets.filter(p => p && p.id);
+
+  if (validPresets.length === 0) {
     return (
       <div className="text-center py-16 border-3 border-dashed border-border">
         <h2 className="text-xl uppercase">{t('noPublicCharacters')}</h2>
@@ -55,7 +57,7 @@ function FeedContent({ presets, t }: { presets: Preset[]; t: (key: string, optio
 
   return (
     <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
-      {presets.map(preset => (
+      {validPresets.map(preset => (
         <CharacterCard key={preset.id} preset={preset}>
           <ViewDetailsButton presetId={preset.id!} t={t} />
         </CharacterCard>
