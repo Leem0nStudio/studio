@@ -6,7 +6,7 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import, Globe, User, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import, Globe, User, AlertTriangle, Store } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
@@ -26,6 +26,7 @@ import { FloatingActionMenu } from '@/components/character/FloatingActionMenu';
 import { TikTokIcon, InstagramIcon, XIcon } from '@/components/ui/social-icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { useProStatus } from '@/hooks/useProStatus';
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
     const { toast } = useToast();
@@ -33,8 +34,13 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
     const [isImproving, setIsImproving] = useState(false);
     const [improvedPrompt, setImprovedPrompt] = useState('');
     const originalPrompt = resolvePrompt(preset.baseConfig);
+    const { isPro } = useProStatus();
 
     const handleImprovePrompt = async () => {
+        if (!isPro) {
+            toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
+            return;
+        }
         if (!apiKey) {
             toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
             return;
@@ -43,7 +49,11 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
         setImprovedPrompt('');
         try {
             const { refinedPrompt } = await improvePrompt({ prompt: originalPrompt });
-            setImprovedPrompt(refinedPrompt);
+            if (refinedPrompt?.trim()) {
+                setImprovedPrompt(refinedPrompt);
+            } else {
+                 toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive'});
+            }
         } catch (error) {
             console.error('Failed to improve prompt:', error);
             toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive'});
@@ -75,7 +85,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
                     </div>
                 </div>
 
-                <Button onClick={handleImprovePrompt} disabled={isImproving || !isLoaded || !apiKey} className="w-full">
+                <Button onClick={handleImprovePrompt} disabled={isImproving || !isLoaded || !apiKey || !isPro} className="w-full">
                     {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
                     {isImproving ? t('improving') : t('improveWithAi')}
                 </Button>
@@ -116,6 +126,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   const { toast } = useToast();
   const { apiKey, isLoaded } = useApiKey();
   const generatedPrompt = resolvePrompt(preset.baseConfig);
+  const { isPro } = useProStatus();
 
   useState(() => {
     setStory(preset.story || '');
@@ -130,6 +141,10 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   ];
 
   const handleGenerateStory = async () => {
+    if (!isPro) {
+        toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
+        return;
+    }
     if (!apiKey) {
         toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
         return;
@@ -152,6 +167,10 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   const handleTranslateStory = async () => {
     if (!story || !apiKey) {
         if (!apiKey) toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+        return;
+    }
+     if (!isPro) {
+        toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
         return;
     }
 
@@ -182,7 +201,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
       </DialogHeader>
       
       <div className="flex-1 overflow-y-auto space-y-4 p-1">
-        <Button onClick={handleGenerateStory} disabled={isGeneratingStory || !isLoaded || !apiKey} className="w-full shrink-0">
+        <Button onClick={handleGenerateStory} disabled={isGeneratingStory || !isLoaded || !apiKey || !isPro} className="w-full shrink-0">
           {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Bot className="mr-2 h-4 w-4" />}
           {isGeneratingStory ? t('generating') : (story ? t('regenerateStory') : t('generateStory'))}
         </Button>
@@ -229,7 +248,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
               ))}
             </SelectContent>
           </Select>
-          <Button onClick={handleTranslateStory} disabled={isTranslating || !isLoaded || !apiKey} size="sm" variant="outline" className="flex-1 h-9">
+          <Button onClick={handleTranslateStory} disabled={isTranslating || !isLoaded || !apiKey || !isPro} size="sm" variant="outline" className="flex-1 h-9">
             {isTranslating ? <Loader className="animate-spin h-4 w-4" /> : t('translate')}
           </Button>
         </div>
@@ -605,6 +624,9 @@ export default function GalleryClient() {
                 </DialogTrigger>
                 <ImportDialog onImport={handleImportPreset} t={t} />
             </Dialog>
+            <Link href="/store">
+                <Button variant="outline"><Store className="mr-2 h-4 w-4" /> {t('store')}</Button>
+            </Link>
             <Link href="/creator">
                 <Button>
                     <PlusCircle className="mr-2 h-4 w-4" />

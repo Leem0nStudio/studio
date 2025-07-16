@@ -47,5 +47,8 @@ export {
     ShieldAlert,
     Globe,
     Library,
-    Award
+    Award,
+    Store,
+    ShoppingCart,
+    CheckCircle2
 } from 'lucide-react';

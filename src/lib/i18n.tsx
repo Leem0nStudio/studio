@@ -61,6 +61,7 @@ const translations = {
     'areYouSureDesc': 'This will permanently delete the character "{name}". This action cannot be undone.',
     'proFeature': 'Pro Feature',
     'proFeatureDesc': 'This is a Pro feature. Please provide an API Key in your profile to unlock.',
+    'goToProfile': 'Go to Profile',
     
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -167,6 +168,22 @@ const translations = {
     'format': 'Format',
     'saveNewDataPack': 'Save New Data Pack',
     
+    // Store Page
+    'store': 'Store',
+    'premium': 'Premium',
+    'acquire': 'Acquire',
+    'acquired': 'Acquired',
+    'acquiring': 'Acquiring...',
+    'containsNewOptions': 'Contains new options for the character creator.',
+    'proFeatureStoreDesc': 'Acquiring premium packs is a Pro feature. Please add an API Key in your profile to unlock the store.',
+    'accessDenied': 'Access Denied',
+    'mustBeLoggedIn': 'You must be logged in to do that.',
+    'mustBeLoggedInStore': 'You must be logged in to view the store.',
+    'GothicFantasySet': 'Gothic Fantasy Set',
+    'GothicFantasySet_desc': 'Armor and styles for dark knights and sorcerers.',
+    'CyberpunkMaidensSet': 'Cyberpunk Maidens Set',
+    'CyberpunkMaidensSet_desc': 'Outfits for futuristic heroines and hackers.',
+
     // Toasts
     'passwordsDoNotMatch': "Passwords do not match.",
     'toastApiKeyMissing': 'API Key Missing. Please set your Google AI API key in your profile.',
@@ -200,6 +217,7 @@ const translations = {
     'toastPackNameContentError': 'Pack name and content cannot be empty.',
     'toastPackExistsError': 'A data pack with this name already exists.',
     'toastPackSavedSuccess': 'Data pack "{name}" was saved.',
+    'toastPackAcquiredSuccess': 'Pack "{name}" acquired and added to your collection!',
     'toastPackDeletedSuccess': 'Data pack was deleted.',
     'toastNothingToFormat': 'Nothing to format',
     'toastNothingToFormatDesc': 'Please paste or import some content first.',
@@ -270,6 +288,7 @@ const translations = {
     'areYouSureDesc': 'Esto eliminará permanentemente el personaje "{name}". Esta acción no se puede deshacer.',
     'proFeature': 'Función Pro',
     'proFeatureDesc': 'Esta es una función Pro. Por favor, proporciona una clave de API en tu perfil para desbloquear.',
+    'goToProfile': 'Ir al Perfil',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
@@ -375,6 +394,22 @@ const translations = {
     'format': 'Formatear',
     'saveNewDataPack': 'Guardar Nuevo Paquete de Datos',
 
+    // Store Page
+    'store': 'Tienda',
+    'premium': 'Premium',
+    'acquire': 'Adquirir',
+    'acquired': 'Adquirido',
+    'acquiring': 'Adquiriendo...',
+    'containsNewOptions': 'Contiene nuevas opciones para el creador de personajes.',
+    'proFeatureStoreDesc': 'Adquirir paquetes premium es una función Pro. Por favor, añade una clave de API en tu perfil para desbloquear la tienda.',
+    'accessDenied': 'Acceso Denegado',
+    'mustBeLoggedIn': 'Debes iniciar sesión para hacer eso.',
+    'mustBeLoggedInStore': 'Debes iniciar sesión para ver la tienda.',
+    'GothicFantasySet': 'Set de Fantasía Gótica',
+    'GothicFantasySet_desc': 'Armaduras y estilos para caballeros oscuros y hechiceros.',
+    'CyberpunkMaidensSet': 'Set de Doncellas Cyberpunk',
+    'CyberpunkMaidensSet_desc': 'Atuendos para heroínas y hackers futuristas.',
+
     // Toasts
     'passwordsDoNotMatch': "Las contraseñas no coinciden.",
     'toastApiKeyMissing': 'Falta la Clave de API. Por favor, configura tu clave de API de Google AI en tu perfil.',
@@ -408,6 +443,7 @@ const translations = {
     'toastPackNameContentError': 'El nombre y el contenido del paquete no pueden estar vacíos.',
     'toastPackExistsError': 'Ya existe un paquete de datos con este nombre.',
     'toastPackSavedSuccess': 'El paquete de datos "{name}" fue guardado.',
+    'toastPackAcquiredSuccess': '¡Paquete "{name}" adquirido y añadido a tu colección!',
     'toastPackDeletedSuccess': 'El paquete de datos fue eliminado.',
     'toastNothingToFormat': 'Nada que formatear',
     'toastNothingToFormatDesc': 'Por favor, pega o importa algún contenido primero.',
@@ -429,7 +465,7 @@ type Language = 'en' | 'es';
 type I18nContextType = {
   currentLanguage: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: string, options?: Record<string, string | number>) => string;
+  t: (key: string, options?: Record<string, any>) => string;
 };
 
 const I18nContext = createContext<I18nContextType | undefined>(undefined);
@@ -451,10 +487,11 @@ export const I18nProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const t = (key: string, options?: Record<string, string | number>): string => {
-    let translation = translations[currentLanguage][key as keyof typeof translations[Language]] || translations['en'][key as keyof typeof translations['en']];
+  const t = (key: string, options?: Record<string, any>): string => {
+    let translation = translations[currentLanguage][key as keyof typeof translations[Language]] || (options?._default) || translations['en'][key as keyof typeof translations['en']];
     if (options) {
       Object.keys(options).forEach(optionKey => {
+        if (optionKey === '_default') return;
         translation = translation.replace(`{${optionKey}}`, String(options[optionKey]));
       });
     }
