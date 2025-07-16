@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -7,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, Save, Languages, Eye, EyeOff, LogOut } from 'lucide-react';
+import { ArrowLeft, Trash2, Save, Languages, Eye, EyeOff, LogOut, Award } from 'lucide-react';
 import type { DataPack } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -25,7 +24,8 @@ import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { useUserData } from '@/hooks/useUserData';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useApiKey } from '@/hooks/useApiKey';
-import { useAdmin } from '@/hooks/useAdmin';
+import { useProStatus } from '@/hooks/useProStatus';
+import { Badge } from '@/components/ui/badge';
 
 export default function ProfileClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
@@ -34,7 +34,7 @@ export default function ProfileClient() {
   const { user, signOut } = useAuth();
   const { userData, updateUserData } = useUserData();
   const { apiKey, setApiKey, deleteApiKey, isLoaded: isApiKeyLoaded } = useApiKey();
-  const { isAdmin, loading: adminLoading } = useAdmin();
+  const { isPro, loading: proStatusLoading } = useProStatus();
   
   const [showApiKey, setShowApiKey] = useState(false);
   const [tempApiKey, setTempApiKey] = useState('');
@@ -97,7 +97,15 @@ export default function ProfileClient() {
     if (dataPacks.length > 0) {
       return dataPacks.map(pack => (
         <div key={pack.id} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
-           <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
+           <div className="flex items-center gap-2">
+             <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
+             {pack.type === 'premium' && (
+                <Badge variant="premium">
+                    <Award className="h-3 w-3 mr-1" />
+                    Premium
+                </Badge>
+             )}
+           </div>
            <div className="flex items-center gap-1">
              <Dialog>
               <DialogTrigger asChild>
@@ -194,19 +202,17 @@ export default function ProfileClient() {
             </CardFooter>
           </Card>
 
-          {!adminLoading && isAdmin && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('existingDataPacks')}</CardTitle>
-                <CardDescription>
-                  {t('existingDataPacksDesc')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
-                  {renderDataPacks()}
-              </CardContent>
-            </Card>
-          )}
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('existingDataPacks')}</CardTitle>
+              <CardDescription>
+                {t('existingDataPacksDesc')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
+                {renderDataPacks()}
+            </CardContent>
+          </Card>
       </div>
     </div>
   );

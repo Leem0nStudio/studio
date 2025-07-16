@@ -1,12 +1,11 @@
 
-
 'use client';
 
 import type { GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Library, PersonStanding } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Library, PersonStanding, Award } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -34,6 +33,8 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { getCategoryIcon } from '@/lib/get-category-icon';
+import { useProStatus } from '@/hooks/useProStatus';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const wizardSteps = [
   { 
@@ -121,6 +122,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   const { apiKey, isLoaded: isApiKeyLoaded } = useApiKey();
   const router = useRouter();
   const { loading: authLoading } = useAuth();
+  const { isPro } = useProStatus();
 
   const {
     config,
@@ -192,15 +194,19 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
 
 
   const handleImprovePrompt = async () => {
-    if (!apiKey) {
-      toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+    if (!isPro) {
+      toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
       return;
     }
     setIsImprovingPrompt(true);
     try {
       const result = await improvePrompt({ prompt: editablePrompt });
-      setEditablePrompt(result.refinedPrompt);
-      toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc')});
+      if (result.refinedPrompt?.trim()) {
+        setEditablePrompt(result.refinedPrompt);
+        toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc')});
+      } else {
+        toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive'});
+      }
     } catch (error) {
       console.error('Failed to improve prompt:', error);
       toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive'});
@@ -259,6 +265,31 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
 
   const progressValue = ((step + 1) / wizardSteps.length) * 100;
 
+  const ImproveButton = () => {
+    const button = (
+      <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt || !isApiKeyLoaded} className="flex-1">
+        {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} {t('improve')}
+      </Button>
+    );
+
+    if (isPro) {
+      return button;
+    }
+
+    return (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="flex-1">{button}</div>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p className="flex items-center gap-2"><Award className="h-4 w-4 text-primary" /> {t('proFeature')}</p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  };
+
   const renderStepContent = () => {
     if (step === 3) {
       return (
@@ -312,9 +343,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                 <Button size="sm" variant="outline" onClick={() => handleCopy(editablePrompt)} className="flex-1">
                   <Copy className="h-4 w-4 mr-1" /> {t('copy')}
                 </Button>
-                <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt || !isApiKeyLoaded || !apiKey} className="flex-1">
-                  {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} {t('improve')}
-                </Button>
+                <ImproveButton />
               </div>
           </div>
         </div>

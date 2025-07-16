@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader } from 'lucide-react';
+import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader, Award } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,6 +17,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useApiKey } from '@/hooks/useApiKey';
 import { resolvePrompt } from '@/lib/prompt-resolver';
+import { useProStatus } from '@/hooks/useProStatus';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export default function EditClient() {
     const { t } = useI18n();
@@ -27,7 +29,7 @@ export default function EditClient() {
 
     const { presets, loading, updatePreset } = useCharacterPresets();
     const [character, setCharacter] = useState<Preset | null>(null);
-    const { apiKey, isLoaded: isApiKeyLoaded } = useApiKey();
+    const { isPro } = useProStatus();
     
     // States for editing
     const [name, setName] = useState('');
@@ -113,19 +115,17 @@ export default function EditClient() {
     };
 
     const handleImprovePrompt = async () => {
-        if (!apiKey) {
-            toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive' });
+        if (!isPro) {
+            toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive' });
             return;
         }
         setIsImproving(true);
         try {
             const result = await improvePrompt({ prompt: editingPrompt });
-            // Only update the prompt if the AI returned a non-empty string.
             if (result.refinedPrompt?.trim()) {
                 setEditingPrompt(result.refinedPrompt);
                 toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc') });
             } else {
-                // Otherwise, inform the user that it couldn't be improved, without clearing the textarea.
                 toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive' });
             }
         } catch (error) {
@@ -200,6 +200,30 @@ export default function EditClient() {
                     <Button>{t('backToGallery')}</Button>
                 </Link>
             </div>
+        );
+    }
+
+    const ImproveButton = () => {
+        const button = (
+            <Button onClick={handleImprovePrompt} disabled={isImproving} className="w-full">
+                {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                {isImproving ? t('improving') : t('improveWithAi')}
+            </Button>
+        );
+
+        if (isPro) {
+            return button;
+        }
+
+        return (
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild><div className="w-full">{button}</div></TooltipTrigger>
+                    <TooltipContent>
+                        <p className="flex items-center gap-2"><Award className="h-4 w-4 text-primary" /> {t('proFeature')}</p>
+                    </TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
         );
     }
 
@@ -291,10 +315,7 @@ export default function EditClient() {
                             rows={8}
                             className="!text-sm"
                         />
-                        <Button onClick={handleImprovePrompt} disabled={isImproving || !isApiKeyLoaded || !apiKey} className="w-full">
-                            {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                            {isImproving ? t('improving') : t('improveWithAi')}
-                        </Button>
+                        <ImproveButton />
                     </div>
                     <DialogFooter>
                         <DialogClose asChild>
@@ -307,5 +328,3 @@ export default function EditClient() {
         </div>
     );
 }
-
-    

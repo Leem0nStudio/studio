@@ -59,6 +59,8 @@ const translations = {
     'loading': 'Loading',
     'areYouSure': 'Are you sure?',
     'areYouSureDesc': 'This will permanently delete the character "{name}". This action cannot be undone.',
+    'proFeature': 'Pro Feature',
+    'proFeatureDesc': 'Please provide an API Key in your profile to use AI features.',
     
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -259,6 +261,8 @@ const translations = {
     'loading': 'Cargando',
     'areYouSure': '¿Estás seguro?',
     'areYouSureDesc': 'Esto eliminará permanentemente el personaje "{name}". Esta acción no se puede deshacer.',
+    'proFeature': 'Función Pro',
+    'proFeatureDesc': 'Por favor, proporciona una clave de API en tu perfil para usar las funciones de IA.',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',

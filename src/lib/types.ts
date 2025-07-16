@@ -38,4 +38,5 @@ export interface DataPack {
     userId?: string;
     name: string;
     yamlContent: string;
+    type?: 'free' | 'premium'; // Add type for monetization
 }

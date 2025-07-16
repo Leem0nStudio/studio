@@ -4,16 +4,18 @@
 import { useUserData } from './useUserData';
 
 /**
- * Custom hook to determine if the current user is an admin.
- * It checks the 'role' field in the user's profile data from Firestore.
+ * Custom hook to determine if the current user has Pro status.
+ * For now, "Pro" status is granted to any user who has provided their own API key.
+ * This can be expanded later to check for a subscription-based role.
  */
-export function useAdmin() {
+export function useProStatus() {
   const { userData, loading } = useUserData();
 
-  const isAdmin = userData?.role === 'admin';
+  // A user is considered "Pro" if they have an API key.
+  const isPro = !!userData?.apiKey;
 
   return { 
-    isAdmin,
+    isPro,
     loading, // Pass loading state to know when the check is complete.
   };
 }

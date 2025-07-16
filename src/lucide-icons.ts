@@ -46,5 +46,6 @@ export {
     ShieldCheck,
     ShieldAlert,
     Globe,
-    Library
+    Library,
+    Award
 } from 'lucide-react';
