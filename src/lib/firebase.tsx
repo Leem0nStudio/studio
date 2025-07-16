@@ -2,10 +2,9 @@
 'use client';
 
 import { initializeApp, getApps, getApp, FirebaseOptions, FirebaseApp } from 'firebase/app';
-import { getAuth, onAuthStateChanged, User, GoogleAuthProvider, signInWithPopup, signOut as firebaseSignOut, initializeAuth, browserPopupRedirectResolver, Auth } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, User, GoogleAuthProvider, signInWithRedirect, signOut as firebaseSignOut, Auth, initializeAuth, browserPopupRedirectResolver } from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { useAuthState } from 'react-firebase-hooks/auth';
 
 const firebaseConfig: FirebaseOptions = {
   apiKey: "AIzaSyAI3L0s5nYjHBZOGBJEam1fNohftQdSedE",
@@ -27,13 +26,15 @@ const firestore = app ? getFirestore(app) : undefined;
 let auth: Auth | undefined;
 let provider: GoogleAuthProvider | undefined;
 
-if (typeof window !== 'undefined' && app) {
+// This check ensures firebase auth is only initialized on the client
+if (typeof window !== 'undefined' && app && !auth) {
     auth = initializeAuth(app, {
         persistence: undefined,
         popupRedirectResolver: browserPopupRedirectResolver,
     });
     provider = new GoogleAuthProvider();
 }
+
 
 interface AuthContextType {
     user: User | null | undefined;
@@ -51,24 +52,16 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    // useAuthState needs a valid auth instance.
-    const [user, loadingFromHook, errorFromHook] = auth ? useAuthState(auth) : [undefined, true, undefined];
+    const [user, setUser] = useState<User | null | undefined>(undefined);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<Error | undefined>(undefined);
 
     useEffect(() => {
-        if (!isFirebaseConfigured) {
+        if (!isFirebaseConfigured || !auth) {
             setLoading(false);
             return;
         }
 
-        if (!auth) {
-            // This should not happen if window check is correct, but as a safeguard.
-            console.error("Auth not initialized");
-            setLoading(false);
-            return;
-        }
-        
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
                 const userRef = doc(firestore!, 'users', user.uid);
@@ -91,6 +84,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                          setError(e as Error);
                     }
                 }
+                setUser(user);
+            } else {
+                setUser(null);
             }
             setLoading(false);
         }, (error) => {
@@ -103,11 +99,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }, []);
 
     const signInWithGoogle = async () => {
-      if (!isFirebaseConfigured || !auth || !provider || !firestore) {
+      if (!isFirebaseConfigured || !auth || !provider) {
           throw new Error("Firebase is not configured or auth is not initialized.");
       };
       try {
-        await signInWithPopup(auth, provider);
+        await signInWithRedirect(auth, provider);
       } catch (error) {
         console.error("Error signing in with Google: ", error);
         throw error;
@@ -121,8 +117,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     
     const value = {
       user: user,
-      loading: loading || loadingFromHook,
-      error: error || errorFromHook,
+      loading: loading,
+      error: error,
       signInWithGoogle,
       signOut
     };

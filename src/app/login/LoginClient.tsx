@@ -26,7 +26,7 @@ export default function LoginClient() {
   const handleSignIn = async () => {
     try {
       await signInWithGoogle();
-      // The redirect will happen automatically. No need to set loading states here.
+      // With redirect, the page will navigate away. No need for further action here.
     } catch (e: any) {
         toast({
           title: t('error'),
@@ -66,13 +66,9 @@ export default function LoginClient() {
                   </AlertDescription>
               </Alert>
           )}
-          <Button onClick={handleSignIn} className="w-full" disabled={authLoading || !isFirebaseConfigured}>
-            {authLoading ? (
-              <Loader className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <LogIn className="mr-2 h-4 w-4" />
-            )}
-            {t('signInWithGoogle')}
+          <Button onClick={handleSignIn} className="w-full" disabled={!isFirebaseConfigured || authLoading}>
+              {authLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}
+              {t('signInWithGoogle')}
           </Button>
         </CardContent>
       </Card>
