@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview AI flow to refine a user-provided prompt for generating character art.
@@ -50,7 +51,14 @@ const improvePromptFlow = ai.defineFlow(
       return { refinedPrompt: '' };
     }
     const {output} = await improvePromptPrompt(input);
-    return output!;
+    
+    // Handle cases where the model might return a null or empty response.
+    // This ensures we always adhere to the output schema.
+    if (output?.refinedPrompt) {
+      return output;
+    }
+    
+    return { refinedPrompt: '' };
   }
 );
 
