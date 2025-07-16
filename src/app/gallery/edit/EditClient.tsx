@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader, Award, FileJson } from 'lucide-react';
+import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader, Award, FileJson, Copy } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,6 +18,33 @@ import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { analyzeImageParameters } from '@/ai/flows/analyze-image-parameters-flow';
+import { Card, CardContent } from '@/components/ui/card';
+import { resolvePrompt } from '@/lib/prompt-resolver';
+
+function GenerationParamsDisplay({ params, onCopy }: { params: GenerationParameters, onCopy: (text: string) => void }) {
+    if (!Object.values(params).some(Boolean)) {
+        return null;
+    }
+    return (
+        <Card className="mt-2 text-xs text-muted-foreground">
+            <CardContent className="p-2 space-y-1">
+                {params.prompt && (
+                    <div>
+                        <strong className="text-foreground">Prompt:</strong>
+                        <p className="truncate">{params.prompt.substring(0, 80)}...</p>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onCopy(params.prompt!)}><Copy className="h-3 w-3"/></Button>
+                    </div>
+                )}
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+                    {params.seed && <div><strong className="text-foreground">Seed:</strong> {params.seed}</div>}
+                    {params.sampler && <div><strong className="text-foreground">Sampler:</strong> {params.sampler}</div>}
+                    {params.cfgScale && <div><strong className="text-foreground">CFG:</strong> {params.cfgScale}</div>}
+                    {params.steps && <div><strong className="text-foreground">Steps:</strong> {params.steps}</div>}
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
 
 export default function EditClient() {
     const { t } = useI18n();
@@ -115,8 +142,10 @@ export default function EditClient() {
 
     const openPromptEditor = (index: number) => {
         setEditingImageIndex(index);
-        const prompt = images[index]?.config ? JSON.stringify(images[index].config, null, 2) : 'No config';
-        setEditingPrompt(prompt);
+        const image = images[index];
+        // Use the specific image prompt if it exists, otherwise fall back to resolved base prompt
+        const promptToEdit = image?.generationParams?.prompt || resolvePrompt(image.config);
+        setEditingPrompt(promptToEdit);
         setIsPromptDialogOpen(true);
     };
 
@@ -144,7 +173,22 @@ export default function EditClient() {
 
     const handleSavePrompt = () => {
         if (editingImageIndex === null) return;
-        toast({ title: "Prompt 'Saved'", description: "Note: Prompt saving is conceptual. The prompt is not saved back to the character configuration." });
+
+        setImages(currentImages => {
+            const newImages = [...currentImages];
+            const imageToUpdate = { ...newImages[editingImageIndex] };
+            
+            if (!imageToUpdate.generationParams) {
+                imageToUpdate.generationParams = { prompt: '' };
+            }
+            
+            imageToUpdate.generationParams.prompt = editingPrompt;
+            newImages[editingImageIndex] = imageToUpdate;
+            
+            return newImages;
+        });
+
+        toast({ title: "Prompt Updated", description: "The prompt for this image has been updated. Save changes to persist." });
         setIsPromptDialogOpen(false);
         setEditingImageIndex(null);
     };
@@ -183,6 +227,11 @@ export default function EditClient() {
         } finally {
             setIsAnalyzingParams(false);
         }
+    };
+
+    const handleCopyText = (text: string) => {
+        navigator.clipboard.writeText(text);
+        toast({ title: t('toastCopied') });
     };
 
     if (loading) {
@@ -301,21 +350,24 @@ export default function EditClient() {
                 
                 <div className="space-y-2">
                     <label className="text-xs uppercase text-muted-foreground">{t('characterImages')}</label>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                         {images.map((image, index) => (
-                            <div key={image.url} className="relative group aspect-square border-2 border-border p-1">
-                                <img src={image.url} alt={`Image ${index + 1}`} className="object-contain w-full h-full" />
-                                <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 p-1">
-                                    <Button size="sm" className="w-full text-xs" onClick={() => openPromptEditor(index)}>
-                                        <Wand2 className="h-4 w-4 mr-1"/>{t('editImagePrompt')}
-                                    </Button>
-                                    <Button size="sm" className="w-full text-xs" onClick={() => openParamImporter(index)}>
-                                        <FileJson className="h-4 w-4 mr-1"/>Import Params
-                                    </Button>
-                                    <Button size="sm" variant="destructive" className="w-full text-xs" onClick={() => handleDeleteImage(image.url)}>
-                                        <Trash2 className="h-4 w-4 mr-1"/>{t('delete')}
-                                    </Button>
+                            <div key={`${image.url}-${index}`} className="space-y-2">
+                                <div className="relative group aspect-square border-2 border-border p-1">
+                                    <img src={image.url} alt={`Image ${index + 1}`} className="object-contain w-full h-full" />
+                                    <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 p-1">
+                                        <Button size="sm" className="w-full text-xs" onClick={() => openPromptEditor(index)}>
+                                            <Wand2 className="h-4 w-4 mr-1"/>{t('editImagePrompt')}
+                                        </Button>
+                                        <Button size="sm" className="w-full text-xs" onClick={() => openParamImporter(index)}>
+                                            <FileJson className="h-4 w-4 mr-1"/>Import Params
+                                        </Button>
+                                        <Button size="sm" variant="destructive" className="w-full text-xs" onClick={() => handleDeleteImage(image.url)}>
+                                            <Trash2 className="h-4 w-4 mr-1"/>{t('delete')}
+                                        </Button>
+                                    </div>
                                 </div>
+                                {image.generationParams && <GenerationParamsDisplay params={image.generationParams} onCopy={handleCopyText} />}
                             </div>
                         ))}
                          <div 
@@ -391,3 +443,5 @@ export default function EditClient() {
         </div>
     );
 }
+
+    
