@@ -2,7 +2,7 @@
 
 'use client';
 
-import { Suspense, use } from 'react';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
@@ -135,7 +135,7 @@ function CharacterDetailClient({ characterId }: { characterId: string }) {
 
 
 export default function CharacterDetailPage({ params }: { params: { characterId: string } }) {
-    const { characterId } = use(Promise.resolve(params));
+    const { characterId } = params;
     return (
         <main className="bg-background text-foreground min-h-screen">
             <Suspense fallback={<div className="text-center p-8">Loading...</div>}>
