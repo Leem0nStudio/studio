@@ -5,17 +5,18 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { useI18n } from '@/lib/i18n';
-import { LogIn, AlertTriangle } from 'lucide-react';
+import { LogIn, AlertTriangle, Loader } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LoginClient() {
   const { t } = useI18n();
-  const { user, signInWithGoogle, loading } = useAuth();
+  const { user, signInWithGoogle, loading: authLoading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -24,19 +25,25 @@ export default function LoginClient() {
   }, [user, router]);
 
   const handleSignIn = async () => {
+    setIsSigningIn(true);
     try {
       await signInWithGoogle();
       // The useEffect will handle the redirect on successful login
     } catch (e: any) {
-      toast({
-        title: t('error'),
-        description: e.message,
-        variant: 'destructive',
-      });
+      // Don't show a toast for cancelled popups, as it's a common user action
+      if (e.code !== 'auth/cancelled-popup-request' && e.code !== 'auth/popup-closed-by-user') {
+        toast({
+          title: t('error'),
+          description: e.message,
+          variant: 'destructive',
+        });
+      }
+    } finally {
+      setIsSigningIn(false);
     }
   };
 
-  if (loading || user) {
+  if (authLoading || user) {
     return (
         <div className="min-h-screen w-full flex items-center justify-center bg-background p-8">
             <p>{t('loading')}...</p>
@@ -61,8 +68,12 @@ export default function LoginClient() {
                   </AlertDescription>
               </Alert>
           )}
-          <Button onClick={handleSignIn} className="w-full" disabled={loading || !isFirebaseConfigured}>
-            <LogIn className="mr-2 h-4 w-4" />
+          <Button onClick={handleSignIn} className="w-full" disabled={authLoading || isSigningIn || !isFirebaseConfigured}>
+            {isSigningIn ? (
+              <Loader className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <LogIn className="mr-2 h-4 w-4" />
+            )}
             {t('signInWithGoogle')}
           </Button>
         </CardContent>
