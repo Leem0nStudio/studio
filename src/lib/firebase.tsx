@@ -1,28 +1,39 @@
 
 'use client';
 
-import { initializeApp, getApps, getApp, FirebaseOptions } from 'firebase/app';
-import { getAuth, onAuthStateChanged, User, GoogleAuthProvider, signInWithRedirect, signOut as firebaseSignOut } from 'firebase/auth';
+import { initializeApp, getApps, getApp, FirebaseOptions, FirebaseApp } from 'firebase/app';
+import { getAuth, onAuthStateChanged, User, GoogleAuthProvider, signInWithPopup, signOut as firebaseSignOut, initializeAuth, browserPopupRedirectResolver, Auth } from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useAuthState } from 'react-firebase-hooks/auth';
 
 const firebaseConfig: FirebaseOptions = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "AIzaSyAI3L0s5nYjHBZOGBJEam1fNohftQdSedE",
+  authDomain: "trastero-62454.firebaseapp.com",
+  projectId: "trastero-62454",
+  storageBucket: "trastero-62454.appspot.com",
+  messagingSenderId: "639160643462",
+  appId: "1:639160643462:web:d71e66e1a96126fe828607",
+  measurementId: "G-9NNQMKYC35"
 };
 
 export const isFirebaseConfigured = !!(firebaseConfig.apiKey && firebaseConfig.apiKey !== 'YOUR_API_KEY' && firebaseConfig.projectId);
 
-const app = isFirebaseConfigured ? (!getApps().length ? initializeApp(firebaseConfig) : getApp()) : undefined;
-const auth = app ? getAuth(app) : undefined;
+// Initialize Firebase App, which is safe on both server and client
+const app: FirebaseApp | undefined = isFirebaseConfigured ? (!getApps().length ? initializeApp(firebaseConfig) : getApp()) : undefined;
 const firestore = app ? getFirestore(app) : undefined;
-const provider = auth ? new GoogleAuthProvider() : undefined;
 
+// Auth and Provider are initialized client-side only
+let auth: Auth | undefined;
+let provider: GoogleAuthProvider | undefined;
+
+if (typeof window !== 'undefined' && app) {
+    auth = initializeAuth(app, {
+        persistence: undefined,
+        popupRedirectResolver: browserPopupRedirectResolver,
+    });
+    provider = new GoogleAuthProvider();
+}
 
 interface AuthContextType {
     user: User | null | undefined;
@@ -32,15 +43,16 @@ interface AuthContextType {
     signOut: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType>({ 
-    user: null, 
-    loading: true, 
+const AuthContext = createContext<AuthContextType>({
+    user: null,
+    loading: true,
     signInWithGoogle: async () => {},
-    signOut: async () => {} 
+    signOut: async () => {}
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const [user, loadingFromHook, errorFromHook] = auth ? useAuthState(auth) : [null, true, undefined];
+    // useAuthState needs a valid auth instance.
+    const [user, loadingFromHook, errorFromHook] = auth ? useAuthState(auth) : [undefined, true, undefined];
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<Error | undefined>(undefined);
 
@@ -50,24 +62,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             return;
         }
 
-        const unsubscribe = onAuthStateChanged(auth!, async (user) => {
+        if (!auth) {
+            // This should not happen if window check is correct, but as a safeguard.
+            console.error("Auth not initialized");
+            setLoading(false);
+            return;
+        }
+        
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
-                // User is signed in. Check if they exist in Firestore.
                 const userRef = doc(firestore!, 'users', user.uid);
                 const docSnap = await getDoc(userRef);
 
                 if (!docSnap.exists()) {
                     try {
-                        // Create a new user document if it doesn't exist
                         await setDoc(userRef, {
                             uid: user.uid,
                             email: user.email,
                             displayName: user.displayName,
                             photoURL: user.photoURL,
                             createdAt: new Date(),
-                            language: 'en', // default language
-                            contentMode: 'sfw', // default content mode
-                            role: 'user', // default role
+                            language: 'en',
+                            contentMode: 'sfw',
+                            role: 'user',
                         });
                     } catch (e) {
                          console.error("Error creating user document:", e);
@@ -75,7 +92,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     }
                 }
             }
-             // Loading is finished once we have a user or know there isn't one.
             setLoading(false);
         }, (error) => {
             console.error("Auth state change error:", error);
@@ -86,14 +102,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return () => unsubscribe();
     }, []);
 
-
     const signInWithGoogle = async () => {
       if (!isFirebaseConfigured || !auth || !provider || !firestore) {
-          throw new Error("Firebase is not configured. Please add your credentials to the environment variables.");
+          throw new Error("Firebase is not configured or auth is not initialized.");
       };
       try {
-        // Use signInWithRedirect for a more robust auth flow in complex environments
-        await signInWithRedirect(auth, provider);
+        await signInWithPopup(auth, provider);
       } catch (error) {
         console.error("Error signing in with Google: ", error);
         throw error;
@@ -106,8 +120,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
     
     const value = {
-      user,
-      loading: loading || loadingFromHook, // Combine loading states
+      user: user,
+      loading: loading || loadingFromHook,
       error: error || errorFromHook,
       signInWithGoogle,
       signOut
