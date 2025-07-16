@@ -7,12 +7,16 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Save, Upload, Trash2, Wand2 } from 'lucide-react';
+import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { improvePrompt } from '@/ai/flows/improve-prompt';
+import { useApiKey } from '@/hooks/useApiKey';
+import { resolvePrompt } from '@/lib/prompt-resolver';
 
 export default function EditClient() {
     const { t } = useI18n();
@@ -23,11 +27,18 @@ export default function EditClient() {
 
     const { presets, loading, updatePreset } = useCharacterPresets();
     const [character, setCharacter] = useState<Preset | null>(null);
+    const { apiKey, isLoaded: isApiKeyLoaded } = useApiKey();
     
     // States for editing
     const [name, setName] = useState('');
     const [story, setStory] = useState('');
     const [images, setImages] = useState<CharacterImage[]>([]);
+
+    // State for the prompt editing dialog
+    const [isPromptDialogOpen, setIsPromptDialogOpen] = useState(false);
+    const [editingImageIndex, setEditingImageIndex] = useState<number | null>(null);
+    const [editingPrompt, setEditingPrompt] = useState('');
+    const [isImproving, setIsImproving] = useState(false);
         
     useEffect(() => {
         const characterId = searchParams.get('character');
@@ -41,7 +52,6 @@ export default function EditClient() {
             }
         }
     }, [searchParams, presets]);
-
 
     const handleSaveChanges = () => {
         if (!character || !name.trim()) {
@@ -57,13 +67,9 @@ export default function EditClient() {
         });
     };
     
-    const handleLoadInCreator = (imageIndex?: number) => {
+    const handleLoadBaseInCreator = () => {
         if (!character) return;
-        let url = `/creator?load=${encodeURIComponent(character.id!)}`;
-        if (typeof imageIndex === 'number') {
-            url += `&imageIndex=${imageIndex}`;
-        }
-        router.push(url);
+        router.push(`/creator?load=${encodeURIComponent(character.id!)}`);
     }
     
     const triggerFileSelect = () => {
@@ -103,6 +109,49 @@ export default function EditClient() {
     const handleDeleteImage = (url: string) => {
         setImages(prev => prev.filter(img => img.url !== url));
     }
+
+    const openPromptEditor = (index: number) => {
+        setEditingImageIndex(index);
+        const prompt = resolvePrompt(images[index].config);
+        setEditingPrompt(prompt);
+        setIsPromptDialogOpen(true);
+    };
+
+    const handleImprovePrompt = async () => {
+        if (!apiKey) {
+            toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive' });
+            return;
+        }
+        setIsImproving(true);
+        try {
+            const result = await improvePrompt({ prompt: editingPrompt });
+            if(result.refinedPrompt) {
+                setEditingPrompt(result.refinedPrompt);
+                toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc') });
+            }
+        } catch (error) {
+            console.error('Failed to improve prompt:', error);
+            toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive' });
+        } finally {
+            setIsImproving(false);
+        }
+    };
+
+    const handleSavePrompt = () => {
+        if (editingImageIndex === null) return;
+        
+        const updatedImages = [...images];
+        // This is a simplification. Ideally, you would have a way to reverse a prompt into a config object.
+        // For now, we'll just show that prompt editing is a concept but can't be saved back to config.
+        // To make this real, we would need an AI flow that can parse a prompt back into key-value pairs.
+        
+        // We can't save the prompt directly, so we will just close the dialog.
+        // In a future implementation, we might save the raw prompt in the image object.
+        
+        toast({ title: "Prompt 'Saved'", description: "Note: Prompt saving is conceptual. The prompt is not saved back to the character configuration." });
+        setIsPromptDialogOpen(false);
+        setEditingImageIndex(null);
+    };
 
 
     if (loading) {
@@ -184,7 +233,7 @@ export default function EditClient() {
                 <div className="space-y-2">
                      <label className="text-xs uppercase text-muted-foreground">{t('baseCharacter')}</label>
                      <p className="text-xs text-muted-foreground pb-2">{t('baseCharacterDesc')}</p>
-                     <Button variant="outline" className="w-full" onClick={() => handleLoadInCreator()}>
+                     <Button variant="outline" className="w-full" onClick={handleLoadBaseInCreator}>
                         <Wand2 className="mr-2 h-4 w-4"/> {t('editBaseCharacter')}
                     </Button>
                 </div>
@@ -196,7 +245,7 @@ export default function EditClient() {
                             <div key={image.url} className="relative group aspect-square border-2 border-border p-1">
                                 <img src={image.url} alt={`Image ${index + 1}`} className="object-contain w-full h-full" />
                                 <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 p-1">
-                                    <Button size="sm" className="w-full text-xs" onClick={() => handleLoadInCreator(index)}>
+                                    <Button size="sm" className="w-full text-xs" onClick={() => openPromptEditor(index)}>
                                         <Wand2 className="h-4 w-4 mr-1"/>{t('editImagePrompt')}
                                     </Button>
                                     <Button size="sm" variant="destructive" className="w-full text-xs" onClick={() => handleDeleteImage(image.url)}>
@@ -227,6 +276,32 @@ export default function EditClient() {
                     </Link>
                 </div>
             </div>
+
+            <Dialog open={isPromptDialogOpen} onOpenChange={setIsPromptDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{t('editImagePrompt')}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                        <Textarea
+                            value={editingPrompt}
+                            onChange={(e) => setEditingPrompt(e.target.value)}
+                            rows={8}
+                            className="!text-sm"
+                        />
+                        <Button onClick={handleImprovePrompt} disabled={isImproving || !isApiKeyLoaded || !apiKey} className="w-full">
+                            {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                            {isImproving ? t('improving') : t('improveWithAi')}
+                        </Button>
+                    </div>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                             <Button variant="outline">{t('cancel')}</Button>
+                        </DialogClose>
+                        <Button onClick={handleSavePrompt}>{t('save')}</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

@@ -45,6 +45,9 @@ const improvePromptFlow = ai.defineFlow(
     outputSchema: ImprovePromptOutputSchema,
   },
   async (input) => {
+    if (!input.prompt?.trim()) {
+      return { refinedPrompt: '' };
+    }
     const {output} = await improvePromptPrompt(input);
     return output!;
   }
