@@ -16,32 +16,24 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 
 function CharacterCard({ preset, t }: { preset: Preset, t: (key: string, options?: any) => string }) {
+  const imageUrl = (preset.images && preset.images.length > 0) ? preset.images[0].url : `https://placehold.co/400x400.png?text=${encodeURIComponent(preset.name)}`;
+  
   return (
-    <Card className="flex flex-col w-full max-w-sm">
-      <CardHeader>
-        <CardTitle>{preset.name}</CardTitle>
-        <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || t('noStory')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex-grow flex items-center justify-center bg-black/20 p-0">
-        {preset.images && preset.images.length > 0 ? (
-          <div className="p-1 flex items-center justify-center h-[250px]">
-            <Image 
-                src={preset.images[0].url} 
-                alt={preset.name} 
-                width={250} 
-                height={250} 
-                className="object-contain max-h-full w-auto"
-                data-ai-hint="character art"
-            />
-          </div>
-        ) : (
-          <div className="flex items-center justify-center h-[250px] text-center text-muted-foreground text-sm p-8">
-            <p>{t('noImage')}</p>
-          </div>
-        )}
+    <Card className="w-full max-w-sm overflow-hidden flex flex-col">
+       <CardContent className="p-0 relative aspect-square flex-grow">
+        <Image 
+            src={imageUrl}
+            alt={preset.name} 
+            layout="fill"
+            className="object-cover"
+            data-ai-hint="character art"
+        />
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent p-4">
+            <CardTitle className="text-primary-foreground drop-shadow-lg">{preset.name}</CardTitle>
+            <CardDescription className="text-primary-foreground/80 text-xs pt-1 line-clamp-2 drop-shadow-md">{preset.story || t('noStory')}</CardDescription>
+        </div>
       </CardContent>
-      <CardFooter className="p-2 border-t-3">
-        {/* Placeholder for future actions like view details, save, etc. */}
+      <CardFooter className="p-2 border-t shrink-0">
         <Button variant="outline" size="sm" className="w-full" disabled>
           {t('viewDetails')}
         </Button>
@@ -73,11 +65,9 @@ export default function FeedClient() {
   const renderContent = () => {
     if (isFirebaseConfigured && (collectionLoading || authLoading)) {
       return (
-        <div className="grid grid-cols-1 justify-items-center md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {[...Array(8)].map((_, i) => (
             <div key={i} className="w-full max-w-sm space-y-2">
-              <Skeleton className="h-8 w-1/2" />
-              <Skeleton className="h-6 w-full" />
               <Skeleton className="h-[250px] w-full" />
               <Skeleton className="h-10 w-full" />
             </div>
@@ -92,7 +82,7 @@ export default function FeedClient() {
 
     if (presets.length > 0) {
       return (
-        <div className="grid grid-cols-1 justify-items-center md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {presets.map(preset => (
             <CharacterCard key={preset.id} preset={preset} t={t} />
           ))}
