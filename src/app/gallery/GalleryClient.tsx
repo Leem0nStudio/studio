@@ -289,7 +289,7 @@ function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: 
             }
         } catch (error) {
             console.error("Import failed:", error);
-            toast({ title: t('error'), description: t('toastImportFailed'), description: t('toastImportFailedDesc'), variant: "destructive" });
+            toast({ title: t('error'), description: t('toastImportFailed'), variant: "destructive" });
         }
     };
 
@@ -548,7 +548,7 @@ export default function GalleryClient() {
     <div className="container mx-auto max-w-6xl p-4 font-body">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center">
-            <Link href="/feed">
+            <Link href="/">
             <Button variant="ghost" size="icon" className="mr-2">
                 <ArrowLeft />
             </Button>

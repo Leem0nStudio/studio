@@ -34,7 +34,7 @@ function CharacterCard({ preset, t }: { preset: Preset, t: (key: string, options
         </div>
       </CardContent>
       <CardFooter className="p-2 border-t shrink-0">
-        <Link href={`/feed/${preset.id}`} className="w-full">
+        <Link href={`/character/${preset.id}`} className="w-full">
             <Button variant="outline" size="sm" className="w-full">
             {t('viewDetails')}
             </Button>
