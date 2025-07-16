@@ -125,10 +125,8 @@ export default function EditClient() {
         setIsImproving(true);
         try {
             const result = await improvePrompt({ prompt: editingPrompt });
-            if(result.refinedPrompt) {
-                setEditingPrompt(result.refinedPrompt);
-                toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc') });
-            }
+            setEditingPrompt(result.refinedPrompt);
+            toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc') });
         } catch (error) {
             console.error('Failed to improve prompt:', error);
             toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive' });
