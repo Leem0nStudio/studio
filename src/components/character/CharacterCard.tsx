@@ -25,13 +25,13 @@ export function CharacterCard({ preset, children, t }: CharacterCardProps) {
                 <CarouselContent>
                 {preset.images.map((img, index) => (
                     <CarouselItem key={index} className="relative w-full h-full">
-                    <Image
-                        src={img.url}
-                        alt={`${preset.name} - Image ${index + 1}`}
-                        fill
-                        className="object-cover"
-                        data-ai-hint="character art"
-                    />
+                        <Image
+                            src={img.url}
+                            alt={`${preset.name} - Image ${index + 1}`}
+                            fill
+                            className="object-cover"
+                            data-ai-hint="character art"
+                        />
                     </CarouselItem>
                 ))}
                 </CarouselContent>
@@ -64,7 +64,7 @@ export function CharacterCard({ preset, children, t }: CharacterCardProps) {
 
 export function ViewDetailsButton({ presetId, t }: { presetId: string, t: (key: string) => string}) {
     return (
-        <Link href={`/character/${presetId}`} className="w-full">
+        <Link href={`/character/${characterId}`} className="w-full">
             <button className="w-full h-9 px-3 uppercase text-xs font-medium bg-primary text-primary-foreground border-3 border-primary hover:bg-primary/90">
                 {t('viewDetails')}
             </button>
