@@ -386,7 +386,7 @@ function CharacterCard({
         <CardFooter className="p-2 border-t flex flex-col gap-1">
             <Button variant="outline" size="sm" onClick={handleEdit} className="w-full">
                 <Pencil className="h-4 w-4 mr-2"/>
-                {t('editCharacter', { name: preset.name })}
+                {t('editCharacter')}
             </Button>
             <div className="grid grid-cols-3 gap-1 w-full">
                 <Dialog>
@@ -602,3 +602,5 @@ export default function GalleryClient() {
     </div>
   );
 }
+
+    
