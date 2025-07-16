@@ -6,22 +6,38 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Languages, LogIn, User } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
+import { useAuth, isFirebaseConfigured, firestore } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CharacterCard, ViewDetailsButton } from '@/components/character/CharacterCard';
+import { useCollectionData } from 'react-firebase-hooks/firestore';
+import { collection, query, where, limit } from 'firebase/firestore';
+import { useMemo } from 'react';
 
-// This component now receives presets as a prop and is only responsible for rendering UI and client-side interactions.
+// This component now fetches its own data, ensuring it works correctly on the client side.
 export default function FeedClient({ initialPresets }: { initialPresets: Preset[] }) {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { user, loading: authLoading } = useAuth();
+
+  const presetsQuery = useMemo(() => {
+    if (!firestore) return undefined;
+    return query(
+      collection(firestore, 'presets'),
+      where('isPublic', '==', true),
+      limit(20)
+    );
+  }, []);
+
+  const [presets, presetsLoading, error] = useCollectionData(presetsQuery, {
+    idField: 'id',
+  });
 
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   };
 
   const renderContent = () => {
-    // We can still show a loading skeleton while auth state is being resolved.
-    if (isFirebaseConfigured && authLoading) {
+    // Show loading skeleton if auth or presets are loading.
+    if ((isFirebaseConfigured && authLoading) || presetsLoading) {
       return (
         <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {[...Array(8)].map((_, i) => (
@@ -33,11 +49,15 @@ export default function FeedClient({ initialPresets }: { initialPresets: Preset[
         </div>
       );
     }
+    
+    if (error) {
+        return <p className="text-center text-destructive">{t('errorLoading', { entity: t('characters') })}</p>
+    }
 
-    if (initialPresets.length > 0) {
+    if (presets && presets.length > 0) {
       return (
         <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {initialPresets.map(preset => (
+          {(presets as Preset[]).map(preset => (
             <CharacterCard key={preset.id} preset={preset} t={t}>
               <ViewDetailsButton presetId={preset.id!} t={t} />
             </CharacterCard>
