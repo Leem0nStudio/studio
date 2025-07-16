@@ -15,8 +15,6 @@ import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose, DialogDescription } from '@/components/ui/dialog';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
-import { useApiKey } from '@/hooks/useApiKey';
-import { resolvePrompt } from '@/lib/prompt-resolver';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -34,6 +32,7 @@ export default function EditClient() {
     // States for editing
     const [name, setName] = useState('');
     const [story, setStory] = useState('');
+    const [collection, setCollection] = useState('');
     const [images, setImages] = useState<CharacterImage[]>([]);
 
     // State for the prompt editing dialog
@@ -50,6 +49,7 @@ export default function EditClient() {
                 setCharacter(foundCharacter);
                 setName(foundCharacter.name);
                 setStory(foundCharacter.story || '');
+                setCollection(foundCharacter.collection || '');
                 setImages(foundCharacter.images || []);
             }
         }
@@ -61,7 +61,7 @@ export default function EditClient() {
             return;
         }
 
-        const updatedCharacterData: Preset = { ...character, name: name.trim(), story, images };
+        const updatedCharacterData: Preset = { ...character, name: name.trim(), story, images, collection: collection.trim() };
         
         updatePreset(updatedCharacterData).then(() => {
             toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: name }) });
@@ -109,7 +109,7 @@ export default function EditClient() {
 
     const openPromptEditor = (index: number) => {
         setEditingImageIndex(index);
-        const prompt = resolvePrompt(images[index].config);
+        const prompt = images[index]?.config ? JSON.stringify(images[index].config) : 'No config';
         setEditingPrompt(prompt);
         setIsPromptDialogOpen(true);
     };
@@ -139,13 +139,8 @@ export default function EditClient() {
     const handleSavePrompt = () => {
         if (editingImageIndex === null) return;
         
-        const updatedImages = [...images];
         // This is a simplification. Ideally, you would have a way to reverse a prompt into a config object.
         // For now, we'll just show that prompt editing is a concept but can't be saved back to config.
-        // To make this real, we would need an AI flow that can parse a prompt back into key-value pairs.
-        
-        // We can't save the prompt directly, so we will just close the dialog.
-        // In a future implementation, we might save the raw prompt in the image object.
         
         toast({ title: "Prompt 'Saved'", description: "Note: Prompt saving is conceptual. The prompt is not saved back to the character configuration." });
         setIsPromptDialogOpen(false);
@@ -205,7 +200,7 @@ export default function EditClient() {
 
     const ImproveButton = () => {
         const button = (
-            <Button onClick={handleImprovePrompt} disabled={isImproving} className="w-full">
+            <Button onClick={handleImprovePrompt} disabled={isImproving || !isPro} className="w-full">
                 {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
                 {isImproving ? t('improving') : t('improveWithAi')}
             </Button>
@@ -243,6 +238,10 @@ export default function EditClient() {
                 <div className="space-y-2">
                     <label className="text-xs uppercase text-muted-foreground">{t('characterName')}</label>
                     <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('characterName')} />
+                </div>
+                 <div className="space-y-2">
+                    <label className="text-xs uppercase text-muted-foreground">{t('collection')}</label>
+                    <Input value={collection} onChange={(e) => setCollection(e.target.value)} placeholder={t('collectionPlaceholder')} />
                 </div>
                 <div className="space-y-2">
                     <label className="text-xs uppercase text-muted-foreground">{t('story')}</label>

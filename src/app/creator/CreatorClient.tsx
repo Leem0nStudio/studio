@@ -5,7 +5,7 @@ import type { GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Library, PersonStanding, Award } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Library, PersonStanding, Award, Lock } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -61,6 +61,8 @@ const CategorySelection = ({
   getOptionsForCategory, 
   onSelect,
   isMultiSelect,
+  isPro,
+  dataPacks,
   t
 }: {
   category: string;
@@ -68,6 +70,8 @@ const CategorySelection = ({
   getOptionsForCategory: (category: string) => { options: any; packSources: any; };
   onSelect: (category: string, value: string) => void;
   isMultiSelect: boolean;
+  isPro: boolean;
+  dataPacks: any[];
   t: (key: string) => string;
 }) => {
   const { options: categoryOptions } = getOptionsForCategory(category);
@@ -93,22 +97,36 @@ const CategorySelection = ({
             </Card>
             </div>
         )}
-        {Object.entries(categoryOptions).map(([packName, options]) => (
-          <div key={packName} className="mt-2">
-            <h4 className="text-xs uppercase text-muted-foreground mb-2 px-1">{packName}</h4>
-            <div className="grid grid-cols-2 gap-2">
-              {Array.isArray(options) && options.map((option: string) => (
-                <Card 
-                  key={`${category}-${packName}-${option}`} 
-                  className={`cursor-pointer hover:bg-muted ${isSelected(option) ? 'bg-primary text-primary-foreground' : ''}`}
-                  onClick={() => onSelect(category, option)}
-                >
-                  <CardContent className="p-2 text-center text-xs">{option}</CardContent>
-                </Card>
-              ))}
+        {Object.entries(categoryOptions).map(([packName, options]) => {
+          const pack = dataPacks.find(p => p.name === packName);
+          const isPremium = pack?.type === 'premium';
+          const isLocked = isPremium && !isPro;
+          
+          return (
+            <div key={packName} className="mt-2">
+              <h4 className="text-xs uppercase text-muted-foreground mb-2 px-1 flex items-center gap-2">
+                {isLocked && <Lock className="h-3 w-3" />}
+                {packName}
+                {isPremium && !isLocked && <Award className="h-3 w-3 text-primary" />}
+              </h4>
+              <div className={cn("grid grid-cols-2 gap-2", isLocked && "opacity-50 pointer-events-none")}>
+                {(options as string[]).length > 0 ? (
+                  (options as string[]).map((option: string) => (
+                    <Card 
+                      key={`${category}-${packName}-${option}`} 
+                      className={`cursor-pointer hover:bg-muted ${isSelected(option) ? 'bg-primary text-primary-foreground' : ''}`}
+                      onClick={() => onSelect(category, option)}
+                    >
+                      <CardContent className="p-2 text-center text-xs">{option}</CardContent>
+                    </Card>
+                  ))
+                ) : (
+                  isLocked && <p className="col-span-2 text-center text-xs text-muted-foreground p-2">{t('proFeatureDesc')}</p>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </CardContent>
     </ScrollArea>
   );
@@ -267,7 +285,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
 
   const ImproveButton = () => {
     const button = (
-      <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt || !isApiKeyLoaded} className="flex-1">
+      <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt || !isApiKeyLoaded || !isPro} className="flex-1">
         {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} {t('improve')}
       </Button>
     );
@@ -374,6 +392,8 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
               getOptionsForCategory={getOptionsForCategory}
               onSelect={handleSelectionAndAdvance}
               isMultiSelect={isMulti}
+              isPro={isPro}
+              dataPacks={dataPacks}
               t={t}
             />
           </AccordionContent>
@@ -422,7 +442,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>{t('loadCharacter')}</DialogTitle>
-                  <DialogDescription>{t('noCharactersSaved')}</DialogDescription>
+                  <DialogDescription>{t('loadCharacterDesc')}</DialogDescription>
                 </DialogHeader>
                  <ScrollArea className="max-h-60 pr-4 -mr-4">
                   <div className="space-y-2">

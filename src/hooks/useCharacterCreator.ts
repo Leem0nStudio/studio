@@ -8,6 +8,7 @@ import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useUserData } from './useUserData';
+import { useProStatus } from './useProStatus';
 
 const MULTI_SELECT_CATEGORIES = ['Enhancer'];
 
@@ -31,6 +32,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
   const { userData, updateUserData } = useUserData();
   const [seed, setSeed] = useState('');
   const [originalLoadedPreset, setOriginalLoadedPreset] = useState<Preset | null>(null);
+  const { isPro } = useProStatus();
   
   const contentMode = useMemo(() => userData?.contentMode || 'sfw', [userData]);
   
@@ -106,6 +108,15 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
     }
 
     dataPacks.forEach(pack => {
+        if (pack.type === 'premium' && !isPro) {
+            // If pack is premium and user is not pro, add pack name with empty options
+            // to show it as disabled in the UI.
+            if (!result.options[pack.name]) {
+              result.options[pack.name] = [];
+            }
+            return;
+        }
+
         if (pack.yamlContent) {
             try {
                 const options = yaml.load(pack.yamlContent) as CharacterOptions;
@@ -122,7 +133,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
     
     return result;
 
-  }, [dataPacks, characterOptions, selectedGender]);
+  }, [dataPacks, characterOptions, selectedGender, isPro]);
 
   const loadPresetForEditing = (presetToLoad: Preset, imageToLoad?: CharacterImage, showToast = true) => {
     setPresetName(presetToLoad.name);

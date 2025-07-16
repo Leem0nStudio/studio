@@ -25,6 +25,7 @@ import { useRouter } from 'next/navigation';
 import { FloatingActionMenu } from '@/components/character/FloatingActionMenu';
 import { TikTokIcon, InstagramIcon, XIcon } from '@/components/ui/social-icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
     const { toast } = useToast();
@@ -442,6 +443,7 @@ export default function GalleryClient() {
   const { presets, loading, error, addPreset, updatePreset, deletePreset } = useCharacterPresets();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const [activeTab, setActiveTab] = useState('all');
   
   // Redirect to login if not authenticated and auth is not loading.
   useEffect(() => {
@@ -449,6 +451,19 @@ export default function GalleryClient() {
       router.replace('/login');
     }
   }, [user, authLoading, router]);
+  
+  const collections = useMemo(() => {
+    const colls = new Set(presets.map(p => p.collection).filter(Boolean));
+    return ['all', ...Array.from(colls as Set<string>)];
+  }, [presets]);
+
+  const filteredPresets = useMemo(() => {
+    if (activeTab === 'all') {
+      return presets;
+    }
+    return presets.filter(p => p.collection === activeTab);
+  }, [presets, activeTab]);
+
 
   const handleDeletePreset = (id: string) => {
     deletePreset(id).then(() => {
@@ -525,10 +540,22 @@ export default function GalleryClient() {
         )
     }
 
-    if (presets.length > 0) {
+    if (presets.length === 0) {
+       return (
+        <div className="text-center py-16 border-3 border-dashed border-border">
+            <h2 className="text-xl uppercase">{t('noCharactersFound')}</h2>
+            <p className="text-muted-foreground mt-2">{t('noCharactersFoundDesc')}</p>
+            <Link href="/creator">
+            <Button className="mt-4">{t('createACharacter')}</Button>
+            </Link>
+        </div>
+       );
+    }
+
+    if (filteredPresets.length > 0) {
       return (
         <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
-          {presets.map(preset => (
+          {filteredPresets.map(preset => (
             <CharacterCard
               key={preset.id}
               preset={preset}
@@ -550,11 +577,8 @@ export default function GalleryClient() {
 
     return (
       <div className="text-center py-16 border-3 border-dashed border-border">
-        <h2 className="text-xl uppercase">{t('noCharactersFound')}</h2>
-        <p className="text-muted-foreground mt-2">{t('noCharactersFoundDesc')}</p>
-        <Link href="/creator">
-          <Button className="mt-4">{t('createACharacter')}</Button>
-        </Link>
+        <h2 className="text-xl uppercase">{t('noCharactersInCollection')}</h2>
+        <p className="text-muted-foreground mt-2">{t('noCharactersInCollectionDesc', {collection: activeTab})}</p>
       </div>
     );
   };
@@ -589,6 +613,19 @@ export default function GalleryClient() {
             </Link>
         </div>
       </div>
+      
+      {collections.length > 1 && (
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
+            <TabsList>
+                {collections.map(collection => (
+                    <TabsTrigger key={collection} value={collection}>
+                        {collection === 'all' ? t('allCharacters') : collection}
+                    </TabsTrigger>
+                ))}
+            </TabsList>
+        </Tabs>
+      )}
+
       {renderContent()}
     </div>
   );

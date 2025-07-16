@@ -31,6 +31,7 @@ export interface Preset {
   images: CharacterImage[];
   story?: string;
   isPublic?: boolean;
+  collection?: string; // Add collection field
 }
 
 export interface DataPack {

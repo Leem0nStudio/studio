@@ -60,7 +60,7 @@ const translations = {
     'areYouSure': 'Are you sure?',
     'areYouSureDesc': 'This will permanently delete the character "{name}". This action cannot be undone.',
     'proFeature': 'Pro Feature',
-    'proFeatureDesc': 'Please provide an API Key in your profile to use AI features.',
+    'proFeatureDesc': 'This is a Pro feature. Please provide an API Key in your profile to unlock.',
     
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -97,6 +97,7 @@ const translations = {
     'promptPreview': 'Prompt Preview',
     'improve': 'Improve',
     'loadCharacter': 'Load Character',
+    'loadCharacterDesc': 'Load a previously saved character to continue editing.',
     'noCharactersSaved': 'No characters saved yet.',
     'saveCharacter': 'Save Character',
     'confirmSave': 'Confirm Save',
@@ -129,6 +130,10 @@ const translations = {
     'importCharacterDesc': 'Paste the character export string below.',
     'importCharacterPlaceholder': 'Paste character string here...',
     'storyPlaceholder': 'Write a story for your character here...',
+    'allCharacters': 'All',
+    'noCharactersInCollection': 'No Characters in this Collection',
+    'noCharactersInCollectionDesc': 'You have not added any characters to the "{collection}" collection yet.',
+
 
     // Edit Page
     'editCharacter': 'Edit Character',
@@ -140,6 +145,8 @@ const translations = {
     'characterNotFound': 'Character Not Found',
     'characterNotFoundDesc': 'The character you are looking for does not exist.',
     'backToGallery': 'Back to Gallery',
+    'collection': 'Collection',
+    'collectionPlaceholder': 'e.g., "Cyberpunk Heroes", "Fantasy Villains"',
 
     // Profile Page
     'apiKeyManagement': 'API Key Management',
@@ -262,7 +269,7 @@ const translations = {
     'areYouSure': '¿Estás seguro?',
     'areYouSureDesc': 'Esto eliminará permanentemente el personaje "{name}". Esta acción no se puede deshacer.',
     'proFeature': 'Función Pro',
-    'proFeatureDesc': 'Por favor, proporciona una clave de API en tu perfil para usar las funciones de IA.',
+    'proFeatureDesc': 'Esta es una función Pro. Por favor, proporciona una clave de API en tu perfil para desbloquear.',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
@@ -299,6 +306,7 @@ const translations = {
     'promptPreview': 'Vista Previa del Prompt',
     'improve': 'Mejorar',
     'loadCharacter': 'Cargar Personaje',
+    'loadCharacterDesc': 'Carga un personaje guardado previamente para continuar editando.',
     'noCharactersSaved': 'Aún no hay personajes guardados.',
     'saveCharacter': 'Guardar Personaje',
     'confirmSave': 'Confirmar Guardado',
@@ -331,6 +339,9 @@ const translations = {
     'importCharacterDesc': 'Pega la cadena de exportación del personaje a continuación.',
     'importCharacterPlaceholder': 'Pega la cadena del personaje aquí...',
     'storyPlaceholder': 'Escribe una historia para tu personaje aquí...',
+    'allCharacters': 'Todos',
+    'noCharactersInCollection': 'No hay Personajes en esta Colección',
+    'noCharactersInCollectionDesc': 'Aún no has añadido personajes a la colección "{collection}".',
 
     // Edit Page
     'editCharacter': 'Editar Personaje',
@@ -342,6 +353,8 @@ const translations = {
     'characterNotFound': 'Personaje No Encontrado',
     'characterNotFoundDesc': 'El personaje que estás buscando no existe.',
     'backToGallery': 'Volver a la Galería',
+    'collection': 'Colección',
+    'collectionPlaceholder': 'Ej: "Héroes Cyberpunk", "Villanos de Fantasía"',
 
     // Profile Page
     'apiKeyManagement': 'Gestión de Clave de API',
