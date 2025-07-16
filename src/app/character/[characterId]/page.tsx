@@ -134,7 +134,7 @@ function CharacterDetailClient({ characterId }: { characterId: string }) {
 
 
 export default function CharacterDetailPage({ params }: { params: { characterId: string } }) {
-    const characterId = params.characterId;
+    const { characterId } = params;
     return (
         <main className="bg-background text-foreground min-h-screen">
             <Suspense fallback={<div className="text-center p-8">Loading...</div>}>
