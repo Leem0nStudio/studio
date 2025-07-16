@@ -56,10 +56,11 @@ export function resolvePrompt(config: CharacterConfiguration): string {
     const bodyShape = features['Body shape'] as string;
     delete features['Body shape'];
     
+    let phrase = `A fantasy ${gender}`;
     if (bodyShape) {
-        return `A fantasy ${gender} with a ${bodyShape.toLowerCase()} build`;
+        phrase += ` with a ${bodyShape.toLowerCase()} build`;
     }
-    return `A fantasy ${gender}`;
+    return phrase;
   };
 
   const addHairDescription = (): string => {
@@ -69,16 +70,15 @@ export function resolvePrompt(config: CharacterConfiguration): string {
       delete features['Hair Color'];
 
       if (!style && !color) return '';
-      if (style && color) return `with ${style.toLowerCase()} ${color.toLowerCase()} hair`;
-      if (style) return `with ${style.toLowerCase()} hair`;
-      return `with ${color.toLowerCase()} hair`; // color only
+      if (style && color) return ` with ${style.toLowerCase()} ${color.toLowerCase()} hair`;
+      if (style) return ` with ${style.toLowerCase()} hair`;
+      return ` with ${color.toLowerCase()} hair`; // color only
   };
 
   const addSkinColor = (): string => {
     const skin = features['skin color'] as string;
     delete features['skin color'];
-    // This now creates a specific phrase like ", with tan skin" instead of just ", tan"
-    return skin ? `, with ${skin.toLowerCase()}` : '';
+    return skin ? ` with ${skin.toLowerCase()} skin` : '';
   };
 
 
@@ -101,16 +101,7 @@ export function resolvePrompt(config: CharacterConfiguration): string {
     })
     .flatMap(key => features[key]); // Flatten array values
 
-  // Join the initial parts and add the rest
-  let finalPrompt = promptParts.filter(Boolean).join(''); // Use join('') as parts now include their own spacing/commas
-
-  // Clean up starting comma if skin color was the first addition after the main phrase
-  if (finalPrompt.startsWith('A fantasy') && finalPrompt.includes(',')) {
-      const firstPart = finalPrompt.split(',')[0];
-      const rest = finalPrompt.substring(firstPart.length);
-      finalPrompt = firstPart + rest.replace(/^,/, '');
-  }
-
+  let finalPrompt = promptParts.join('');
 
   if (remainingFeatures.length > 0) {
     finalPrompt += `, wearing ${remainingFeatures.join(', ')}`;
@@ -118,3 +109,4 @@ export function resolvePrompt(config: CharacterConfiguration): string {
   
   return `${finalPrompt}.`;
 }
+
