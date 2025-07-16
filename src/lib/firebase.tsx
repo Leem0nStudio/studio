@@ -2,7 +2,19 @@
 'use client';
 
 import { initializeApp, getApps, getApp, FirebaseOptions, FirebaseApp } from 'firebase/app';
-import { getAuth, onAuthStateChanged, User, GoogleAuthProvider, signInWithRedirect, signOut as firebaseSignOut, Auth, initializeAuth, browserPopupRedirectResolver } from 'firebase/auth';
+import { 
+    getAuth, 
+    onAuthStateChanged, 
+    User, 
+    GoogleAuthProvider, 
+    signInWithRedirect, 
+    signOut as firebaseSignOut, 
+    Auth, 
+    initializeAuth, 
+    browserPopupRedirectResolver,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword
+} from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
@@ -41,6 +53,8 @@ interface AuthContextType {
     loading: boolean;
     error?: Error;
     signInWithGoogle: () => Promise<void>;
+    signInWithEmail: (email: string, pass: string) => Promise<void>;
+    createUser: (email: string, pass: string) => Promise<void>;
     signOut: () => Promise<void>;
 }
 
@@ -48,6 +62,8 @@ const AuthContext = createContext<AuthContextType>({
     user: null,
     loading: true,
     signInWithGoogle: async () => {},
+    signInWithEmail: async () => {},
+    createUser: async () => {},
     signOut: async () => {}
 });
 
@@ -72,7 +88,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                         await setDoc(userRef, {
                             uid: user.uid,
                             email: user.email,
-                            displayName: user.displayName,
+                            displayName: user.displayName || user.email?.split('@')[0], // Provide a default display name
                             photoURL: user.photoURL,
                             createdAt: new Date(),
                             language: 'en',
@@ -102,13 +118,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!isFirebaseConfigured || !auth || !provider) {
           throw new Error("Firebase is not configured or auth is not initialized.");
       };
+      setLoading(true);
       try {
         await signInWithRedirect(auth, provider);
       } catch (error) {
         console.error("Error signing in with Google: ", error);
+        setLoading(false);
         throw error;
       }
     };
+    
+    const signInWithEmail = async (email: string, pass: string) => {
+        if (!auth) throw new Error("Auth not initialized");
+        setLoading(true);
+        await signInWithEmailAndPassword(auth, email, pass);
+    }
+    
+    const createUser = async (email: string, pass: string) => {
+        if (!auth) throw new Error("Auth not initialized");
+        setLoading(true);
+        await createUserWithEmailAndPassword(auth, email, pass);
+    }
 
     const signOut = async () => {
         if (!auth) return;
@@ -116,10 +146,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
     
     const value = {
-      user: user,
-      loading: loading,
-      error: error,
+      user,
+      loading,
+      error,
       signInWithGoogle,
+      signInWithEmail,
+      createUser,
       signOut
     };
 

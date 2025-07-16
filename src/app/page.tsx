@@ -4,7 +4,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useAuth } from '@/lib/firebase';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Loader } from 'lucide-react';
 
 export default function HomePage() {
   const router = useRouter();
@@ -25,13 +25,13 @@ export default function HomePage() {
     }
   }, [router, user, loading]);
 
-  // Render a loading state to prevent flash of unstyled content or incorrect redirects
+  // Render a persistent loading state to prevent flash of unstyled content or incorrect redirects
+  // This is crucial for handling redirects from Google Sign-In correctly.
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-background p-8">
-        <div className="w-full max-w-md space-y-4">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-8 w-3/4" />
-            <Skeleton className="h-32 w-full" />
+        <div className="flex flex-col items-center gap-4 text-center">
+            <Loader className="h-8 w-8 animate-spin" />
+            <p className="text-muted-foreground">{loading ? 'Authenticating...' : 'Redirecting...'}</p>
         </div>
     </div>
   );
