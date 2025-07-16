@@ -29,10 +29,12 @@ function GenerationParamsDisplay({ params, onCopy }: { params: GenerationParamet
         <Card className="mt-2 text-xs text-muted-foreground">
             <CardContent className="p-2 space-y-1">
                 {params.prompt && (
-                    <div>
-                        <strong className="text-foreground">Prompt:</strong>
-                        <p className="truncate">{params.prompt.substring(0, 80)}...</p>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onCopy(params.prompt!)}><Copy className="h-3 w-3"/></Button>
+                    <div className="flex items-center justify-between">
+                        <div className="truncate">
+                            <strong className="text-foreground">Prompt:</strong>
+                            <p className="truncate">{params.prompt.substring(0, 80)}...</p>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => onCopy(params.prompt!)}><Copy className="h-3 w-3"/></Button>
                     </div>
                 )}
                 <div className="grid grid-cols-2 gap-x-2 gap-y-1">
@@ -118,6 +120,9 @@ export default function EditClient() {
                     url: newUrl,
                     config: character.baseConfig,
                     seed: '',
+                    generationParams: {
+                      prompt: resolvePrompt(character.baseConfig)
+                    }
                 }
 
                 const isPlaceholder = images.length === 1 && images[0].url.includes('placehold.co');
