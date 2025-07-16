@@ -75,6 +75,7 @@ const translations = {
     'communityFeed': 'Community Feed',
     'noPublicCharacters': 'No Public Characters Found',
     'noPublicCharactersDesc': 'Be the first to share a character with the community!',
+    'backToFeed': 'Back to Feed',
 
     // Creator Page
     'newCharacter': 'New Character',
@@ -272,6 +273,7 @@ const translations = {
     'communityFeed': 'Feed de la Comunidad',
     'noPublicCharacters': 'No se Encontraron Personajes Públicos',
     'noPublicCharactersDesc': '¡Sé el primero en compartir un personaje con la comunidad!',
+    'backToFeed': 'Volver al Feed',
 
     // Creator Page
     'newCharacter': 'Nuevo Personaje',

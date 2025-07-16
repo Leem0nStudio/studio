@@ -24,7 +24,7 @@ function CharacterCard({ preset, t }: { preset: Preset, t: (key: string, options
         <Image 
             src={imageUrl}
             alt={preset.name} 
-            layout="fill"
+            fill
             className="object-cover"
             data-ai-hint="character art"
         />
@@ -34,9 +34,11 @@ function CharacterCard({ preset, t }: { preset: Preset, t: (key: string, options
         </div>
       </CardContent>
       <CardFooter className="p-2 border-t shrink-0">
-        <Button variant="outline" size="sm" className="w-full" disabled>
-          {t('viewDetails')}
-        </Button>
+        <Link href={`/feed/${preset.id}`} className="w-full">
+            <Button variant="outline" size="sm" className="w-full">
+            {t('viewDetails')}
+            </Button>
+        </Link>
       </CardFooter>
     </Card>
   );
