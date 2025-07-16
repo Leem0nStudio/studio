@@ -5,7 +5,7 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, CheckCircle2, Languages, Loader, ShoppingCart } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Languages, Loader, ShoppingCart, ImageIcon } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
@@ -17,6 +17,66 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
+function DataPackCard({
+  pack,
+  isOwned,
+  isAcquiring,
+  isPro,
+  onAcquire,
+  t
+}: {
+  pack: Omit<DataPack, 'id' | 'userId'>,
+  isOwned: boolean,
+  isAcquiring: boolean,
+  isPro: boolean,
+  onAcquire: () => void,
+  t: (key: string, options?: any) => string
+}) {
+  const hasImage = !!pack.coverImage;
+
+  return (
+    <div className="inline-block w-full break-inside-avoid-column relative group overflow-hidden border-2 border-border/20 bg-card">
+      {hasImage ? (
+        <img
+          src={pack.coverImage}
+          alt={pack.name}
+          className="w-full h-auto object-cover"
+          data-ai-hint="fantasy art"
+          loading="lazy"
+        />
+      ) : (
+        <div className="w-full aspect-[4/5] bg-muted flex flex-col items-center justify-center text-muted-foreground p-4">
+            <ImageIcon className="h-12 w-12 mb-2" />
+        </div>
+      )}
+      
+      <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity duration-300 p-4 flex flex-col justify-end">
+          <CardTitle className="text-primary-foreground drop-shadow-lg !text-base">{t(pack.name, { _default: pack.name })}</CardTitle>
+          <CardDescription className="text-muted-foreground/80 text-xs mb-4">{t(`${pack.name}_desc`, { _default: 'A collection of premium options.'})}</CardDescription>
+          <Button
+            className="w-full"
+            disabled={isOwned || !isPro || isAcquiring}
+            onClick={onAcquire}
+          >
+            {isAcquiring ? (
+              <Loader className="h-4 w-4 animate-spin mr-2" />
+            ) : isOwned ? (
+              <CheckCircle2 className="h-4 w-4 mr-2" />
+            ) : (
+              <ShoppingCart className="h-4 w-4 mr-2" />
+            )}
+            {isAcquiring ? t('acquiring') : isOwned ? t('acquired') : t('acquire')}
+          </Button>
+      </div>
+
+       <div className="absolute top-2 right-2">
+            <Badge variant="premium">{t('premium')}</Badge>
+       </div>
+    </div>
+  );
+}
+
+
 export default function StoreClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { dataPacks: userPacks, addDataPack, loading: packsLoading } = useDataPacks();
@@ -27,7 +87,7 @@ export default function StoreClient() {
 
   const ownedPackNames = useMemo(() => new Set(userPacks.map(p => p.name)), [userPacks]);
 
-  const handleAcquirePack = async (pack: Omit<DataPack, 'id'>) => {
+  const handleAcquirePack = async (pack: Omit<DataPack, 'id' | 'userId'>) => {
     if (!user) {
       toast({ title: t('error'), description: t('mustBeLoggedIn'), variant: 'destructive' });
       return;
@@ -58,20 +118,11 @@ export default function StoreClient() {
   const renderStoreContent = () => {
     if (isLoading) {
       return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="columns-1 sm:columns-2 lg:columns-3 gap-4 space-y-4">
           {[...Array(3)].map((_, i) => (
-            <Card key={i}>
-              <CardHeader>
-                <Skeleton className="h-6 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </CardHeader>
-              <CardContent>
-                <Skeleton className="h-10 w-full" />
-              </CardContent>
-              <CardFooter>
-                <Skeleton className="h-10 w-full" />
-              </CardFooter>
-            </Card>
+             <div key={i} className="inline-block w-full break-inside-avoid-column">
+                <Skeleton className="aspect-[4/5] w-full" />
+            </div>
           ))}
         </div>
       );
@@ -92,43 +143,21 @@ export default function StoreClient() {
     }
 
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="columns-1 sm:columns-2 lg:columns-3 gap-4 space-y-4">
         {officialStorePacks.map((pack) => {
           const isOwned = ownedPackNames.has(pack.name);
           const isAcquiring = acquiringPackId === pack.name;
 
           return (
-            <Card key={pack.name} className="flex flex-col">
-              <CardHeader>
-                <div className="flex justify-between items-start">
-                  <div>
-                    <CardTitle className="!text-base">{t(pack.name, { _default: pack.name })}</CardTitle>
-                    <CardDescription>{t(`${pack.name}_desc`, { _default: 'A collection of premium options.'})}</CardDescription>
-                  </div>
-                   <Badge variant="premium">{t('premium')}</Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="flex-grow">
-                {/* We can add more details like item previews here in the future */}
-                <p className="text-xs text-muted-foreground">{t('containsNewOptions')}</p>
-              </CardContent>
-              <CardFooter>
-                <Button
-                  className="w-full"
-                  disabled={isOwned || !isPro || isAcquiring}
-                  onClick={() => handleAcquirePack(pack)}
-                >
-                  {isAcquiring ? (
-                    <Loader className="h-4 w-4 animate-spin mr-2" />
-                  ) : isOwned ? (
-                    <CheckCircle2 className="h-4 w-4 mr-2" />
-                  ) : (
-                    <ShoppingCart className="h-4 w-4 mr-2" />
-                  )}
-                  {isAcquiring ? t('acquiring') : isOwned ? t('acquired') : t('acquire')}
-                </Button>
-              </CardFooter>
-            </Card>
+            <DataPackCard
+              key={pack.name}
+              pack={pack}
+              isOwned={isOwned}
+              isAcquiring={isAcquiring}
+              isPro={isPro}
+              onAcquire={() => handleAcquirePack(pack)}
+              t={t}
+            />
           );
         })}
       </div>

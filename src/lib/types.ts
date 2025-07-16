@@ -31,7 +31,7 @@ export interface Preset {
   images: CharacterImage[];
   story?: string;
   isPublic?: boolean;
-  collection?: string; // Add collection field
+  collection?: string;
 }
 
 export interface DataPack {
@@ -39,5 +39,6 @@ export interface DataPack {
     userId?: string;
     name: string;
     yamlContent: string;
-    type?: 'free' | 'premium'; // Add type for monetization
+    type?: 'free' | 'premium';
+    coverImage?: string; // Add cover image field
 }

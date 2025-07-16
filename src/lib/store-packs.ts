@@ -35,15 +35,17 @@ Head:
   - Katana-shaped Hairpins
 `;
 
-export const officialStorePacks: Omit<DataPack, 'id'>[] = [
+export const officialStorePacks: Omit<DataPack, 'id' | 'userId'>[] = [
   {
     name: 'GothicFantasySet',
     yamlContent: gothicFantasyYaml.trim(),
     type: 'premium',
+    coverImage: 'https://placehold.co/400x500.png',
   },
   {
     name: 'CyberpunkMaidensSet',
     yamlContent: cyberpunkMaidensYaml.trim(),
     type: 'premium',
+    coverImage: 'https://placehold.co/400x500.png',
   }
 ];
