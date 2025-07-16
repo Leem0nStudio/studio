@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, Ima
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -392,6 +393,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>{t('loadCharacter')}</DialogTitle>
+                  <DialogDescription>{t('noCharactersSaved')}</DialogDescription>
                 </DialogHeader>
                  <ScrollArea className="max-h-60 pr-4 -mr-4">
                   <div className="space-y-2">
@@ -451,8 +453,8 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                     <DialogContent>
                         <DialogHeader>
                             <DialogTitle>{t('confirmSave')}</DialogTitle>
+                            <DialogDescription>{t('confirmSaveDesc', { name: presetName })}</DialogDescription>
                         </DialogHeader>
-                        <p>{t('confirmSaveDesc', { name: presetName })}</p>
                         <DialogFooter>
                             <DialogClose asChild>
                                 <Button variant="outline">{t('cancel')}</Button>

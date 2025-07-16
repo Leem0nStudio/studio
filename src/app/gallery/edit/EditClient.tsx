@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose, DialogDescription } from '@/components/ui/dialog';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useApiKey } from '@/hooks/useApiKey';
 import { resolvePrompt } from '@/lib/prompt-resolver';
@@ -281,6 +281,7 @@ export default function EditClient() {
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{t('editImagePrompt')}</DialogTitle>
+                        <DialogDescription>{t('characterPromptDesc')}</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
                         <Textarea
