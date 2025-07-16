@@ -7,7 +7,7 @@ import {firebase} from '@genkit-ai/firebase';
 
 export const ai = genkit({
   plugins: [
-    firebase, // Use Firebase for auth and production features.
+    firebase(), // Use Firebase for auth and production features.
     googleAI({
       apiKey: process.env.GOOGLE_API_KEY,
     }),
