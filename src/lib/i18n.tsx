@@ -27,7 +27,7 @@ const translations = {
     'details': 'Details',
     'story': 'Story',
     'prompt': 'Prompt',
-    'editImagePrompt': 'Edit Prompt',
+    'editImagePrompt': 'Edit with AI',
     'editBaseCharacter': 'Edit Base Traits',
     'baseCharacter': 'Base Character',
     'baseCharacterDesc': 'Edit the core traits of this character. This will not affect existing images.',
@@ -57,6 +57,8 @@ const translations = {
     'makePublic': 'Share to Community Feed',
     'makePrivate': 'Remove from Community Feed',
     'loading': 'Loading',
+    'areYouSure': 'Are you sure?',
+    'areYouSureDesc': 'This will permanently delete the character "{name}". This action cannot be undone.',
     
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -127,7 +129,7 @@ const translations = {
     'storyPlaceholder': 'Write a story for your character here...',
 
     // Edit Page
-    'editCharacter': 'Edit Character: {name}',
+    'editCharacter': 'Edit Character',
     'editCharacterDesc': 'Update the details for your character.',
     'characterImages': 'Character Images',
     'noImagesAdded': 'No Images Added',
@@ -225,7 +227,7 @@ const translations = {
     'details': 'Detalles',
     'story': 'Historia',
     'prompt': 'Prompt',
-    'editImagePrompt': 'Editar Prompt',
+    'editImagePrompt': 'Editar con IA',
     'editBaseCharacter': 'Editar Rasgos Base',
     'baseCharacter': 'Personaje Base',
     'baseCharacterDesc': 'Edita los rasgos principales de este personaje. Esto no afectará a las imágenes existentes.',
@@ -255,6 +257,8 @@ const translations = {
     'makePublic': 'Compartir en el Feed de la Comunidad',
     'makePrivate': 'Quitar del Feed de la Comunidad',
     'loading': 'Cargando',
+    'areYouSure': '¿Estás seguro?',
+    'areYouSureDesc': 'Esto eliminará permanentemente el personaje "{name}". Esta acción no se puede deshacer.',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
@@ -325,7 +329,7 @@ const translations = {
     'storyPlaceholder': 'Escribe una historia para tu personaje aquí...',
 
     // Edit Page
-    'editCharacter': 'Editar Personaje: {name}',
+    'editCharacter': 'Editar Personaje',
     'editCharacterDesc': 'Actualiza los detalles de tu personaje.',
     'characterImages': 'Imágenes del Personaje',
     'noImagesAdded': 'No se han añadido imágenes',

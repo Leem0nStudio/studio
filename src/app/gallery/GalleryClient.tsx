@@ -350,35 +350,37 @@ function CharacterCard({
   return (
     <Card className="flex flex-col w-full max-w-sm overflow-hidden">
         <CardContent className="p-0 relative aspect-square flex-grow">
-            <Carousel className="w-full h-full" setApi={setApi}>
-                <CarouselContent>
-                    {preset.images && preset.images.length > 0 ? (
-                    preset.images.map((img, index) => {
-                        if (!img || !img.url) return null;
-                        return (
-                        <CarouselItem key={index}>
-                            <div className="flex items-center justify-center h-full w-full">
-                                <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} fill className="object-cover"/>
+            <div className="absolute inset-0 w-full h-full">
+                <Carousel className="w-full h-full" setApi={setApi}>
+                    <CarouselContent>
+                        {preset.images && preset.images.length > 0 ? (
+                        preset.images.map((img, index) => {
+                            if (!img || !img.url) return null;
+                            return (
+                            <CarouselItem key={index}>
+                                <div className="relative h-full w-full">
+                                    <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} fill className="object-cover"/>
+                                </div>
+                            </CarouselItem>
+                            )
+                        })
+                        ) : (
+                        <CarouselItem>
+                            <div className="flex items-center justify-center h-full w-full text-center text-muted-foreground text-sm p-8 bg-muted">
+                                <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
+                                <p>{t('noImage')}</p>
                             </div>
                         </CarouselItem>
-                        )
-                    })
-                    ) : (
-                    <CarouselItem>
-                        <div className="flex items-center justify-center h-full w-full text-center text-muted-foreground text-sm p-8 bg-muted">
-                            <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
-                            <p>{t('noImage')}</p>
-                        </div>
-                    </CarouselItem>
+                        )}
+                    </CarouselContent>
+                    {preset.images && preset.images.length > 1 && (
+                        <>
+                        <CarouselPrevious className="absolute left-2" />
+                        <CarouselNext className="absolute right-2" />
+                        </>
                     )}
-                </CarouselContent>
-                {preset.images && preset.images.length > 1 && (
-                    <>
-                    <CarouselPrevious className="absolute left-2" />
-                    <CarouselNext className="absolute right-2" />
-                    </>
-                )}
-            </Carousel>
+                </Carousel>
+            </div>
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent p-4">
                 <CardTitle className="text-primary-foreground drop-shadow-lg">{preset.name}</CardTitle>
                 <CardDescription className="text-primary-foreground/80 text-xs pt-1 line-clamp-2 drop-shadow-md">{preset.story || t('noStory')}</CardDescription>
@@ -430,17 +432,17 @@ function CharacterCard({
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Are you sure?</DialogTitle>
+                      <DialogTitle>{t('areYouSure')}</DialogTitle>
                       <DialogDescription>
-                        This will permanently delete the character "{preset.name}". This action cannot be undone.
+                        {t('areYouSureDesc', {name: preset.name})}
                       </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
                       <DialogClose asChild>
-                        <Button variant="outline">Cancel</Button>
+                        <Button variant="outline">{t('cancel')}</Button>
                       </DialogClose>
                       <DialogClose asChild>
-                        <Button variant="destructive" onClick={() => onDelete(preset.id!)}>Delete</Button>
+                        <Button variant="destructive" onClick={() => onDelete(preset.id!)}>{t('delete')}</Button>
                       </DialogClose>
                     </DialogFooter>
                   </DialogContent>
