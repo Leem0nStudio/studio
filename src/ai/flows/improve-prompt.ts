@@ -28,6 +28,7 @@ const improvePromptPrompt = ai.definePrompt({
   name: 'improvePromptPrompt',
   inputSchema: ImprovePromptInputSchema,
   outputSchema: ImprovePromptOutputSchema,
+  model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
 
     Your goal is to take the user-provided prompt and enhance it to produce the best possible image.
