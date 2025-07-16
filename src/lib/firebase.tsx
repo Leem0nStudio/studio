@@ -13,7 +13,9 @@ import {
     initializeAuth, 
     browserPopupRedirectResolver,
     createUserWithEmailAndPassword,
-    signInWithEmailAndPassword
+    signInWithEmailAndPassword,
+    browserLocalPersistence, // Import local persistence
+    setPersistence
 } from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
@@ -41,7 +43,7 @@ let provider: GoogleAuthProvider | undefined;
 // This check ensures firebase auth is only initialized on the client
 if (typeof window !== 'undefined' && app && !auth) {
     auth = initializeAuth(app, {
-        persistence: undefined,
+        persistence: browserLocalPersistence, // Use local persistence
         popupRedirectResolver: browserPopupRedirectResolver,
     });
     provider = new GoogleAuthProvider();
@@ -120,6 +122,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       };
       setLoading(true);
       try {
+        await setPersistence(auth, browserLocalPersistence);
         await signInWithRedirect(auth, provider);
       } catch (error) {
         console.error("Error signing in with Google: ", error);
@@ -131,12 +134,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const signInWithEmail = async (email: string, pass: string) => {
         if (!auth) throw new Error("Auth not initialized");
         setLoading(true);
+        await setPersistence(auth, browserLocalPersistence);
         await signInWithEmailAndPassword(auth, email, pass);
     }
     
     const createUser = async (email: string, pass: string) => {
         if (!auth) throw new Error("Auth not initialized");
         setLoading(true);
+        await setPersistence(auth, browserLocalPersistence);
         await createUserWithEmailAndPassword(auth, email, pass);
     }
 
