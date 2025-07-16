@@ -6,43 +6,12 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Languages, LogIn, User } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import Image from 'next/image';
 import { useI18n } from '@/lib/i18n';
 import { useAuth, firestore, isFirebaseConfigured } from '@/lib/firebase';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/hooks/use-toast';
-
-function CharacterCard({ preset, t }: { preset: Preset, t: (key: string, options?: any) => string }) {
-  const imageUrl = (preset.images && preset.images.length > 0) ? preset.images[0].url : `https://placehold.co/400x400.png?text=${encodeURIComponent(preset.name)}`;
-  
-  return (
-    <Card className="w-full max-w-sm overflow-hidden flex flex-col">
-       <CardContent className="p-0 relative aspect-square flex-grow">
-        <Image 
-            src={imageUrl}
-            alt={preset.name} 
-            fill
-            className="object-cover"
-            data-ai-hint="character art"
-        />
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent p-4">
-            <CardTitle className="text-primary-foreground drop-shadow-lg">{preset.name}</CardTitle>
-            <CardDescription className="text-primary-foreground/80 text-xs pt-1 line-clamp-2 drop-shadow-md">{preset.story || t('noStory')}</CardDescription>
-        </div>
-      </CardContent>
-      <CardFooter className="p-2 border-t shrink-0">
-        <Link href={`/character/${preset.id}`} className="w-full">
-            <Button variant="outline" size="sm" className="w-full">
-            {t('viewDetails')}
-            </Button>
-        </Link>
-      </CardFooter>
-    </Card>
-  );
-}
+import { CharacterCard, ViewDetailsButton } from '@/components/character/CharacterCard';
 
 export default function FeedClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
@@ -70,7 +39,7 @@ export default function FeedClient() {
         <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {[...Array(8)].map((_, i) => (
             <div key={i} className="w-full max-w-sm space-y-2">
-              <Skeleton className="h-[250px] w-full" />
+              <Skeleton className="aspect-square w-full" />
               <Skeleton className="h-10 w-full" />
             </div>
           ))}
@@ -86,7 +55,9 @@ export default function FeedClient() {
       return (
         <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {presets.map(preset => (
-            <CharacterCard key={preset.id} preset={preset} t={t} />
+            <CharacterCard key={preset.id} preset={preset} t={t}>
+              <ViewDetailsButton presetId={preset.id!} t={t} />
+            </CharacterCard>
           ))}
         </div>
       );

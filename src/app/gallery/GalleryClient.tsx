@@ -6,11 +6,7 @@ import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, ImageIcon, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import, Globe, User, AlertTriangle } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from '@/components/ui/carousel';
-import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import, Globe, User, AlertTriangle } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
@@ -24,7 +20,8 @@ import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { isFirebaseConfigured } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
-
+import { CharacterCard } from '@/components/character/CharacterCard';
+import { useRouter } from 'next/navigation';
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
     const { toast } = useToast();
@@ -215,7 +212,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
 
       {story && (
         <div className="flex gap-2 items-center p-4 border-t border-border shrink-0">
-          <Select onValuechange={setTargetLanguage} defaultValue={targetLanguage}>
+          <Select onValueChange={setTargetLanguage} defaultValue={targetLanguage}>
             <SelectTrigger className="w-[150px] !text-xs h-9">
               <Languages className="h-3 w-3 mr-1"/>
               <SelectValue placeholder={t('language')} />
@@ -318,73 +315,27 @@ function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: 
     );
 }
 
-
-function CharacterCard({
-  preset,
-  onDelete,
-  onEdit,
-  onTogglePublic,
-  onLoadInCreator,
-  onStoryUpdate,
-  t
-}: {
-  preset: Preset;
-  onDelete: (id: string) => void;
-  onEdit: (id: string) => void;
-  onTogglePublic: (preset: Preset) => void;
-  onLoadInCreator: (id: string, imageIndex: number) => void;
-  onStoryUpdate: (id: string, story: string) => void;
-  t: (key: string, options?: any) => string;
-}) {
-  const [api, setApi] = useState<CarouselApi>();
-
-  const handleLoad = () => {
-    const imageIndex = api ? api.selectedScrollSnap() : 0;
-    onLoadInCreator(preset.id!, imageIndex);
-  };
-  
-  const handleEdit = () => {
-    onEdit(preset.id!);
-  };
-
-  return (
-    <Card className="flex flex-col w-full max-w-sm overflow-hidden">
-        <CardContent className="p-0 relative aspect-square flex-grow">
-            <Carousel className="w-full h-full" setApi={setApi}>
-                <CarouselContent className="h-full">
-                    {preset.images && preset.images.length > 0 ? (
-                    preset.images.map((img, index) => {
-                        if (!img || !img.url) return null;
-                        return (
-                          <CarouselItem key={index} className="relative h-full w-full">
-                              <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} fill className="object-cover"/>
-                          </CarouselItem>
-                        )
-                    })
-                    ) : (
-                    <CarouselItem className="h-full w-full">
-                        <div className="flex items-center justify-center h-full w-full text-center text-muted-foreground text-sm p-8 bg-muted">
-                            <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
-                            <p>{t('noImage')}</p>
-                        </div>
-                    </CarouselItem>
-                    )}
-                </CarouselContent>
-                {preset.images && preset.images.length > 1 && (
-                    <>
-                    <CarouselPrevious className="absolute left-2" />
-                    <CarouselNext className="absolute right-2" />
-                    </>
-                )}
-            </Carousel>
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent p-4">
-                <CardTitle className="text-primary-foreground drop-shadow-lg">{preset.name}</CardTitle>
-                <CardDescription className="text-primary-foreground/80 text-xs pt-1 line-clamp-2 drop-shadow-md">{preset.story || t('noStory')}</CardDescription>
-            </div>
-        </CardContent>
-
-        <CardFooter className="p-2 border-t flex flex-col gap-1">
-            <Button variant="outline" size="sm" onClick={handleEdit} className="w-full">
+function GalleryCharacterActions({
+    preset,
+    onDelete,
+    onEdit,
+    onTogglePublic,
+    onLoadInCreator,
+    onStoryUpdate,
+    t
+  }: {
+    preset: Preset;
+    onDelete: (id: string) => void;
+    onEdit: (id: string) => void;
+    onTogglePublic: (preset: Preset) => void;
+    onLoadInCreator: (id: string) => void;
+    onStoryUpdate: (id: string, story: string) => void;
+    t: (key: string, options?: any) => string;
+  }) {
+    
+    return (
+        <>
+            <Button variant="outline" size="sm" onClick={() => onEdit(preset.id!)} className="w-full">
                 <Pencil className="h-4 w-4 mr-2"/>
                 {t('editCharacter')}
             </Button>
@@ -417,7 +368,7 @@ function CharacterCard({
                 >
                     <Globe className="h-4 w-4"/>
                 </Button>
-                <Button variant="outline" size="icon" onClick={handleLoad} title={t('editImagePrompt')}>
+                <Button variant="outline" size="icon" onClick={() => onLoadInCreator(preset.id!)} title={t('editImagePrompt')}>
                     <Wand2 className="h-4 w-4" />
                 </Button>
                 <Dialog>
@@ -444,9 +395,8 @@ function CharacterCard({
                   </DialogContent>
                 </Dialog>
             </div>
-        </CardFooter>
-    </Card>
-  );
+        </>
+    )
 }
 
 
@@ -469,8 +419,8 @@ export default function GalleryClient() {
     router.push(`/gallery/edit?character=${encodeURIComponent(id)}`);
   };
 
-  const handleLoadImageInCreator = useCallback((id: string, imageIndex: number) => {
-    router.push(`/creator?load=${encodeURIComponent(id)}&imageIndex=${imageIndex}`);
+  const handleLoadImageInCreator = useCallback((id: string) => {
+    router.push(`/creator?load=${encodeURIComponent(id)}`);
   }, [router]);
 
   const handleStoryUpdate = (id: string, newStory: string) => {
@@ -506,11 +456,11 @@ export default function GalleryClient() {
   const renderContent = () => {
     if (loading) {
       return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
             <div key={i} className="w-full max-w-sm space-y-2">
-              <Skeleton className="h-[250px] w-full" />
-              <Skeleton className="h-20 w-full" />
+              <Skeleton className="aspect-square w-full" />
+              <Skeleton className="h-24 w-full" />
             </div>
           ))}
         </div>
@@ -519,22 +469,20 @@ export default function GalleryClient() {
     
     if (error) {
         return (
-            <Card className="col-span-full mt-4 bg-destructive/10 border-destructive">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
+            <div className="col-span-full mt-4 bg-destructive/10 border-destructive">
+                <div className="p-4">
+                    <h3 className="flex items-center gap-2 font-bold">
                         <AlertTriangle />
                         {t('errorLoading', { entity: t('characters') })}
-                    </CardTitle>
-                    <CardDescription className="text-destructive-foreground/80">
+                    </h3>
+                    <p className="text-destructive-foreground/80 text-sm mt-1">
                         {error.message}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-sm">
+                    </p>
+                    <p className="text-sm mt-4">
                         Please check your internet connection and try again. If the problem persists, the service may be temporarily unavailable.
                     </p>
-                </CardContent>
-            </Card>
+                </div>
+            </div>
         )
     }
 
@@ -545,13 +493,18 @@ export default function GalleryClient() {
             <CharacterCard
               key={preset.id}
               preset={preset}
-              onDelete={handleDeletePreset}
-              onEdit={handleEditCharacter}
-              onTogglePublic={handleTogglePublic}
-              onLoadInCreator={handleLoadImageInCreator}
-              onStoryUpdate={handleStoryUpdate}
               t={t}
-            />
+            >
+                <GalleryCharacterActions
+                    preset={preset}
+                    onDelete={handleDeletePreset}
+                    onEdit={handleEditCharacter}
+                    onTogglePublic={handleTogglePublic}
+                    onLoadInCreator={handleLoadImageInCreator}
+                    onStoryUpdate={handleStoryUpdate}
+                    t={t}
+                />
+            </CharacterCard>
           ))}
         </div>
       );
@@ -602,5 +555,3 @@ export default function GalleryClient() {
     </div>
   );
 }
-
-    
