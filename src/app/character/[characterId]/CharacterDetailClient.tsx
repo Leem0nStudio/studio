@@ -13,7 +13,6 @@ import { useI18n } from '@/lib/i18n';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
-import Image from 'next/image';
 
 export default function CharacterDetailClient({ characterId }: { characterId: string }) {
   const { t, setLanguage, currentLanguage } = useI18n();
@@ -80,12 +79,10 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
                 character.images.map((img, index) => (
                   <CarouselItem key={index}>
                     <div className="p-1 flex items-center justify-center bg-black/10 aspect-square relative">
-                        <Image
-                            unoptimized
+                        <img
                             src={img.url}
                             alt={`${character.name} - Image ${index + 1}`}
-                            fill
-                            className="object-contain"
+                            className="object-contain w-full h-full"
                         />
                     </div>
                   </CarouselItem>

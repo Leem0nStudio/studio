@@ -3,72 +3,53 @@
 
 import type { Preset } from '@/lib/types';
 import Link from 'next/link';
-import { Card, CardContent, CardDescription, CardFooter, CardTitle } from '@/components/ui/card';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { ImageIcon } from 'lucide-react';
-import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 interface CharacterCardProps {
   preset: Preset;
   children?: React.ReactNode;
-  t: (key: string, options?: any) => string;
 }
 
-export function CharacterCard({ preset, children, t }: CharacterCardProps) {
-  const hasImages = preset.images && preset.images.length > 0 && preset.images.some(img => img.url);
-
+export function CharacterCard({ preset, children }: CharacterCardProps) {
+  const primaryImage = preset.images && preset.images.length > 0 ? preset.images[0].url : null;
+  const hasImages = !!primaryImage;
+  
   return (
-    <Card className="w-full max-w-sm overflow-hidden flex flex-col">
-      <CardContent className="p-0 relative aspect-square">
-        {hasImages ? (
-          <Carousel className="w-full h-full">
-            <CarouselContent>
-              {preset.images.map((img, index) => (
-                <CarouselItem key={index} className="relative w-full h-full">
-                  <Image
-                    unoptimized
-                    src={img.url}
-                    alt={`${preset.name} - Image ${index + 1}`}
-                    fill
-                    className="object-cover"
-                    data-ai-hint="character art"
-                  />
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            {preset.images.length > 1 && (
-              <>
-                <CarouselPrevious className="absolute left-2" />
-                <CarouselNext className="absolute right-2" />
-              </>
-            )}
-          </Carousel>
-        ) : (
-          <div className="w-full h-full bg-muted flex flex-col items-center justify-center text-muted-foreground p-4">
+    <div className="inline-block w-full break-inside-avoid-column relative group overflow-hidden border-2 border-border/20 bg-card">
+      {hasImages ? (
+        <img
+            src={primaryImage!}
+            alt={preset.name}
+            className="w-full h-auto object-cover"
+            data-ai-hint="character art"
+            loading="lazy"
+        />
+      ) : (
+        <div className="w-full aspect-square bg-muted flex flex-col items-center justify-center text-muted-foreground p-4">
             <ImageIcon className="h-12 w-12 mb-2" />
-            <span>{t('noImagesAdded', { _default: 'No Images Added' })}</span>
-          </div>
-        )}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent p-4">
-          <CardTitle className="text-primary-foreground drop-shadow-lg">{preset.name}</CardTitle>
-          <CardDescription className="text-primary-foreground/80 text-xs pt-1 line-clamp-2 drop-shadow-md">{preset.story || t('noStory')}</CardDescription>
         </div>
-      </CardContent>
-      {children && (
-        <CardFooter className="p-2 border-t shrink-0 flex flex-col gap-1">
-          {children}
-        </CardFooter>
       )}
-    </Card>
+
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 transition-opacity duration-300 opacity-100 group-hover:opacity-0">
+          <h3 className="text-sm font-medium leading-none tracking-tight uppercase text-primary-foreground drop-shadow-lg">{preset.name}</h3>
+      </div>
+      
+      {children && (
+        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+           {children}
+        </div>
+      )}
+    </div>
   );
 }
 
 export function ViewDetailsButton({ presetId, t }: { presetId: string, t: (key: string) => string}) {
     return (
-        <Link href={`/character/${presetId}`} className="w-full">
-            <button className="w-full h-9 px-3 uppercase text-xs font-medium bg-primary text-primary-foreground border-3 border-primary hover:bg-primary/90">
-                {t('viewDetails')}
-            </button>
-        </Link>
+        <div className="absolute inset-0 flex items-center justify-center">
+            <Link href={`/character/${presetId}`} passHref>
+                <Button variant="outline">{t('viewDetails')}</Button>
+            </Link>
+        </div>
     )
 }

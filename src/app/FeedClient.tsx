@@ -56,9 +56,9 @@ export default function FeedClient({ initialPresets }: { initialPresets: Preset[
 
     if (presets && presets.length > 0) {
       return (
-        <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
           {(presets as Preset[]).map(preset => (
-            <CharacterCard key={preset.id} preset={preset} t={t}>
+            <CharacterCard key={preset.id} preset={preset}>
               <ViewDetailsButton presetId={preset.id!} t={t} />
             </CharacterCard>
           ))}

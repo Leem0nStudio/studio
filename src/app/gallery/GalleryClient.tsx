@@ -22,6 +22,8 @@ import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { CharacterCard } from '@/components/character/CharacterCard';
 import { useRouter } from 'next/navigation';
+import { FloatingActionMenu } from '@/components/character/FloatingActionMenu';
+import { TikTokIcon, InstagramIcon, XIcon } from '@/components/ui/social-icons';
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
     const { toast } = useToast();
@@ -333,52 +335,76 @@ function GalleryCharacterActions({
     t: (key: string, options?: any) => string;
   }) {
     
-    return (
-        <>
-            <Button variant="outline" size="sm" onClick={() => onEdit(preset.id!)} className="w-full">
-                <Pencil className="h-4 w-4 mr-2"/>
-                {t('editCharacter')}
-            </Button>
-            <div className="grid grid-cols-3 gap-1 w-full">
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button variant="outline" size="icon" title={t('story')}><Bot className="h-4 w-4"/></Button>
-                    </DialogTrigger>
-                    <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />
-                </Dialog>
-                 <Dialog>
-                    <DialogTrigger asChild>
-                        <Button variant="outline" size="icon" title={t('prompt')}><FileText className="h-4 w-4"/></Button>
-                    </DialogTrigger>
-                    <PromptDialog preset={preset} t={t} />
-                </Dialog>
-                 <Dialog>
-                    <DialogTrigger asChild>
-                        <Button variant="outline" size="icon" title={t('export')}><Share2 className="h-4 w-4"/></Button>
-                    </DialogTrigger>
-                    <ExportDialog preset={preset} t={t} />
-                </Dialog>
-                
-                <Button 
-                    variant="outline"
-                    size="icon" 
-                    onClick={() => onTogglePublic(preset)}
-                    className={cn(preset.isPublic ? 'text-primary' : '')}
-                    title={preset.isPublic ? t('makePublic') : t('makePrivate')}
-                    disabled={!isFirebaseConfigured}
-                >
-                    <Globe className="h-4 w-4"/>
-                </Button>
-                <Button variant="outline" size="icon" onClick={() => onLoadInCreator(preset.id!)} title={t('editImagePrompt')}>
-                    <Wand2 className="h-4 w-4" />
-                </Button>
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button variant="destructive" size="icon" title={t('delete')}>
-                      <Trash2 className="h-4 w-4"/>
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
+    const { toast } = useToast();
+    const characterUrl = typeof window !== 'undefined' ? `${window.location.origin}/character/${preset.id}` : '';
+
+    const handleShare = (platform: 'tiktok' | 'instagram' | 'x' | 'link') => {
+        const text = encodeURIComponent(`Check out this character I made: ${preset.name}! #CharacterEngine`);
+        let url = '';
+        switch(platform) {
+            case 'tiktok':
+                 toast({title: "Sharing to TikTok", description: "TikTok sharing is not directly supported via web links. Please share the link manually!", variant: "default"});
+                 return;
+            case 'instagram':
+                toast({title: "Sharing to Instagram", description: "Please share the link manually on Instagram!", variant: "default"});
+                return;
+            case 'x':
+                url = `https://twitter.com/intent/tweet?url=${encodeURIComponent(characterUrl)}&text=${text}`;
+                break;
+            case 'link':
+                navigator.clipboard.writeText(characterUrl);
+                toast({ title: t('toastCopied'), description: "Character link copied!"});
+                return;
+        }
+        window.open(url, '_blank');
+    };
+
+    const actionButtons = [
+        {
+            id: 'edit',
+            icon: Pencil,
+            title: t('editCharacter'),
+            dialog: false,
+            action: () => onEdit(preset.id!),
+        },
+        {
+            id: 'story',
+            icon: Bot,
+            title: t('story'),
+            dialog: true,
+            content: <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />,
+        },
+        {
+            id: 'prompt',
+            icon: FileText,
+            title: t('prompt'),
+            dialog: true,
+            content: <PromptDialog preset={preset} t={t} />,
+        },
+        {
+            id: 'loadInCreator',
+            icon: Wand2,
+            title: t('editImagePrompt'),
+            dialog: false,
+            action: () => onLoadInCreator(preset.id!),
+        },
+        {
+            id: 'togglePublic',
+            icon: Globe,
+            title: preset.isPublic ? t('makePrivate') : t('makePublic'),
+            dialog: false,
+            action: () => onTogglePublic(preset),
+            className: preset.isPublic ? 'text-primary' : '',
+            disabled: !isFirebaseConfigured,
+        },
+        {
+            id: 'delete',
+            icon: Trash2,
+            title: t('delete'),
+            dialog: true,
+            destructive: true,
+            content: (
+                <DialogContent>
                     <DialogHeader>
                       <DialogTitle>{t('areYouSure')}</DialogTitle>
                       <DialogDescription>
@@ -393,11 +419,19 @@ function GalleryCharacterActions({
                         <Button variant="destructive" onClick={() => onDelete(preset.id!)}>{t('delete')}</Button>
                       </DialogClose>
                     </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-            </div>
-        </>
-    )
+                </DialogContent>
+            ),
+        }
+    ];
+
+    const shareButtons = [
+        { id: 'tiktok', icon: TikTokIcon, action: () => handleShare('tiktok') },
+        { id: 'instagram', icon: InstagramIcon, action: () => handleShare('instagram') },
+        { id: 'x', icon: XIcon, action: () => handleShare('x') },
+        { id: 'link', icon: Share2, action: () => handleShare('link') },
+    ];
+    
+    return <FloatingActionMenu actionButtons={actionButtons} shareButtons={shareButtons} />;
 }
 
 
@@ -469,7 +503,7 @@ export default function GalleryClient() {
           {[...Array(4)].map((_, i) => (
             <div key={i} className="w-full max-w-sm space-y-2">
               <Skeleton className="aspect-square w-full" />
-              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-10 w-full" />
             </div>
           ))}
         </div>
@@ -497,12 +531,11 @@ export default function GalleryClient() {
 
     if (presets.length > 0) {
       return (
-        <div className="grid grid-cols-1 justify-items-center sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
           {presets.map(preset => (
             <CharacterCard
               key={preset.id}
               preset={preset}
-              t={t}
             >
                 <GalleryCharacterActions
                     preset={preset}
