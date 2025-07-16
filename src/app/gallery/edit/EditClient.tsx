@@ -67,11 +67,6 @@ export default function EditClient() {
         });
     };
     
-    const handleLoadBaseInCreator = () => {
-        if (!character) return;
-        router.push(`/creator?load=${encodeURIComponent(character.id!)}`);
-    }
-    
     const triggerFileSelect = () => {
         fileInputRef.current?.click();
     };
@@ -125,10 +120,16 @@ export default function EditClient() {
         setIsImproving(true);
         try {
             const result = await improvePrompt({ prompt: editingPrompt });
-            setEditingPrompt(result.refinedPrompt);
-            toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc') });
+            // Only update the prompt if the AI returned a non-empty string.
+            if (result.refinedPrompt?.trim()) {
+                setEditingPrompt(result.refinedPrompt);
+                toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc') });
+            } else {
+                // Otherwise, inform the user that it couldn't be improved, without clearing the textarea.
+                toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive' });
+            }
         } catch (error) {
-            console.error('Failed to improve prompt:', error);
+            console.error("Failed to improve prompt:", error);
             toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive' });
         } finally {
             setIsImproving(false);
@@ -231,9 +232,11 @@ export default function EditClient() {
                 <div className="space-y-2">
                      <label className="text-xs uppercase text-muted-foreground">{t('baseCharacter')}</label>
                      <p className="text-xs text-muted-foreground pb-2">{t('baseCharacterDesc')}</p>
-                     <Button variant="outline" className="w-full" onClick={handleLoadBaseInCreator}>
-                        <Wand2 className="mr-2 h-4 w-4"/> {t('editBaseCharacter')}
-                    </Button>
+                     <Link href={`/creator?load=${encodeURIComponent(character.id!)}`}>
+                        <Button variant="outline" className="w-full">
+                            <Wand2 className="mr-2 h-4 w-4"/> {t('editBaseCharacter')}
+                        </Button>
+                     </Link>
                 </div>
                 
                 <div className="space-y-2">
@@ -304,3 +307,5 @@ export default function EditClient() {
         </div>
     );
 }
+
+    
