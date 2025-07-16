@@ -83,6 +83,7 @@ function CharacterDetailClient({ characterId }: { characterId: string }) {
                   <CarouselItem key={index}>
                     <div className="p-1 flex items-center justify-center bg-black/10 aspect-square relative">
                         <Image
+                            unoptimized
                             src={img.url}
                             alt={`${character.name} - Image ${index + 1}`}
                             fill

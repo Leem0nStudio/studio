@@ -26,7 +26,7 @@ import { useUserData } from '@/hooks/useUserData';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useApiKey } from '@/hooks/useApiKey';
 import { useAdmin } from '@/hooks/useAdmin';
-
+import Image from 'next/image';
 
 export default function ProfileClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
@@ -134,7 +134,7 @@ export default function ProfileClient() {
       {isFirebaseConfigured && user && (
          <div className="flex items-center gap-4 p-4 mb-8 border-2 bg-card">
             <Avatar className="h-16 w-16">
-                {user.photoURL && <AvatarImage src={user.photoURL} alt={user.displayName || 'User'} />}
+                {user.photoURL && <Image unoptimized src={user.photoURL} alt={user.displayName || 'User'} width={64} height={64} className="rounded-full" />}
                 <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
             </Avatar>
             <div>

@@ -26,6 +26,7 @@ export function CharacterCard({ preset, children, t }: CharacterCardProps) {
               {preset.images.map((img, index) => (
                 <CarouselItem key={index} className="relative w-full h-full">
                   <Image
+                    unoptimized
                     src={img.url}
                     alt={`${preset.name} - Image ${index + 1}`}
                     fill

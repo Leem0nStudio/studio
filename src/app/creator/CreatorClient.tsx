@@ -284,7 +284,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
             <Card>
                 <CardContent className="p-4 flex items-center justify-center min-h-[150px] relative aspect-square">
                     {characterImage?.url ? (
-                        <Image src={characterImage.url} alt="Character" fill className="object-contain"/>
+                        <Image unoptimized src={characterImage.url} alt="Character" fill className="object-contain"/>
                     ) : (
                         <div className="text-center text-muted-foreground text-xs">
                             <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
