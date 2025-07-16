@@ -346,11 +346,11 @@ function CharacterCard({
 
   return (
     <Card className="flex flex-col w-full max-w-sm">
-      <CardHeader>
+      <CardHeader className="text-center pb-2">
         <CardTitle>{preset.name}</CardTitle>
-        <CardDescription className="text-xs pt-2 line-clamp-2">{preset.story || t('noStory')}</CardDescription>
+        <CardDescription className="text-xs pt-1 line-clamp-2 h-8">{preset.story || t('noStory')}</CardDescription>
       </CardHeader>
-      <CardContent className="flex-grow flex items-center justify-center bg-black/20 p-0">
+      <CardContent className="flex-grow flex items-center justify-center p-0 aspect-square">
         <Carousel className="w-full" setApi={setApi}>
           <CarouselContent>
             {preset.images && preset.images.length > 0 ? (
@@ -358,7 +358,7 @@ function CharacterCard({
                 if (!img || !img.url) return null;
                 return (
                   <CarouselItem key={index}>
-                    <div className="p-1 flex items-center justify-center h-[250px]">
+                    <div className="p-1 flex items-center justify-center h-full">
                       <Image src={img.url} alt={`${preset.name} - Image ${index + 1}`} width={250} height={250} className="object-contain max-h-full w-auto"/>
                     </div>
                   </CarouselItem>
@@ -381,43 +381,46 @@ function CharacterCard({
           )}
         </Carousel>
       </CardContent>
-      <CardFooter className="grid grid-cols-7 gap-1 mt-auto p-2 border-t-3">
-        <Button variant="destructive" size="icon" onClick={() => onDelete(preset.id!)} title={t('delete')}>
-          <Trash2 className="h-4 w-4"/>
-        </Button>
-        <Button variant="outline" size="icon" onClick={() => onEdit(preset.id!)} title={t('editCharacter', { name: '' })}>
-          <Pencil className="h-4 w-4"/>
-        </Button>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="outline" size="icon" title={t('story')}><Bot className="h-4 w-4"/></Button>
-          </DialogTrigger>
-          <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />
-        </Dialog>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="outline" size="icon" title={t('prompt')}><FileText className="h-4 w-4"/></Button>
-          </DialogTrigger>
-          <PromptDialog preset={preset} t={t} />
-        </Dialog>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="outline" size="icon" title={t('export')}><Share2 className="h-4 w-4"/></Button>
-          </DialogTrigger>
-          <ExportDialog preset={preset} t={t} />
-        </Dialog>
-        <Button 
-            variant="outline"
-            size="icon" 
-            onClick={() => onTogglePublic(preset)}
-            className={cn(preset.isPublic ? 'text-primary' : '')}
-            title={preset.isPublic ? t('makePrivate') : t('makePublic')}
-        >
-            <Globe className="h-4 w-4"/>
-        </Button>
-        <Button size="icon" onClick={handleLoad} title={t('editImagePrompt')}>
-          <Wand2 className="h-4 w-4" />
-        </Button>
+      <CardFooter className="p-2 border-t-3">
+        <div className="grid grid-cols-4 gap-1 w-full">
+            <Button variant="destructive" size="icon" onClick={() => onDelete(preset.id!)} title={t('delete')}>
+                <Trash2 className="h-4 w-4"/>
+            </Button>
+            <Button variant="outline" size="icon" onClick={() => onEdit(preset.id!)} title={t('editCharacter', { name: '' })}>
+                <Pencil className="h-4 w-4"/>
+            </Button>
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="outline" size="icon" title={t('story')}><Bot className="h-4 w-4"/></Button>
+                </DialogTrigger>
+                <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />
+            </Dialog>
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="outline" size="icon" title={t('prompt')}><FileText className="h-4 w-4"/></Button>
+                </DialogTrigger>
+                <PromptDialog preset={preset} t={t} />
+            </Dialog>
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="outline" size="icon" title={t('export')}><Share2 className="h-4 w-4"/></Button>
+                </DialogTrigger>
+                <ExportDialog preset={preset} t={t} />
+            </Dialog>
+            <Button 
+                variant="outline"
+                size="icon" 
+                onClick={() => onTogglePublic(preset)}
+                className={cn(preset.isPublic ? 'text-primary' : '')}
+                title={preset.isPublic ? t('makePrivate') : t('makePublic')}
+            >
+                <Globe className="h-4 w-4"/>
+            </Button>
+            <Button size="icon" onClick={handleLoad} title={t('editImagePrompt')} className="col-span-2">
+                <Wand2 className="h-4 w-4" />
+                <span className="text-xs">{t('editImagePrompt')}</span>
+            </Button>
+        </div>
       </CardFooter>
     </Card>
   );
@@ -480,13 +483,13 @@ export default function GalleryClient() {
   const renderContent = () => {
     if (loading) {
       return (
-        <div className="grid grid-cols-1 justify-items-center md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
             <div key={i} className="w-full max-w-sm space-y-2">
               <Skeleton className="h-8 w-1/2" />
               <Skeleton className="h-6 w-full" />
               <Skeleton className="h-[250px] w-full" />
-              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-20 w-full" />
             </div>
           ))}
         </div>
@@ -516,7 +519,7 @@ export default function GalleryClient() {
 
     if (presets.length > 0) {
       return (
-        <div className="grid grid-cols-1 justify-items-center md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {presets.map(preset => (
             <CharacterCard
               key={preset.id}
@@ -545,7 +548,7 @@ export default function GalleryClient() {
   };
 
   return (
-    <div className="container mx-auto max-w-6xl p-4 font-body">
+    <div className="container mx-auto max-w-7xl p-4 font-body">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center">
             <Link href="/">
