@@ -25,7 +25,7 @@ import { useRouter } from 'next/navigation';
 import { FloatingActionMenu } from '@/components/character/FloatingActionMenu';
 import { TikTokIcon, InstagramIcon, XIcon } from '@/components/ui/social-icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useProStatus } from '@/hooks/useProStatus';
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
