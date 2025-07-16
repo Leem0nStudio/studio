@@ -16,11 +16,11 @@ import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
-function CharacterDetailClient({ params }: { params: { characterId: string } }) {
+function CharacterDetailClient({ characterId }: { characterId: string }) {
   const { t, setLanguage, currentLanguage } = useI18n();
 
   const [value, loading, error] = useDocument(
-    doc(firestore!, 'presets', params.characterId)
+    doc(firestore!, 'presets', characterId)
   );
   
   const character = value?.data() as Preset | undefined;
@@ -134,10 +134,11 @@ function CharacterDetailClient({ params }: { params: { characterId: string } }) 
 
 
 export default function CharacterDetailPage({ params }: { params: { characterId: string } }) {
+    const characterId = params.characterId;
     return (
         <main className="bg-background text-foreground min-h-screen">
             <Suspense fallback={<div className="text-center p-8">Loading...</div>}>
-                <CharacterDetailClient params={params} />
+                <CharacterDetailClient characterId={characterId} />
             </Suspense>
         </main>
     )
