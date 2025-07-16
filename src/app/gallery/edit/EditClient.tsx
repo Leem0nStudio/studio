@@ -2,12 +2,12 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import type { Preset, CharacterImage } from '@/lib/types';
+import type { Preset, CharacterImage, GenerationParameters } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader, Award } from 'lucide-react';
+import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader, Award, FileJson } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { analyzeImageParameters } from '@/ai/flows/analyze-image-parameters-flow';
 
 export default function EditClient() {
     const { t } = useI18n();
@@ -40,6 +41,11 @@ export default function EditClient() {
     const [editingImageIndex, setEditingImageIndex] = useState<number | null>(null);
     const [editingPrompt, setEditingPrompt] = useState('');
     const [isImproving, setIsImproving] = useState(false);
+
+    // State for the parameter analysis dialog
+    const [isParamDialogOpen, setIsParamDialogOpen] = useState(false);
+    const [pastedParamsText, setPastedParamsText] = useState('');
+    const [isAnalyzingParams, setIsAnalyzingParams] = useState(false);
         
     useEffect(() => {
         const characterId = searchParams.get('character');
@@ -109,7 +115,7 @@ export default function EditClient() {
 
     const openPromptEditor = (index: number) => {
         setEditingImageIndex(index);
-        const prompt = images[index]?.config ? JSON.stringify(images[index].config) : 'No config';
+        const prompt = images[index]?.config ? JSON.stringify(images[index].config, null, 2) : 'No config';
         setEditingPrompt(prompt);
         setIsPromptDialogOpen(true);
     };
@@ -138,15 +144,46 @@ export default function EditClient() {
 
     const handleSavePrompt = () => {
         if (editingImageIndex === null) return;
-        
-        // This is a simplification. Ideally, you would have a way to reverse a prompt into a config object.
-        // For now, we'll just show that prompt editing is a concept but can't be saved back to config.
-        
         toast({ title: "Prompt 'Saved'", description: "Note: Prompt saving is conceptual. The prompt is not saved back to the character configuration." });
         setIsPromptDialogOpen(false);
         setEditingImageIndex(null);
     };
 
+    const openParamImporter = (index: number) => {
+        setEditingImageIndex(index);
+        setPastedParamsText('');
+        setIsParamDialogOpen(true);
+    };
+
+    const handleAnalyzeParams = async () => {
+        if (editingImageIndex === null || !pastedParamsText.trim()) {
+            toast({ title: t('error'), description: 'Please paste some text to analyze.', variant: 'destructive' });
+            return;
+        }
+        setIsAnalyzingParams(true);
+        try {
+            const params = await analyzeImageParameters({ text: pastedParamsText });
+            
+            setImages(currentImages => {
+                const newImages = [...currentImages];
+                newImages[editingImageIndex].generationParams = params;
+                // Optionally update the seed on the image object as well
+                if (params.seed) {
+                    newImages[editingImageIndex].seed = params.seed;
+                }
+                return newImages;
+            });
+            
+            toast({ title: 'Parameters Analyzed', description: 'Generation data has been imported for this image.' });
+            setIsParamDialogOpen(false);
+
+        } catch (error) {
+            console.error('Failed to analyze parameters:', error);
+            toast({ title: t('error'), description: 'Could not analyze the provided text.', variant: 'destructive' });
+        } finally {
+            setIsAnalyzingParams(false);
+        }
+    };
 
     if (loading) {
         return (
@@ -272,6 +309,9 @@ export default function EditClient() {
                                     <Button size="sm" className="w-full text-xs" onClick={() => openPromptEditor(index)}>
                                         <Wand2 className="h-4 w-4 mr-1"/>{t('editImagePrompt')}
                                     </Button>
+                                    <Button size="sm" className="w-full text-xs" onClick={() => openParamImporter(index)}>
+                                        <FileJson className="h-4 w-4 mr-1"/>Import Params
+                                    </Button>
                                     <Button size="sm" variant="destructive" className="w-full text-xs" onClick={() => handleDeleteImage(image.url)}>
                                         <Trash2 className="h-4 w-4 mr-1"/>{t('delete')}
                                     </Button>
@@ -301,6 +341,7 @@ export default function EditClient() {
                 </div>
             </div>
 
+            {/* Prompt Editor Dialog */}
             <Dialog open={isPromptDialogOpen} onOpenChange={setIsPromptDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
@@ -322,6 +363,29 @@ export default function EditClient() {
                         </DialogClose>
                         <Button onClick={handleSavePrompt}>{t('save')}</Button>
                     </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Parameter Importer Dialog */}
+             <Dialog open={isParamDialogOpen} onOpenChange={setIsParamDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Import Generation Parameters</DialogTitle>
+                        <DialogDescription>Paste the generation data from your image software below.</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                        <Textarea
+                            value={pastedParamsText}
+                            onChange={(e) => setPastedParamsText(e.target.value)}
+                            rows={10}
+                            placeholder='Example: "1girl, solo, masterpiece, ... \nNegative prompt: bad hands, ... \nSteps: 20, Sampler: DPM++ 2M Karras, CFG scale: 7, Seed: 12345, ..."'
+                            className="!text-sm"
+                        />
+                        <Button onClick={handleAnalyzeParams} disabled={isAnalyzingParams} className="w-full">
+                            {isAnalyzingParams ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <FileJson className="mr-2 h-4 w-4" />}
+                            Analyze with AI
+                        </Button>
+                    </div>
                 </DialogContent>
             </Dialog>
         </div>

@@ -50,5 +50,6 @@ export {
     Award,
     Store,
     ShoppingCart,
-    CheckCircle2
+    CheckCircle2,
+    FileJson
 } from 'lucide-react';
