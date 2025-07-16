@@ -22,11 +22,6 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'firebasestorage.googleapis.com',
       },
-      {
-        protocol: 'data',
-        hostname: '',
-        pathname: '**',
-      }
     ],
   },
   webpack: (config, { isServer }) => {
