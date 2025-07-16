@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils';
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
     const { toast } = useToast();
-    const { apiKey, isLoaded } = useApiKey();
+    const { apiKey, isLoaded } } from useApiKey();
     const [isImproving, setIsImproving] = useState(false);
     const [improvedPrompt, setImprovedPrompt] = useState('');
     const originalPrompt = resolvePrompt(preset.baseConfig);
@@ -385,12 +385,12 @@ function CharacterCard({
             </div>
         </CardContent>
 
-        <CardFooter className="p-2 border-t-3">
+        <CardFooter className="p-2 border-t-3 flex flex-col gap-1">
+            <Button variant="outline" size="sm" onClick={handleEdit} className="w-full">
+                <Pencil className="h-4 w-4 mr-2"/>
+                {t('editCharacter')}
+            </Button>
             <div className="grid grid-cols-3 gap-1 w-full">
-                <Button variant="outline" size="sm" onClick={handleEdit} title={t('editCharacter', { name: '' })} className="col-span-3">
-                    <Pencil className="h-4 w-4 mr-2"/>
-                    {t('editCharacter')}
-                </Button>
                 <Dialog>
                     <DialogTrigger asChild>
                         <Button variant="outline" size="icon" title={t('story')}><Bot className="h-4 w-4"/></Button>
@@ -415,16 +415,36 @@ function CharacterCard({
                     size="icon" 
                     onClick={() => onTogglePublic(preset)}
                     className={cn(preset.isPublic ? 'text-primary' : '')}
-                    title={preset.isPublic ? t('makePrivate') : t('makePublic')}
+                    title={preset.isPublic ? t('makePublic') : t('makePrivate')}
                 >
                     <Globe className="h-4 w-4"/>
                 </Button>
                 <Button variant="outline" size="icon" onClick={handleLoad} title={t('editImagePrompt')}>
                     <Wand2 className="h-4 w-4" />
                 </Button>
-                <Button variant="destructive" size="icon" onClick={() => onDelete(preset.id!)} title={t('delete')}>
-                    <Trash2 className="h-4 w-4"/>
-                </Button>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button variant="destructive" size="icon" title={t('delete')}>
+                      <Trash2 className="h-4 w-4"/>
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Are you sure?</DialogTitle>
+                      <DialogDescription>
+                        This will permanently delete the character "{preset.name}". This action cannot be undone.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button variant="outline">Cancel</Button>
+                      </DialogClose>
+                      <DialogClose asChild>
+                        <Button variant="destructive" onClick={() => onDelete(preset.id!)}>Delete</Button>
+                      </DialogClose>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
             </div>
         </CardFooter>
     </Card>
@@ -584,3 +604,5 @@ export default function GalleryClient() {
     </div>
   );
 }
+
+    
