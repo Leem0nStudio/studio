@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardFooter, CardTitle } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { ImageIcon } from 'lucide-react';
+import Image from 'next/image';
 
 interface CharacterCardProps {
   preset: Preset;
@@ -14,7 +15,7 @@ interface CharacterCardProps {
 }
 
 export function CharacterCard({ preset, children, t }: CharacterCardProps) {
-  const hasImages = preset.images && preset.images.length > 0;
+  const hasImages = preset.images && preset.images.length > 0 && preset.images.some(img => img.url);
 
   return (
     <Card className="w-full max-w-sm overflow-hidden flex flex-col">
@@ -24,11 +25,11 @@ export function CharacterCard({ preset, children, t }: CharacterCardProps) {
             <CarouselContent>
               {preset.images.map((img, index) => (
                 <CarouselItem key={index} className="relative w-full h-full">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={img.url}
                     alt={`${preset.name} - Image ${index + 1}`}
-                    className="absolute inset-0 w-full h-full object-cover"
+                    fill
+                    className="object-cover"
                     data-ai-hint="character art"
                   />
                 </CarouselItem>

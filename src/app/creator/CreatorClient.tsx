@@ -31,6 +31,7 @@ import { useDataPacks } from '@/hooks/useDataPacks';
 import { useApiKey } from '@/hooks/useApiKey';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/firebase';
+import Image from 'next/image';
 
 const wizardSteps = [
   { 
@@ -281,10 +282,9 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
           <div className="space-y-2">
             <label className="text-xs uppercase text-muted-foreground">{t('characterImage')}</label>
             <Card>
-                <CardContent className="p-4 flex items-center justify-center min-h-[150px]">
+                <CardContent className="p-4 flex items-center justify-center min-h-[150px] relative aspect-square">
                     {characterImage?.url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={characterImage.url} alt="Character" className="object-contain max-h-[150px] w-auto"/>
+                        <Image src={characterImage.url} alt="Character" fill className="object-contain"/>
                     ) : (
                         <div className="text-center text-muted-foreground text-xs">
                             <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
