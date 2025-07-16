@@ -35,6 +35,7 @@ const analyzeParametersPrompt = ai.definePrompt({
   name: 'analyzeImageParametersPrompt',
   inputSchema: AnalyzeImageParametersInputSchema,
   outputSchema: GenerationParametersSchema,
+  model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert at parsing and structuring data. Your task is to analyze the following block of text, which contains parameters for an AI-generated image, and extract the specified fields into a structured JSON object.
 
 - The positive prompt is usually labeled "Prompt".
