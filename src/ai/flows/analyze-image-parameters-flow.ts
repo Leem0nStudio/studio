@@ -22,7 +22,7 @@ export type AnalyzeImageParametersInput = z.infer<typeof AnalyzeImageParametersI
 const GenerationParametersSchema = z.object({
   prompt: z.string().describe("The main positive prompt."),
   negativePrompt: z.string().optional().describe("The negative prompt, if present."),
-  seed: z.string().optional().describe("The generation seed, as a string."),
+  seed: z.number().or(z.string()).optional().transform(val => val ? String(val) : undefined).describe("The generation seed, as a string."),
   sampler: z.string().optional().describe("The sampler used (e.g., Euler a, DPM++)."),
   cfgScale: z.number().optional().describe("The CFG Scale value."),
   steps: z.number().optional().describe("The number of generation steps."),
@@ -43,6 +43,7 @@ const analyzeParametersPrompt = ai.definePrompt({
 - The negative prompt is usually labeled "Negative prompt".
 - Other fields like "Seed", "CFG scale", "Steps", "Sampler", and "Clip skip" should be identified and their values extracted.
 - Ensure numeric values are converted to numbers.
+- The seed value should be a number.
 - If a field is not present in the text, omit it from the final JSON object.
 
 Here is the text to parse:
