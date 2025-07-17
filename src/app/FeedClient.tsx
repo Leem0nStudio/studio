@@ -31,7 +31,7 @@ function FeedSkeleton() {
 // --- Sub-component for the Error State ---
 function FeedError({ error, t }: { error: Error; t: (key: string, options?: any) => string }) {
   return (
-    <Alert variant="destructive" className="mt-4">
+    <Alert variant="destructive" className="mt-4 border-3">
       <AlertTriangle className="h-4 w-4" />
       <AlertTitle>{t('errorLoading', { entity: t('characters') })}</AlertTitle>
       <AlertDescription>
@@ -89,8 +89,8 @@ export default function FeedClient() {
 
   return (
     <div className="container mx-auto max-w-7xl p-4 font-body">
-      <header className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl uppercase">{t('communityFeed')}</h1>
+      <header className="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <h1 className="text-xl sm:text-2xl uppercase">{t('communityFeed')}</h1>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}>
             <Languages />
@@ -98,13 +98,15 @@ export default function FeedClient() {
           {user ? (
             <Link href="/gallery">
               <Button variant="outline">
-                <User className="mr-2 h-4 w-4" /> {t('characterGallery')}
+                <User className="mr-0 sm:mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">{t('characterGallery')}</span>
               </Button>
             </Link>
           ) : isFirebaseConfigured ? (
             <Link href="/login">
               <Button>
-                <LogIn className="mr-2 h-4 w-4" /> {t('signIn')}
+                <LogIn className="mr-0 sm:mr-2 h-4 w-4" />
+                 <span className="hidden sm:inline">{t('signIn')}</span>
               </Button>
             </Link>
           ) : null}

@@ -100,7 +100,7 @@ export default function ProfileClient() {
       return (
         <div className="space-y-2">
             {[...Array(2)].map((_, i) => (
-                <div key={i} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
+                <div key={i} className="flex items-center justify-between p-2 border-3 border-border/50 rounded bg-card">
                     <Skeleton className="h-5 w-32" />
                     <div className="flex items-center gap-1">
                         <Skeleton className="h-8 w-16" />
@@ -120,7 +120,7 @@ export default function ProfileClient() {
 
     if (userOwnedPacks.length > 0) {
       return userOwnedPacks.map(pack => (
-        <div key={pack.id} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
+        <div key={pack.id} className="flex items-center justify-between p-2 border-3 border-border/50 rounded bg-card">
            <div className="flex items-center gap-2">
              <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
              {pack.type === 'premium' && (
@@ -135,7 +135,7 @@ export default function ProfileClient() {
               <DialogTrigger asChild>
                 <Button variant="ghost" size="sm">{t('view')}</Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="max-w-[90vw] md:max-w-2xl">
                 <DialogHeader>
                   <DialogTitle>{t('viewing', { name: pack.name })}</DialogTitle>
                 </DialogHeader>
@@ -158,7 +158,7 @@ export default function ProfileClient() {
       return (
         <div className="space-y-2">
           {[...Array(2)].map((_, i) => (
-            <div key={i} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
+            <div key={i} className="flex items-center justify-between p-2 border-3 border-border/50 rounded bg-card">
               <Skeleton className="h-5 w-40" />
               <Skeleton className="h-8 w-8" />
             </div>
@@ -169,7 +169,7 @@ export default function ProfileClient() {
 
     if (characterCollections.length > 0) {
       return characterCollections.map(collectionName => (
-        <div key={collectionName} className="flex items-center justify-between p-2 border-2 border-border/50 rounded bg-card">
+        <div key={collectionName} className="flex items-center justify-between p-2 border-3 border-border/50 rounded bg-card">
           <span className="text-sm font-semibold truncate pr-2">{collectionName}</span>
           <Dialog>
             <DialogTrigger asChild>
@@ -197,14 +197,14 @@ export default function ProfileClient() {
 
   return (
     <div className="container mx-auto max-w-4xl p-4 font-body">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <div className="flex items-center">
             <Link href="/gallery">
               <Button variant="ghost" size="icon" className="mr-2">
                 <ArrowLeft />
               </Button>
             </Link>
-            <h1 className="text-2xl uppercase">{t('profile')}</h1>
+            <h1 className="text-xl sm:text-2xl uppercase">{t('profile')}</h1>
         </div>
         <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={handleLanguageChange} title={t('toggleLanguage')}><Languages /></Button>
@@ -213,7 +213,7 @@ export default function ProfileClient() {
       </div>
       
       {isFirebaseConfigured && user && (
-         <div className="flex items-center gap-4 p-4 mb-8 border-2 bg-card">
+         <div className="flex items-center gap-4 p-4 mb-8 border-3 bg-card">
             <Avatar className="h-16 w-16">
                 {user.photoURL && <img src={user.photoURL} alt={user.displayName || 'User'} width={64} height={64} className="rounded-full" />}
                 <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
@@ -226,7 +226,7 @@ export default function ProfileClient() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <Card>
+          <Card className="border-3">
             <CardHeader>
               <CardTitle>{t('apiKeyManagement')}</CardTitle>
               <CardDescription>
@@ -256,19 +256,19 @@ export default function ProfileClient() {
                 </div>
               </div>
             </CardContent>
-            <CardFooter className="flex gap-2">
-              <Button onClick={handleSaveApiKey} className="flex-1" disabled={!isApiKeyLoaded}>
+            <CardFooter className="flex flex-col sm:flex-row gap-2">
+              <Button onClick={handleSaveApiKey} className="w-full sm:flex-1" disabled={!isApiKeyLoaded}>
                 <Save className="mr-2 h-4 w-4"/>
                 {t('saveKey')}
               </Button>
-              <Button onClick={handleDeleteApiKey} variant="destructive" className="flex-1" disabled={!isApiKeyLoaded || !tempApiKey}>
+              <Button onClick={handleDeleteApiKey} variant="destructive" className="w-full sm:flex-1" disabled={!isApiKeyLoaded || !tempApiKey}>
                 <Trash2 className="mr-2 h-4 w-4"/>
                 {t('deleteKey')}
               </Button>
             </CardFooter>
           </Card>
           
-          <Card>
+          <Card className="border-3">
             <CardHeader>
               <CardTitle>{t('collectionManagement', { _default: 'Collection Management' })}</CardTitle>
               <CardDescription>{t('collectionManagementDesc', { _default: 'View and manage your character collections.' })}</CardDescription>
@@ -278,7 +278,7 @@ export default function ProfileClient() {
             </CardContent>
           </Card>
 
-          <Card className="md:col-span-2">
+          <Card className="md:col-span-2 border-3">
             <CardHeader>
               <CardTitle>{t('existingDataPacks')}</CardTitle>
               <CardDescription>

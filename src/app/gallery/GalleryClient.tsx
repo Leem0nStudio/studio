@@ -604,33 +604,33 @@ export default function GalleryClient() {
 
   return (
     <div className="container mx-auto max-w-7xl p-4 font-body">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <div className="flex items-center">
             <Link href="/">
             <Button variant="ghost" size="icon" className="mr-2">
                 <ArrowLeft />
             </Button>
             </Link>
-            <h1 className="text-2xl uppercase">{t('characterGallery')}</h1>
+            <h1 className="text-xl sm:text-2xl uppercase">{t('characterGallery')}</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
             <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
             <Link href="/profile">
-                <Button variant="outline"><User className="mr-2 h-4 w-4" /> {t('profile')}</Button>
+                <Button variant="outline" size="sm"><User className="mr-0 sm:mr-2 h-4 w-4" /> <span className="hidden sm:inline">{t('profile')}</span></Button>
             </Link>
             <Dialog>
                 <DialogTrigger asChild>
-                    <Button variant="outline"><Import className="mr-2 h-4 w-4" /> {t('import')}</Button>
+                    <Button variant="outline" size="sm"><Import className="mr-0 sm:mr-2 h-4 w-4" /> <span className="hidden sm:inline">{t('import')}</span></Button>
                 </DialogTrigger>
                 <ImportDialog onImport={handleImportPreset} t={t} />
             </Dialog>
             <Link href="/store">
-                <Button variant="outline"><Store className="mr-2 h-4 w-4" /> {t('store')}</Button>
+                <Button variant="outline" size="sm"><Store className="mr-0 sm:mr-2 h-4 w-4" /> <span className="hidden sm:inline">{t('store')}</span></Button>
             </Link>
             <Link href="/creator">
-                <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    {t('newCharacter')}
+                <Button size="sm">
+                    <PlusCircle className="mr-0 sm:mr-2 h-4 w-4" />
+                    <span className="hidden sm:inline">{t('newCharacter')}</span>
                 </Button>
             </Link>
         </div>
@@ -638,7 +638,7 @@ export default function GalleryClient() {
       
       {collections.length > 1 && (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
-            <TabsList>
+            <TabsList className="flex flex-wrap h-auto">
                 {collections.map(collection => (
                     <TabsTrigger key={collection} value={collection}>
                         {collection === 'all' ? t('allCharacters') : collection}

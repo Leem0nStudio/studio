@@ -171,7 +171,7 @@ export default function StoreClient() {
             <Link href="/gallery">
               <Button variant="ghost" size="icon"><ArrowLeft/></Button>
             </Link>
-            <h1 className="text-2xl uppercase">{t('store')}</h1>
+            <h1 className="text-xl sm:text-2xl uppercase">{t('store')}</h1>
         </div>
         <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
       </div>
