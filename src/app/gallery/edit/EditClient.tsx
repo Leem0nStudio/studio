@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { getImageData } from '@/ai/flows/get-image-data-flow';
+import { analyzeImageParameters } from '@/ai/flows/analyze-image-parameters-flow';
 import { Card, CardContent } from '@/components/ui/card';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Badge } from '@/components/ui/badge';
@@ -149,7 +149,7 @@ export default function EditClient() {
 
     // State for the parameter import dialog
     const [isParamDialogOpen, setIsParamDialogOpen] = useState(false);
-    const [civitaiUrl, setCivitaiUrl] = useState('');
+    const [paramImportText, setParamImportText] = useState('');
     const [isImporting, setIsImporting] = useState(false);
         
     useEffect(() => {
@@ -298,52 +298,42 @@ export default function EditClient() {
 
     const openParamImporter = (index: number) => {
         setEditingImageIndex(index);
-        setCivitaiUrl('');
+        setParamImportText('');
         setIsParamDialogOpen(true);
     };
 
-    const handleImportFromUrl = async () => {
-        if (editingImageIndex === null || !civitaiUrl.trim()) {
-            toast({ title: t('error'), description: 'Please paste a valid Civitai URL.', variant: 'destructive' });
+    const handleImportFromText = async () => {
+        if (editingImageIndex === null || !paramImportText.trim() || !apiKey) {
+            toast({ title: t('error'), description: 'Please paste the generation parameters text.', variant: 'destructive' });
             return;
         }
 
         setIsImporting(true);
         try {
-            // No API Key is needed for the refactored, non-AI flow.
-            const { imageUrl, ...params } = await getImageData({ url: civitaiUrl });
+            const params = await analyzeImageParameters({ text: paramImportText, apiKey });
             
             setImages(currentImages => {
                 const newImages = [...currentImages];
                 const imageToUpdate = {...newImages[editingImageIndex]};
                 
-                if (!imageToUpdate.generationParams) {
-                    imageToUpdate.generationParams = { prompt: resolvePrompt(imageToUpdate.config) };
-                }
-
-                if (params.baseModel) imageToUpdate.generationParams.baseModel = params.baseModel;
-                if (params.loras) imageToUpdate.generationParams.loras = params.loras;
-
-                if (params.seed) {
+                // Merge new params with existing ones, overwriting where necessary
+                imageToUpdate.generationParams = { ...imageToUpdate.generationParams, ...params };
+                
+                // Also update the root-level seed if it exists in the new params
+                if(params.seed) {
                     imageToUpdate.seed = String(params.seed);
-                    imageToUpdate.generationParams.seed = String(params.seed);
-                }
-
-                if (imageUrl) {
-                    imageToUpdate.url = imageUrl;
                 }
 
                 newImages[editingImageIndex] = imageToUpdate;
-
                 return newImages;
             });
             
-            toast({ title: 'Import Successful', description: 'Image data has been imported.' });
+            toast({ title: 'Import Successful', description: 'Generation parameters have been imported.' });
             setIsParamDialogOpen(false);
 
         } catch (error) {
-            console.error('Failed to import from URL:', error);
-            toast({ title: t('error'), description: 'Could not retrieve data from the provided URL.', variant: 'destructive' });
+            console.error('Failed to import from text:', error);
+            toast({ title: t('error'), description: (error as Error).message || 'Could not parse the provided text.', variant: 'destructive' });
         } finally {
             setIsImporting(false);
         }
@@ -480,7 +470,7 @@ export default function EditClient() {
                                             <Wand2 className="h-4 w-4 mr-1"/>{t('editImagePrompt')}
                                         </Button>
                                         <Button size="sm" className="w-full text-xs" onClick={() => openParamImporter(index)}>
-                                            <FileJson className="h-4 w-4 mr-1"/>Import from URL
+                                            <FileJson className="h-4 w-4 mr-1"/>Import Params
                                         </Button>
                                         <Button size="sm" variant="destructive" className="w-full text-xs" onClick={() => handleDeleteImage(image.url)}>
                                             <Trash2 className="h-4 w-4 mr-1"/>{t('delete')}
@@ -542,19 +532,20 @@ export default function EditClient() {
              <Dialog open={isParamDialogOpen} onOpenChange={setIsParamDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Import from Civitai URL</DialogTitle>
-                        <DialogDescription>Paste the URL of a Civitai image page to import its image and generation data.</DialogDescription>
+                        <DialogTitle>Import Generation Parameters</DialogTitle>
+                        <DialogDescription>Paste the full generation parameters text from Civitai or another source to import them.</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
-                        <Input
-                            value={civitaiUrl}
-                            onChange={(e) => setCivitaiUrl(e.target.value)}
-                            placeholder='e.g., https://civitai.com/images/12345'
-                            className="!text-sm"
+                        <Textarea
+                            value={paramImportText}
+                            onChange={(e) => setParamImportText(e.target.value)}
+                            placeholder='e.g., "Positive prompt: 1girl, ..."'
+                            className="!text-sm font-mono"
+                            rows={8}
                         />
-                        <Button onClick={handleImportFromUrl} disabled={isImporting} className="w-full">
+                        <Button onClick={handleImportFromText} disabled={isImporting} className="w-full">
                             {isImporting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <FileJson className="mr-2 h-4 w-4" />}
-                            Import
+                            Import Parameters
                         </Button>
                     </div>
                 </DialogContent>
