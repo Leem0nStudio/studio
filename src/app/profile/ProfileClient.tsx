@@ -100,9 +100,9 @@ export default function ProfileClient() {
       return (
         <div className="space-y-2">
             {[...Array(2)].map((_, i) => (
-                <div key={i} className="flex items-center justify-between p-2 border-3 border-border/50 rounded bg-card">
+                <div key={i} className="flex items-center justify-between p-3 border-3 rounded bg-card">
                     <Skeleton className="h-5 w-32" />
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-2">
                         <Skeleton className="h-8 w-16" />
                         <Skeleton className="h-8 w-8" />
                     </div>
@@ -120,9 +120,9 @@ export default function ProfileClient() {
 
     if (userOwnedPacks.length > 0) {
       return userOwnedPacks.map(pack => (
-        <div key={pack.id} className="flex items-center justify-between p-2 border-3 border-border/50 rounded bg-card">
-           <div className="flex items-center gap-2">
-             <span className="text-sm font-semibold truncate pr-2">{pack.name}</span>
+        <div key={pack.id} className="flex items-center justify-between p-2 border-3 border-border/50 rounded bg-card gap-2">
+           <div className="flex items-center gap-2 flex-1 min-w-0">
+             <span className="text-sm font-semibold truncate">{pack.name}</span>
              {pack.type === 'premium' && (
                 <Badge variant="premium">
                     <Award className="h-3 w-3 mr-1" />
@@ -130,7 +130,7 @@ export default function ProfileClient() {
                 </Badge>
              )}
            </div>
-           <div className="flex items-center gap-1">
+           <div className="flex items-center gap-1 shrink-0">
              <Dialog>
               <DialogTrigger asChild>
                 <Button variant="ghost" size="sm">{t('view')}</Button>
@@ -142,9 +142,23 @@ export default function ProfileClient() {
                 <Textarea readOnly value={pack.yamlContent} rows={15} className="!text-xs font-mono"/>
               </DialogContent>
              </Dialog>
-             <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleDeleteDataPack(pack.id!)}>
-               <Trash2 className="h-4 w-4"/>
-             </Button>
+             <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="destructive" size="icon" className="h-8 w-8">
+                        <Trash2 className="h-4 w-4"/>
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>{t('areYouSure', { _default: 'Are you sure?' })}</DialogTitle>
+                    <DialogDescription>This will permanently delete the data pack "{pack.name}". This action cannot be undone.</DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <DialogClose asChild><Button variant="outline">{t('cancel', { _default: 'Cancel' })}</Button></DialogClose>
+                    <DialogClose asChild><Button variant="destructive" onClick={() => handleDeleteDataPack(pack.id!)}>{t('delete', { _default: 'Delete' })}</Button></DialogClose>
+                  </DialogFooter>
+                </DialogContent>
+             </Dialog>
           </div>
         </div>
       ));
@@ -172,28 +186,30 @@ export default function ProfileClient() {
         const characterCount = presets.filter(p => p.collection === collectionName).length;
         
         return (
-            <div key={collectionName} className="flex items-center justify-between p-3 border-3 border-border/50 rounded bg-card">
-              <div className="flex items-center gap-3">
+            <div key={collectionName} className="flex items-center justify-between p-3 border-3 border-border/50 rounded bg-card gap-2">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
                 <span className="text-sm font-semibold truncate">{collectionName}</span>
                 <Badge variant="secondary">{characterCount} {t('characters')}</Badge>
               </div>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button variant="destructive" size="icon" className="h-8 w-8">
-                    <Trash2 className="h-4 w-4"/>
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>{t('areYouSure', { _default: 'Are you sure?' })}</DialogTitle>
-                    <DialogDescription>{t('areYouSureDescCollection', { name: collectionName, _default: `This will remove the collection "${collectionName}" from all associated characters. The characters themselves will not be deleted.` })}</DialogDescription>
-                  </DialogHeader>
-                  <DialogFooter>
-                    <DialogClose asChild><Button variant="outline">{t('cancel', { _default: 'Cancel' })}</Button></DialogClose>
-                    <DialogClose asChild><Button variant="destructive" onClick={() => handleDeleteCollection(collectionName)}>{t('delete', { _default: 'Delete' })}</Button></DialogClose>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+              <div className="shrink-0">
+                <Dialog>
+                    <DialogTrigger asChild>
+                    <Button variant="destructive" size="icon" className="h-8 w-8">
+                        <Trash2 className="h-4 w-4"/>
+                    </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{t('areYouSure', { _default: 'Are you sure?' })}</DialogTitle>
+                        <DialogDescription>{t('areYouSureDescCollection', { name: collectionName, _default: `This will remove the collection "${collectionName}" from all associated characters. The characters themselves will not be deleted.` })}</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose asChild><Button variant="outline">{t('cancel', { _default: 'Cancel' })}</Button></DialogClose>
+                        <DialogClose asChild><Button variant="destructive" onClick={() => handleDeleteCollection(collectionName)}>{t('delete', { _default: 'Delete' })}</Button></DialogClose>
+                    </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+              </div>
             </div>
         );
       });
@@ -288,7 +304,7 @@ export default function ProfileClient() {
               <CardTitle>{t('collectionManagement', { _default: 'Collection Management' })}</CardTitle>
               <CardDescription>{t('collectionManagementDesc', { _default: 'View and manage your character collections.' })}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
+            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
                 {renderCollections()}
             </CardContent>
           </Card>
@@ -300,7 +316,7 @@ export default function ProfileClient() {
                 {t('existingDataPacksDesc')}
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
+            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
                 {renderDataPacks()}
             </CardContent>
           </Card>
@@ -308,3 +324,5 @@ export default function ProfileClient() {
     </div>
   );
 }
+
+    
