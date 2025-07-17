@@ -18,7 +18,6 @@ import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { analyzeImageParameters } from '@/ai/flows/analyze-image-parameters-flow';
-import { getCivitaiData } from '@/ai/flows/civitai-data-flow';
 import { Card, CardContent } from '@/components/ui/card';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Badge } from '@/components/ui/badge';
@@ -162,11 +161,6 @@ export default function EditClient() {
     const [paramImportText, setParamImportText] = useState('');
     const [isImportingText, setIsImportingText] = useState(false);
 
-    // State for Civitai URL import
-    const [isCivitaiDialogOpen, setIsCivitaiDialogOpen] = useState(false);
-    const [civitaiUrl, setCivitaiUrl] = useState('');
-    const [isImportingCivitai, setIsImportingCivitai] = useState(false);
-
     // State for prompt conflict resolution
     const [promptConflict, setPromptConflict] = useState<PromptConflictInfo | null>(null);
 
@@ -209,7 +203,8 @@ export default function EditClient() {
 
         const analyzedImages = await Promise.all(
             images.map(async (image) => {
-                const { isNsfw } = await analyzeCharacterTags({characterConfig: image.config, apiKey});
+                const configToAnalyze = image.generationParams || image.config;
+                const { isNsfw } = await analyzeCharacterTags({characterConfig: configToAnalyze, apiKey});
                 return { ...image, isNsfw };
             })
         );
@@ -346,32 +341,6 @@ export default function EditClient() {
             toast({ title: t('error'), description: (error as Error).message || 'Could not parse the provided text.', variant: 'destructive' });
         } finally {
             setIsImportingText(false);
-        }
-    };
-    
-    const openCivitaiImporter = (index: number) => {
-        setEditingImageIndex(index);
-        setCivitaiUrl('');
-        setIsCivitaiDialogOpen(true);
-    };
-
-    const handleImportFromCivitai = async () => {
-        if (editingImageIndex === null || !civitaiUrl.trim()) return;
-
-        setIsImportingCivitai(true);
-        try {
-            const params = await getCivitaiData({ url: civitaiUrl });
-            if (params) {
-                processImportedParams(editingImageIndex, params);
-                setIsCivitaiDialogOpen(false);
-            } else {
-                throw new Error("Could not retrieve data from Civitai URL.");
-            }
-        } catch (error) {
-            console.error('Failed to import from Civitai:', error);
-            toast({ title: t('error'), description: (error as Error).message, variant: 'destructive' });
-        } finally {
-            setIsImportingCivitai(false);
         }
     };
 
@@ -550,16 +519,13 @@ export default function EditClient() {
                                         <Button size="sm" className="w-full text-xs" onClick={() => openPromptEditor(index)}>
                                             <Wand2 className="h-4 w-4 mr-1"/>{t('editImagePrompt')}
                                         </Button>
-                                         <Dialog>
+                                        <Dialog>
                                             <DialogTrigger asChild>
-                                                <Button size="sm" className="w-full text-xs" onClick={() => openCivitaiImporter(index)}>
-                                                    <Import className="h-4 w-4 mr-1"/>Civitai
+                                                <Button size="sm" className="w-full text-xs" onClick={() => openParamImporter(index)}>
+                                                    <FileJson className="h-4 w-4 mr-1"/>Import Params
                                                 </Button>
                                             </DialogTrigger>
                                         </Dialog>
-                                        <Button size="sm" className="w-full text-xs" onClick={() => openParamImporter(index)}>
-                                            <FileJson className="h-4 w-4 mr-1"/>Import Params
-                                        </Button>
                                         <Button size="sm" variant="destructive" className="w-full text-xs" onClick={() => handleDeleteImage(image.url)}>
                                             <Trash2 className="h-4 w-4 mr-1"/>{t('delete')}
                                         </Button>
@@ -639,27 +605,6 @@ export default function EditClient() {
                 </DialogContent>
             </Dialog>
 
-             {/* Parameter Importer (from Civitai URL) Dialog */}
-             <Dialog open={isCivitaiDialogOpen} onOpenChange={setIsCivitaiDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Import Parameters from Civitai</DialogTitle>
-                        <DialogDescription>Paste the full Civitai image page URL.</DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                        <Input
-                            value={civitaiUrl}
-                            onChange={(e) => setCivitaiUrl(e.target.value)}
-                            placeholder="https://civitai.com/images/..."
-                        />
-                        <Button onClick={handleImportFromCivitai} disabled={isImportingCivitai} className="w-full">
-                            {isImportingCivitai ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Import className="mr-2 h-4 w-4" />}
-                            Import from Civitai
-                        </Button>
-                    </div>
-                </DialogContent>
-            </Dialog>
-
              {/* Parameter Detail Dialog */}
              <ParamsDetailDialog 
                 params={detailParams} 
@@ -697,5 +642,3 @@ export default function EditClient() {
         </div>
     );
 }
-
-    
