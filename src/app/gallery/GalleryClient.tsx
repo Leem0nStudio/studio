@@ -275,7 +275,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
   const [selectedImageUrl, setSelectedImageUrl] = useState('');
   const [isPublishing, setIsPublishing] = useState(false);
   
-  const hasImages = preset.images && preset.images.length > 0 && !preset.images[0].url.includes('placehold.co');
+  const hasImages = preset.images && preset.images.length > 0 && !preset.images.some(img => img.url.includes('placehold.co'));
   
   useEffect(() => {
     setTitle(preset.name);
