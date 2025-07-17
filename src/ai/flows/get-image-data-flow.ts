@@ -20,15 +20,15 @@ export type GetImageDataInput = z.infer<typeof GetImageDataInputSchema>;
 // The output schema is the same as the one used for manual parameter analysis, plus the image URL.
 const GetImageDataOutputSchema = z.object({
   prompt: z.string().describe("The main positive prompt."),
-  negativePrompt: z.string().optional().describe("The negative prompt, if present."),
-  seed: z.string().optional().describe("The generation seed, as a string."),
-  sampler: z.string().optional().describe("The sampler used (e.g., Euler a, DPM++)."),
-  cfgScale: z.number().optional().describe("The CFG Scale value."),
-  steps: z.number().optional().describe("The number of generation steps."),
-  clipSkip: z.number().optional().describe("The Clip Skip value."),
-  baseModel: z.string().optional().describe("The base model used for generation."),
-  loras: z.array(z.string()).optional().describe("A list of LoRAs or other embeddings used."),
-  imageUrl: z.string().url().optional().describe("The URL of the image itself."),
+  negativePrompt: z.string().optional().nullable().describe("The negative prompt, if present."),
+  seed: z.string().optional().nullable().describe("The generation seed, as a string."),
+  sampler: z.string().optional().nullable().describe("The sampler used (e.g., Euler a, DPM++)."),
+  cfgScale: z.number().optional().nullable().describe("The CFG Scale value."),
+  steps: z.number().optional().nullable().describe("The number of generation steps."),
+  clipSkip: z.number().optional().nullable().describe("The Clip Skip value."),
+  baseModel: z.string().optional().nullable().describe("The base model used for generation."),
+  loras: z.array(z.string()).optional().nullable().describe("A list of LoRAs or other embeddings used."),
+  imageUrl: z.string().url().optional().nullable().describe("The URL of the image itself."),
 }).describe("A structured object containing image generation parameters and the image URL.");
 export type GetImageDataOutput = z.infer<typeof GetImageDataOutputSchema>;
 
