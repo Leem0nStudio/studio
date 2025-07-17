@@ -1,29 +1,32 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Presets can be read by anyone if they are public.
-    // Only the owner can create, update, or delete their own presets.
-    match /presets/{presetId} {
-      allow get: if resource.data.isPublic == true;
-      allow list: if resource.data.isPublic == true;
-      allow read: if resource.data.userId == request.auth.uid || resource.data.isPublic == true;
-      allow create, update, delete: if request.auth.uid == request.resource.data.userId;
-    }
 
-    // Users can only read and modify their own user data document.
+    // Users can only read/write their own user document.
     match /users/{userId} {
-      allow read, update, delete: if request.auth.uid == userId;
-      allow create: if request.auth.uid != null;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // A user can only manage their own data packs.
+    // Presets can be read publicly if isPublic is true.
+    // Users can only create, update, delete their own presets.
+    match /presets/{presetId} {
+      // Allow single document reads if public or owned by the user.
+      allow get: if resource.data.isPublic == true || (request.auth != null && request.auth.uid == resource.data.userId);
+
+      // Allow list queries only if they are for public presets.
+      // This rule works because our frontend query specifically includes `where('isPublic', '==', true)`.
+      // It prevents broad queries that could list private presets.
+      allow list: if request.query.resource.data.isPublic == true;
+
+      // Allow write operations only for the owner.
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // DataPacks can only be managed by the owner.
     match /datapacks/{dataPackId} {
-      allow read, create, update, delete: if request.auth.uid == request.resource.data.userId;
-    }
-
-    // A user can only read their own subscription status.
-    match /subscriptions/{subId} {
-      allow read: if request.auth.uid == resource.data.userId;
+      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
     }
   }
 }
