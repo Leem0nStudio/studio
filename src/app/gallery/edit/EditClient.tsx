@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader, Award, FileJson, Copy, MoreHorizontal } from 'lucide-react';
+import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader, Award, FileJson, Copy, MoreHorizontal, Link as LinkIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,6 +18,7 @@ import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { analyzeImageParameters } from '@/ai/flows/analyze-image-parameters-flow';
+import { getImageData } from '@/ai/flows/get-image-data-flow';
 import { Card, CardContent } from '@/components/ui/card';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Badge } from '@/components/ui/badge';
@@ -153,6 +154,7 @@ export default function EditClient() {
     const [isParamDialogOpen, setIsParamDialogOpen] = useState(false);
     const [paramImportText, setParamImportText] = useState('');
     const [isImporting, setIsImporting] = useState(false);
+    const [importUrl, setImportUrl] = useState('');
         
     useEffect(() => {
         const characterId = searchParams.get('character');
@@ -320,8 +322,42 @@ export default function EditClient() {
     const openParamImporter = (index: number) => {
         setEditingImageIndex(index);
         setParamImportText('');
+        setImportUrl('');
         setIsParamDialogOpen(true);
     };
+
+    const handleImportFromUrl = async () => {
+        if (editingImageIndex === null || !importUrl.trim() || !apiKey) {
+            toast({ title: t('error'), description: 'Please paste the Civitai URL.', variant: 'destructive' });
+            return;
+        }
+        setIsImporting(true);
+        try {
+            const { imageUrl, ...params } = await getImageData({ url: importUrl, apiKey });
+            
+            setImages(currentImages => {
+                const newImages = [...currentImages];
+                const imageToUpdate = {...newImages[editingImageIndex]};
+                
+                imageToUpdate.generationParams = { ...imageToUpdate.generationParams, ...params };
+                imageToUpdate.url = imageUrl;
+                if(params.seed) {
+                    imageToUpdate.seed = String(params.seed);
+                }
+
+                newImages[editingImageIndex] = imageToUpdate;
+                return newImages;
+            });
+            
+            toast({ title: 'Import Successful', description: 'Generation data imported from Civitai.' });
+            setIsParamDialogOpen(false);
+        } catch (error) {
+            console.error('Failed to import from URL:', error);
+            toast({ title: t('error'), description: (error as Error).message || 'Could not import from the provided URL.', variant: 'destructive' });
+        } finally {
+            setIsImporting(false);
+        }
+    }
 
     const handleImportFromText = async () => {
         if (editingImageIndex === null || !paramImportText.trim() || !apiKey) {
@@ -337,10 +373,8 @@ export default function EditClient() {
                 const newImages = [...currentImages];
                 const imageToUpdate = {...newImages[editingImageIndex]};
                 
-                // Merge new params with existing ones, overwriting where necessary
                 imageToUpdate.generationParams = { ...imageToUpdate.generationParams, ...params };
                 
-                // Also update the root-level seed if it exists in the new params
                 if(params.seed) {
                     imageToUpdate.seed = String(params.seed);
                 }
@@ -511,7 +545,7 @@ export default function EditClient() {
                             </div>
                         </div>
                     </div>
-                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/png, image/jpeg" />
+                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/png" />
                 </div>
 
                 <div className="flex flex-col gap-2 pt-4">
@@ -554,20 +588,43 @@ export default function EditClient() {
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Import Generation Parameters</DialogTitle>
-                        <DialogDescription>Paste the full generation parameters text from Civitai or another source to import them.</DialogDescription>
+                        <DialogDescription>Paste the Civitai image page URL, or paste the full generation parameters text.</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
-                        <Textarea
-                            value={paramImportText}
-                            onChange={(e) => setParamImportText(e.target.value)}
-                            placeholder='e.g., "Positive prompt: 1girl, ..."'
-                            className="!text-sm font-mono"
-                            rows={8}
-                        />
-                        <Button onClick={handleImportFromText} disabled={isImporting} className="w-full">
-                            {isImporting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <FileJson className="mr-2 h-4 w-4" />}
-                            Import Parameters
-                        </Button>
+                        <div className="space-y-2">
+                            <label className="text-xs text-muted-foreground">Import from Civitai URL</label>
+                            <div className="flex gap-2">
+                                <Input
+                                    value={importUrl}
+                                    onChange={(e) => setImportUrl(e.target.value)}
+                                    placeholder="https://civitai.com/images/..."
+                                    className="!text-sm"
+                                />
+                                <Button onClick={handleImportFromUrl} disabled={isImporting}><LinkIcon className="h-4 w-4"/></Button>
+                            </div>
+                        </div>
+                        <div className="relative">
+                            <div className="absolute inset-0 flex items-center">
+                                <span className="w-full border-t" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                                <span className="bg-background px-2 text-muted-foreground">OR</span>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                             <label className="text-xs text-muted-foreground">Import from Text</label>
+                            <Textarea
+                                value={paramImportText}
+                                onChange={(e) => setParamImportText(e.target.value)}
+                                placeholder='e.g., "Positive prompt: 1girl, ..."'
+                                className="!text-sm font-mono"
+                                rows={8}
+                            />
+                            <Button onClick={handleImportFromText} disabled={isImporting} className="w-full">
+                                {isImporting && !importUrl ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <FileJson className="mr-2 h-4 w-4" />}
+                                Import from Text
+                            </Button>
+                        </div>
                     </div>
                 </DialogContent>
             </Dialog>
