@@ -35,7 +35,7 @@ function DataPackCard({
   const hasImage = !!pack.coverImage;
 
   return (
-    <div className="inline-block w-full break-inside-avoid-column relative group overflow-hidden border-2 border-border/20 bg-card">
+    <div className="inline-block w-full break-inside-avoid-column relative group overflow-hidden border-3 border-border/20 bg-card">
       {hasImage ? (
         <img
           src={pack.coverImage}
@@ -130,7 +130,7 @@ export default function StoreClient() {
     
     if (!isFirebaseConfigured || !user) {
         return (
-             <Alert variant="destructive">
+             <Alert variant="destructive" className="border-3">
                 <AlertTitle>{t('accessDenied')}</AlertTitle>
                 <AlertDescription>
                     <p>{t('mustBeLoggedInStore')}</p>
@@ -177,7 +177,7 @@ export default function StoreClient() {
       </div>
 
       {!isPro && !isLoading && (
-        <Alert className="mb-8">
+        <Alert className="mb-8 border-3">
             <AlertTitle>{t('proFeature')}</AlertTitle>
             <AlertDescription>
                 <p>{t('proFeatureStoreDesc')}</p>

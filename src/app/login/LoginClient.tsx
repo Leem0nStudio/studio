@@ -77,14 +77,14 @@ export default function LoginClient() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-sm">
+      <Card className="w-full max-w-sm border-3">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">{t('signIn')}</CardTitle>
           <CardDescription>{t('signInPromptDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!isFirebaseConfigured && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" className="border-3">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertTitle>{t('error')}</AlertTitle>
                   <AlertDescription>

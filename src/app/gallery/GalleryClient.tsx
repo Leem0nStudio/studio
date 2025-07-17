@@ -546,7 +546,7 @@ export default function GalleryClient() {
     
     if (error) {
         return (
-            <Alert variant="destructive" className="mt-4">
+            <Alert variant="destructive" className="mt-4 border-3">
               <AlertTriangle className="h-4 w-4" />
               <AlertTitle>{t('errorLoading', { entity: t('characters') })}</AlertTitle>
               <AlertDescription>

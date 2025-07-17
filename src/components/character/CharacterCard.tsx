@@ -16,7 +16,7 @@ export function CharacterCard({ preset, children, ...props }: CharacterCardProps
   const hasImages = !!primaryImage;
   
   return (
-    <div {...props} className="inline-block w-full break-inside-avoid-column relative group overflow-hidden border-2 border-border/20 bg-card">
+    <div {...props} className="inline-block w-full break-inside-avoid-column relative group overflow-hidden border-3 border-border/20 bg-card">
       {hasImages ? (
         <img
             src={primaryImage!}
