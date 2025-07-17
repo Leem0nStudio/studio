@@ -45,21 +45,29 @@ export async function getImageData(input: GetImageDataInput): Promise<GetImageDa
     }
 
     try {
-        // 2. Fetch data directly from the Civitai API.
-        const response = await fetch(`https://civitai.com/api/v1/images/${imageId}`);
+        // 2. Fetch data directly from the correct Civitai API endpoint.
+        const response = await fetch(`https://civitai.com/api/v1/images?imageId=${imageId}`);
         
         if (!response.ok) {
             throw new Error(`Failed to fetch data for image ID ${imageId}. Status: ${response.status}`);
         }
 
         const data = await response.json();
+        
+        // The API returns an array in the 'items' property.
+        const imageData = data.items && data.items[0];
+
+        if (!imageData) {
+            throw new Error(`No image data found for ID ${imageId} in API response.`);
+        }
+
 
         // 3. Parse the JSON response directly in TypeScript.
-        const meta = data.meta || {};
+        const meta = imageData.meta || {};
         const resources = meta.resources || [];
         
         const output: GetImageDataOutput = {
-            imageUrl: data.url || null,
+            imageUrl: imageData.url || null,
             seed: meta.seed ? String(meta.seed) : null,
             baseModel: meta.Model || null,
             loras: resources.map((res: any) => res.name).filter(Boolean),
