@@ -550,11 +550,13 @@ export default function EditClient() {
                                         <Button size="sm" className="w-full text-xs" onClick={() => openPromptEditor(index)}>
                                             <Wand2 className="h-4 w-4 mr-1"/>{t('editImagePrompt')}
                                         </Button>
-                                         <DialogTrigger asChild>
-                                            <Button size="sm" className="w-full text-xs" onClick={() => openCivitaiImporter(index)}>
-                                                <Import className="h-4 w-4 mr-1"/>Civitai
-                                            </Button>
-                                        </DialogTrigger>
+                                         <Dialog>
+                                            <DialogTrigger asChild>
+                                                <Button size="sm" className="w-full text-xs" onClick={() => openCivitaiImporter(index)}>
+                                                    <Import className="h-4 w-4 mr-1"/>Civitai
+                                                </Button>
+                                            </DialogTrigger>
+                                        </Dialog>
                                         <Button size="sm" className="w-full text-xs" onClick={() => openParamImporter(index)}>
                                             <FileJson className="h-4 w-4 mr-1"/>Import Params
                                         </Button>
