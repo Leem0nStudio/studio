@@ -80,11 +80,33 @@ const getImageDataFlow = ai.defineFlow(
         outputSchema: GetImageDataOutputSchema,
     },
     async (input) => {
-        const { output } = await getImageDataPrompt(input);
-        if (!output) {
-            throw new Error("Analysis failed: The AI model did not return a valid object.");
+        const MAX_RETRIES = 3;
+        let retries = 0;
+
+        while (retries < MAX_RETRIES) {
+            try {
+                const { output } = await getImageDataPrompt(input);
+                if (!output) {
+                    throw new Error("Analysis failed: The AI model did not return a valid object.");
+                }
+                // Success! Return the output.
+                return output;
+            } catch (error: any) {
+                retries++;
+                const isServiceUnavailable = error.message?.includes('503') || error.message?.includes('Service Unavailable');
+                
+                // If we've exhausted retries or it's not a retryable error, throw it.
+                if (retries >= MAX_RETRIES || !isServiceUnavailable) {
+                    throw error;
+                }
+                
+                // Wait for a short period before retrying.
+                await new Promise(resolve => setTimeout(resolve, 1000 * retries)); // 1s, 2s, 3s
+            }
         }
-        return output;
+        
+        // This should not be reached if the loop is correct, but acts as a final fallback.
+        throw new Error("Failed to get image data after multiple retries.");
     }
 );
 
