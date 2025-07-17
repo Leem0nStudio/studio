@@ -3,8 +3,7 @@
 
 /**
  * @fileOverview A flow to fetch image generation metadata from a Civitai URL.
- * This flow implements multiple strategies to find the metadata, as Civitai's API
- * stores it in different places depending on the image type.
+ * This flow now uses a direct and simplified approach based on the official Civitai API documentation.
  */
 
 import { z } from 'zod';
@@ -15,110 +14,40 @@ const CivitaiDataInputSchema = z.object({
 });
 export type CivitaiDataInput = z.infer<typeof CivitaiDataInputSchema>;
 
-const CivitaiDataOutputSchema = z.custom<GenerationParameters>();
-export type CivitaiDataOutput = z.infer<typeof CivitaiDataOutputSchema>;
+// The output schema remains the same, a structured GenerationParameters object.
+export type CivitaiDataOutput = GenerationParameters;
 
 /**
  * Extracts the image ID from a Civitai URL.
  * @param url The full Civitai URL.
- * @returns The image ID as a string, or null.
+ * @returns The image ID as a string, or null if not found.
  */
 function extractImageId(url: string): string | null {
   try {
     const urlObj = new URL(url);
+    // Matches URLs like /images/12345 or /images/12345?foo=bar
     const match = urlObj.pathname.match(/\/images\/(\d+)/);
     if (match && match[1]) {
       return match[1];
     }
     return null;
   } catch (e) {
+    console.error("Invalid URL provided to extractImageId", e);
     return null;
   }
 }
 
 /**
- * Fetches the main details for a specific image ID from the API.
- * @param imageId The ID of the image to fetch.
- * @returns The image details object, or null if not found.
- */
-async function getImageDetails(imageId: string): Promise<any | null> {
-    const imageApiUrl = `https://civitai.com/api/v1/images?imageId=${imageId}`;
-    try {
-        const response = await fetch(imageApiUrl, { headers: { 'Content-Type': 'application/json' } });
-        if (!response.ok) return null;
-        const data = await response.json();
-        return data?.items?.[0] || null;
-    } catch (error) {
-        console.error(`Failed to fetch details for image ${imageId}`, error);
-        return null;
-    }
-}
-
-/**
- * Fetches the HTML of the image page and parses it to find the modelVersionId.
- * This is a fallback for when the API doesn't return the needed data.
- * @param url The full Civitai URL of the image page.
- * @returns The model version ID as a string, or null.
- */
-async function getModelVersionIdFromHtml(url: string): Promise<string | null> {
-    try {
-        const response = await fetch(url);
-        if (!response.ok) return null;
-        const html = await response.text();
-        const match = html.match(/"modelVersionId":(\d+)/);
-        return match && match[1] ? match[1] : null;
-    } catch (error) {
-        console.error('Failed to fetch or parse HTML for modelVersionId', error);
-        return null;
-    }
-}
-
-
-/**
- * Fetches the details for a specific post ID from the API.
- * @param postId The ID of the post to fetch.
- * @returns The post data object, or null if not found.
- */
-async function getPostData(postId: string): Promise<any | null> {
-    const postApiUrl = `https://civitai.com/api/v1/posts/${postId}`;
-    try {
-        const response = await fetch(postApiUrl, { headers: { 'Content-Type': 'application/json' } });
-        if (!response.ok) return null;
-        return await response.json();
-    } catch (error) {
-        console.error(`Failed to fetch data for post ${postId}`, error);
-        return null;
-    }
-}
-
-/**
- * Fetches the details for a specific model version ID from the API.
- * @param modelVersionId The ID of the model version to fetch.
- * @returns The model version data object, or null if not found.
- */
-async function getModelVersionData(modelVersionId: string): Promise<any | null> {
-    const modelVersionApiUrl = `https://civitai.com/api/v1/model-versions/${modelVersionId}`;
-    try {
-        const response = await fetch(modelVersionApiUrl, { headers: { 'Content-Type': 'application/json' } });
-        if (!response.ok) return null;
-        return await response.json();
-    } catch (error) {
-        console.error(`Failed to fetch data for model version ${modelVersionId}`, error);
-        return null;
-    }
-}
-
-/**
  * Parses the raw 'meta' object from the API into our structured GenerationParameters type.
- * @param meta The raw meta object.
- * @param modelName An optional model name to use as the base model.
+ * @param meta The raw meta object from the Civitai API.
  * @returns A structured GenerationParameters object.
  */
-function parseMeta(meta: any, modelName?: string): GenerationParameters {
+function parseMeta(meta: any): GenerationParameters {
     const loraRegex = /<lora:([^:]+):[\d.]+>/g;
     const loras = [];
     let match;
     
+    // Ensure meta.prompt is a string before trying to execute regex on it.
     if (meta.prompt && typeof meta.prompt === 'string') {
         while ((match = loraRegex.exec(meta.prompt)) !== null) {
             loras.push(match[1]);
@@ -133,66 +62,52 @@ function parseMeta(meta: any, modelName?: string): GenerationParameters {
         cfgScale: meta.cfgScale,
         steps: meta.steps,
         clipSkip: meta.Clip ? Number(meta.Clip) : (meta.clipSkip ? Number(meta.clipSkip) : undefined),
-        baseModel: modelName || meta.Model,
+        baseModel: meta.Model, // Use 'Model' from meta as it's more common
         loras: loras.length > 0 ? loras : undefined,
     };
 }
 
 
 /**
- * Orchestrates the fetching of generation data from a Civitai URL using a multi-strategy approach.
+ * Orchestrates the fetching of generation data from a Civitai URL.
+ * It directly queries the image endpoint and looks for the 'meta' property.
  * @param input The input object containing the Civitai URL.
- * @returns A Promise that resolves with the structured GenerationParameters or null.
+ * @returns A Promise that resolves with the structured GenerationParameters.
  */
-export async function getCivitaiData(input: CivitaiDataInput): Promise<CivitaiDataOutput | null> {
+export async function getCivitaiData(input: CivitaiDataInput): Promise<CivitaiDataOutput> {
     const imageId = extractImageId(input.url);
     if (!imageId) {
-         throw new Error("Could not extract an Image ID from the provided URL. Please use a direct image URL from Civitai.");
+         throw new Error("Could not extract an Image ID from the provided URL. Please use a direct image URL from Civitai (e.g., https://civitai.com/images/...).");
     }
     
-    const imageDetails = await getImageDetails(imageId);
+    const imageApiUrl = `https://civitai.com/api/v1/images?imageId=${imageId}`;
     
-    // Strategy 1: Check for metadata directly on the image object.
-    if (imageDetails?.meta) {
-        return parseMeta(imageDetails.meta);
-    }
+    try {
+        const response = await fetch(imageApiUrl, { 
+            headers: { 'Content-Type': 'application/json' },
+            next: { revalidate: 3600 } // Cache the response for 1 hour
+        });
 
-    // Strategy 2: If no direct meta, try to find it via the associated post.
-    if (imageDetails?.postId) {
-        const postData = await getPostData(String(imageDetails.postId));
-        
-        // A post can have multiple images. Find the one with our ID and check its meta.
-        const imageInPost = postData?.images?.find((img: any) => img.id === Number(imageId));
-        if (imageInPost?.meta) {
-            return parseMeta(imageInPost.meta, postData?.model?.name);
+        if (!response.ok) {
+            throw new Error(`Civitai API request failed with status: ${response.status}`);
         }
-        
-        // If the specific image in the post has no meta, try the model version associated with the post.
-        if (postData?.modelVersionId) {
-             const modelVersionData = await getModelVersionData(String(postData.modelVersionId));
-             const imageWithMeta = modelVersionData?.images?.find((img: any) => img.meta);
-             if (imageWithMeta?.meta) {
-                return parseMeta(imageWithMeta.meta, modelVersionData.model?.name);
-             }
+
+        const data = await response.json();
+        const imageDetails = data?.items?.[0];
+
+        if (imageDetails?.meta) {
+            return parseMeta(imageDetails.meta);
+        } else {
+            // This is the most common failure point: the image exists but has no metadata saved.
+            throw new Error("Could not retrieve generation metadata. The image, its post, or its model version may not have parameters saved on Civitai.");
         }
-    }
 
-    // Strategy 3: Try to find the modelVersionId from the image details OR from HTML fallback
-    let modelVersionId = imageDetails?.modelVersionId;
-    if (!modelVersionId) {
-        modelVersionId = await getModelVersionIdFromHtml(input.url);
-    }
-
-    if (modelVersionId) {
-        const modelVersionData = await getModelVersionData(String(modelVersionId));
-        // Find any image in the model version's gallery that has metadata.
-        const imageWithMeta = modelVersionData?.images?.find((img: any) => img.meta);
-        if (imageWithMeta?.meta) {
-            // Use the model's name from this version data.
-            return parseMeta(imageWithMeta.meta, modelVersionData.model?.name);
+    } catch (error) {
+        console.error("Error fetching or parsing Civitai data:", error);
+        // Re-throw a more user-friendly error or the original one.
+        if (error instanceof Error && error.message.startsWith("Could not retrieve")) {
+            throw error;
         }
+        throw new Error("An unexpected error occurred while trying to fetch data from Civitai. Please check the URL and try again.");
     }
-
-    // If all strategies fail, we cannot find the metadata.
-    throw new Error("Could not retrieve generation metadata. The image, its post, or its model version may not have parameters saved on Civitai.");
 }
