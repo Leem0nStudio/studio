@@ -17,8 +17,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ['"Press Start 2P"', 'cursive'],
-        headline: ['"Press Start 2P"', 'cursive'],
+        body: ['"Literata"', 'serif'],
+        headline: ['"Literata"', 'serif'],
         code: ['monospace'],
       },
       colors: {
