@@ -61,6 +61,7 @@ const getImageDataPrompt = ai.definePrompt({
     name: 'getImageDataPrompt',
     inputSchema: GetImageDataInputSchema,
     outputSchema: GetImageDataOutputSchema,
+    model: 'googleai/gemini-1.5-flash-latest',
     tools: [fetchCivitaiImageMetadata],
     prompt: `You are an expert at extracting information and using tools. Your task is to get the generation metadata and image URL for an image from a Civitai URL.
 
