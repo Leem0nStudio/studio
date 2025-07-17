@@ -6,8 +6,8 @@ import { I18nProvider } from '@/lib/i18n.tsx';
 import { AuthProvider } from '@/lib/firebase.tsx';
 
 export const metadata: Metadata = {
-  title: 'Character Engine',
-  description: 'Create and refine character concepts',
+  title: 'Grimforge Alchemist',
+  description: 'Construct AI prompts for character generation.',
 };
 
 export default function RootLayout({
@@ -21,7 +21,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;1,7..72,400&display=swap"
           rel="stylesheet"
         />
       </head>

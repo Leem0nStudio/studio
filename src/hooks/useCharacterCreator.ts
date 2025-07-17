@@ -64,7 +64,27 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
 
   const setContentMode = (mode: 'sfw' | 'nsfw') => {
       updateUserData({ contentMode: mode });
-      setConfig({ Gender: config.Gender || 'Female' });
+      // When switching modes, clear any selections that are no longer valid.
+      const currentOptions = mode === 'sfw' ? sfwOptions : nsfwOptions;
+      const newConfig = {...config};
+      Object.keys(newConfig).forEach(category => {
+          const selections = Array.isArray(newConfig[category]) ? newConfig[category] as string[] : [newConfig[category] as string];
+          const validSelections = selections.filter(selection => {
+              const allOptionsForCategory = [
+                  ...currentOptions.Common[category] || [],
+                  ...currentOptions.Male[category] || [],
+                  ...currentOptions.Female[category] || [],
+              ];
+              return allOptionsForCategory.includes(selection);
+          });
+          
+          if (Array.isArray(newConfig[category])) {
+              newConfig[category] = validSelections;
+          } else {
+              newConfig[category] = validSelections[0] || ' ';
+          }
+      });
+      setConfig(newConfig);
   };
 
   const characterOptions = useMemo(() => {
