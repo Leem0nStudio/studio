@@ -19,7 +19,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { useCharacterCreator } from '@/hooks/useCharacterCreator';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
@@ -304,7 +304,9 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
 
             <ScrollArea className="h-full pr-3 -mr-3">
                  <Accordion type="multiple" collapsible className="w-full space-y-2">
-                    {allCategories.map((category) => (
+                    {allCategories.map((category) => {
+                        const Icon = getCategoryIcon(category);
+                        return (
                         <AccordionItem value={category} key={category} className="border-b-0 rounded-md bg-card">
                             <AccordionTrigger>
                                 <CardHeader className="p-3 w-full text-left flex flex-row items-center gap-2">
@@ -325,7 +327,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                                 />
                             </AccordionContent>
                         </AccordionItem>
-                    ))}
+                    )})}
                 </Accordion>
             </ScrollArea>
         </div>
