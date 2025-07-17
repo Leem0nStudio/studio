@@ -312,16 +312,13 @@ export default function EditClient() {
                 const newImages = [...currentImages];
                 const imageToUpdate = {...newImages[editingImageIndex]};
                 
-                // Initialize generationParams if it doesn't exist
                 if (!imageToUpdate.generationParams) {
                     imageToUpdate.generationParams = { prompt: resolvePrompt(imageToUpdate.config) };
                 }
 
-                // Update generation params from Civitai data
                 if (params.baseModel) imageToUpdate.generationParams.baseModel = params.baseModel;
                 if (params.loras) imageToUpdate.generationParams.loras = params.loras;
 
-                // Handle seed with conflict check
                 if (params.seed) {
                     if (imageToUpdate.seed && imageToUpdate.seed === String(params.seed)) {
                         toast({ title: 'Seed Unchanged', description: 'The imported seed is the same as the existing one.' });
@@ -331,7 +328,6 @@ export default function EditClient() {
                     }
                 }
 
-                // Update image URL if provided
                 if (imageUrl) {
                     imageToUpdate.url = imageUrl;
                 }
