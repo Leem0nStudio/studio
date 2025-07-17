@@ -8,6 +8,10 @@ import { useAuth, firestore } from '@/lib/firebase';
 
 const USERS_COLLECTION = 'users';
 
+// Define admin UIDs in a constant for easy management.
+// Replace these with the actual UIDs of your admin users.
+const ADMIN_UIDS = ['YOUR_ADMIN_UID_HERE', 'ANOTHER_ADMIN_UID_HERE']; // Example UIDs
+
 export interface UserData {
     uid: string;
     email: string | null;

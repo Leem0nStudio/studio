@@ -49,6 +49,9 @@ if (typeof window !== 'undefined' && app && !auth) {
     provider = new GoogleAuthProvider();
 }
 
+// Define admin UIDs in a constant for easy management.
+// Replace 'YOUR_ADMIN_UID_HERE' with your actual Firebase User ID.
+const ADMIN_UIDS = ['YOUR_ADMIN_UID_HERE']; 
 
 interface AuthContextType {
     user: User | null | undefined;
@@ -87,6 +90,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
                 if (!docSnap.exists()) {
                     try {
+                        // Determine role based on UID
+                        const role = ADMIN_UIDS.includes(user.uid) ? 'admin' : 'user';
+
                         await setDoc(userRef, {
                             uid: user.uid,
                             email: user.email,
@@ -95,7 +101,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                             createdAt: new Date(),
                             language: 'en',
                             contentMode: 'sfw',
-                            role: 'user',
+                            role: role, // Set the role on creation
                         });
                     } catch (e) {
                          console.error("Error creating user document:", e);

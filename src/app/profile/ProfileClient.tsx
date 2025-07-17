@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, Save, Languages, Eye, EyeOff, LogOut, Award } from 'lucide-react';
+import { ArrowLeft, Trash2, Save, Languages, Eye, EyeOff, LogOut, Award, UserCheck } from 'lucide-react';
 import type { DataPack, Preset } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -219,7 +219,15 @@ export default function ProfileClient() {
                 <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
             </Avatar>
             <div>
-                <h2 className="text-lg uppercase">{user.displayName}</h2>
+                <div className="flex items-center gap-2">
+                    <h2 className="text-lg uppercase">{user.displayName}</h2>
+                    {userData?.role === 'admin' && (
+                        <Badge variant="premium" className="bg-blue-500">
+                           <UserCheck className="h-3 w-3 mr-1" />
+                            Admin
+                        </Badge>
+                    )}
+                </div>
                 <p className="text-sm text-muted-foreground">{user.email}</p>
             </div>
         </div>
