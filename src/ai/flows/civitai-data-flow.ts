@@ -55,6 +55,26 @@ async function getImageDetails(imageId: string): Promise<any | null> {
 }
 
 /**
+ * Fetches the HTML of the image page and parses it to find the modelVersionId.
+ * This is a fallback for when the API doesn't return the needed data.
+ * @param url The full Civitai URL of the image page.
+ * @returns The model version ID as a string, or null.
+ */
+async function getModelVersionIdFromHtml(url: string): Promise<string | null> {
+    try {
+        const response = await fetch(url);
+        if (!response.ok) return null;
+        const html = await response.text();
+        const match = html.match(/"modelVersionId":(\d+)/);
+        return match && match[1] ? match[1] : null;
+    } catch (error) {
+        console.error('Failed to fetch or parse HTML for modelVersionId', error);
+        return null;
+    }
+}
+
+
+/**
  * Fetches the details for a specific post ID from the API.
  * @param postId The ID of the post to fetch.
  * @returns The post data object, or null if not found.
@@ -131,17 +151,14 @@ export async function getCivitaiData(input: CivitaiDataInput): Promise<CivitaiDa
     }
     
     const imageDetails = await getImageDetails(imageId);
-    if (!imageDetails) {
-        throw new Error("Could not retrieve details for the given image ID. The image may have been deleted.");
-    }
-
+    
     // Strategy 1: Check for metadata directly on the image object.
-    if (imageDetails.meta) {
+    if (imageDetails?.meta) {
         return parseMeta(imageDetails.meta);
     }
 
     // Strategy 2: If no direct meta, try to find it via the associated post.
-    if (imageDetails.postId) {
+    if (imageDetails?.postId) {
         const postData = await getPostData(String(imageDetails.postId));
         
         // A post can have multiple images. Find the one with our ID and check its meta.
@@ -160,10 +177,14 @@ export async function getCivitaiData(input: CivitaiDataInput): Promise<CivitaiDa
         }
     }
 
-    // Strategy 3: If no post or post meta, try to find it via the model version on the image.
-    // This is often the case for example images on a model page.
-    if (imageDetails.modelVersionId) {
-        const modelVersionData = await getModelVersionData(String(imageDetails.modelVersionId));
+    // Strategy 3: Try to find the modelVersionId from the image details OR from HTML fallback
+    let modelVersionId = imageDetails?.modelVersionId;
+    if (!modelVersionId) {
+        modelVersionId = await getModelVersionIdFromHtml(input.url);
+    }
+
+    if (modelVersionId) {
+        const modelVersionData = await getModelVersionData(String(modelVersionId));
         // Find any image in the model version's gallery that has metadata.
         const imageWithMeta = modelVersionData?.images?.find((img: any) => img.meta);
         if (imageWithMeta?.meta) {
