@@ -94,6 +94,7 @@ export async function getImageData(
         inputSchema: promptSchema,
         outputSchema: z.any(), // We let the tool define the output schema
         tools: [getImageDataTool],
+        model: 'googleai/gemini-1.5-flash-latest', // Specify the model to use
         prompt: `From the following URL, extract the image ID and use the fetchCivitaiData tool to get its metadata.
 
         URL: {{{url}}}
