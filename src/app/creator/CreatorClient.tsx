@@ -5,7 +5,7 @@ import type { GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Library, PersonStanding, Award, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Library, PersonStanding, Award, Lock, Pencil } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -142,7 +142,7 @@ const SaveStep = ({
     setCollection,
     characterImage, 
     editablePrompt, 
-    handleEditablePromptChange,
+    setEditablePrompt,
     handleCopy,
     handleImprovePrompt,
     triggerFileSelect,
@@ -223,10 +223,39 @@ const SaveStep = ({
             </Button>
           </div>
           <div className="space-y-2">
-              <label className="text-xs uppercase text-muted-foreground">{t('promptPreview')}</label>
+              <div className="flex justify-between items-center">
+                <label className="text-xs uppercase text-muted-foreground">{t('promptPreview')}</label>
+                <Dialog>
+                    <DialogTrigger asChild>
+                         <Button variant="ghost" size="sm" className="text-xs h-auto py-0 px-1">
+                            <Pencil className="h-3 w-3 mr-1"/> Edit Prompt
+                         </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>{t('editImagePrompt')}</DialogTitle>
+                            <DialogDescription>{t('characterPromptDesc')}</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                            <Textarea
+                                value={editablePrompt}
+                                onChange={(e) => setEditablePrompt(e.target.value)}
+                                rows={8}
+                                className="!text-sm"
+                            />
+                             <ImproveButton />
+                        </div>
+                        <DialogFooter>
+                            <DialogClose asChild>
+                                <Button variant="outline">{t('close')}</Button>
+                            </DialogClose>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+              </div>
               <Textarea 
                 value={editablePrompt} 
-                onChange={handleEditablePromptChange}
+                onChange={(e) => setEditablePrompt(e.target.value)}
                 rows={4} 
                 className="!text-sm" 
               />
@@ -234,7 +263,6 @@ const SaveStep = ({
                 <Button size="sm" variant="outline" onClick={() => handleCopy(editablePrompt)} className="flex-1">
                   <Copy className="h-4 w-4 mr-1" /> {t('copy')}
                 </Button>
-                <ImproveButton />
               </div>
           </div>
         </div>
@@ -303,10 +331,6 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   useEffect(() => {
     setEditablePrompt(generatedPrompt);
   }, [generatedPrompt]);
-  
-  const handleEditablePromptChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setEditablePrompt(e.target.value);
-  }
 
   const handleSelectionAndAdvance = (category: string, value: string) => {
     handleOptionSelect(category, value);
@@ -349,7 +373,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
         toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive'});
         return;
     }
-    await savePreset();
+    await savePreset(editablePrompt);
     router.push('/gallery');
   }
 
@@ -406,7 +430,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
             setCollection={setCollection}
             characterImage={characterImage}
             editablePrompt={editablePrompt}
-            handleEditablePromptChange={handleEditablePromptChange}
+            setEditablePrompt={setEditablePrompt}
             handleCopy={handleCopy}
             handleImprovePrompt={handleImprovePrompt}
             triggerFileSelect={triggerFileSelect}

@@ -215,7 +215,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
     reader.readAsDataURL(file);
   };
 
-  const savePreset = async () => {
+  const savePreset = async (finalPrompt?: string) => {
     if (!presetName.trim()) {
         toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
         return;
@@ -226,7 +226,10 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
     const imageToSave: CharacterImage = { 
         url: characterImage?.url || `https://placehold.co/400x500.png?text=${encodeURIComponent(trimmedName)}`,
         config,
-        seed 
+        seed,
+        generationParams: {
+          prompt: finalPrompt || resolvePrompt(config)
+        }
     };
 
     if (originalLoadedPreset) {
