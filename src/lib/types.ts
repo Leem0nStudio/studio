@@ -34,6 +34,7 @@ export interface CharacterImage {
   config: CharacterConfiguration;
   seed: string;
   generationParams?: GenerationParameters;
+  isNsfw?: boolean; // Add isNsfw flag to individual images
 }
 
 export interface Preset {

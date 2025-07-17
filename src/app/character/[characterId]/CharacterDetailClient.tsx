@@ -8,14 +8,17 @@ import { firestore } from '@/lib/firebase';
 import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Languages, ImageIcon } from 'lucide-react';
+import { ArrowLeft, Languages, ImageIcon, AlertTriangle } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { useState } from 'react';
+import { cn } from '@/lib/utils';
 
 export default function CharacterDetailClient({ characterId }: { characterId: string }) {
   const { t, setLanguage, currentLanguage } = useI18n();
+  const [revealedImages, setRevealedImages] = useState<Record<number, boolean>>({});
 
   const [value, loading, error] = useDocument(
     doc(firestore!, 'presets', characterId)
@@ -25,6 +28,10 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
 
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
+  };
+
+  const revealImage = (index: number) => {
+    setRevealedImages(prev => ({ ...prev, [index]: true }));
   };
 
   if (loading) {
@@ -55,7 +62,6 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
     );
   }
   
-  // Use the config of the first image for the main prompt display, or base config if no images.
   const displayConfig = character.images?.[0]?.config || character.baseConfig;
   const prompt = resolvePrompt(displayConfig);
 
@@ -78,29 +84,44 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
           <Carousel className="w-full">
             <CarouselContent>
               {character.images && character.images.length > 0 ? (
-                character.images.map((img, index) => (
-                  <CarouselItem key={index}>
-                    <div className="p-1 flex items-center justify-center bg-black/10 aspect-square relative">
+                character.images.map((img, index) => {
+                  const isRevealed = revealedImages[index] || false;
+                  const isNsfw = img.isNsfw === true;
+                  
+                  return (
+                    <CarouselItem key={index}>
+                      <div className="p-1 flex items-center justify-center bg-black/10 aspect-square relative">
                         <img
-                            src={img.url.includes('placehold.co') ? `${img.url}?text=Image+${index + 1}` : img.url}
-                            alt={`${character.name} - Image ${index + 1}`}
-                            className="object-contain w-full h-full"
+                          src={img.url.includes('placehold.co') ? `${img.url}?text=Image+${index + 1}` : img.url}
+                          alt={`${character.name} - Image ${index + 1}`}
+                          className={cn(
+                            "object-contain w-full h-full",
+                            isNsfw && !isRevealed && "blur-lg"
+                          )}
                         />
-                    </div>
-                  </CarouselItem>
-                ))
+                        {isNsfw && !isRevealed && (
+                          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-center text-primary-foreground p-4">
+                            <AlertTriangle className="h-10 w-10 mb-4" />
+                            <p className="text-sm mb-4">This content is marked as potentially sensitive.</p>
+                            <Button onClick={() => revealImage(index)}>Show Content</Button>
+                          </div>
+                        )}
+                      </div>
+                    </CarouselItem>
+                  )
+                })
               ) : (
                  <CarouselItem>
                     <div className="flex items-center justify-center h-[500px] text-center text-muted-foreground bg-black/10">
-                    <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
+                      <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
                     </div>
                  </CarouselItem>
               )}
             </CarouselContent>
             {character.images && character.images.length > 1 && (
                 <>
-                    <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2" />
-                    <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2" />
+                    <CarouselPrevious />
+                    <CarouselNext />
                 </>
             )}
           </Carousel>

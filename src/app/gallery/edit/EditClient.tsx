@@ -23,6 +23,7 @@ import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Badge } from '@/components/ui/badge';
 import { useApiKey } from '@/hooks/useApiKey';
 import { CollectionManager } from '@/components/character/CollectionManager';
+import { analyzeCharacterTags } from '@/ai/flows/analyze-character-tags-flow';
 
 function ParamsDetailDialog({ params, onOpenChange, t, onCopy }: { params: GenerationParameters | null, onOpenChange: (open: boolean) => void, t: (key: string, options?: any) => string, onCopy: (text: string) => void }) {
     if (!params) return null;
@@ -165,13 +166,27 @@ export default function EditClient() {
         }
     }, [searchParams, presets]);
 
-    const handleSaveChanges = () => {
+    const handleSaveChanges = async () => {
         if (!character || !name.trim()) {
             toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
             return;
         }
 
-        const updatedCharacterData: Preset = { ...character, name: name.trim(), story, images, collection: collection.trim() };
+        // Analyze each image for NSFW content before saving
+        const analyzedImages = await Promise.all(
+            images.map(async (image) => {
+                const { isNsfw } = await analyzeCharacterTags(image.config);
+                return { ...image, isNsfw };
+            })
+        );
+
+        const updatedCharacterData: Preset = { 
+            ...character, 
+            name: name.trim(), 
+            story, 
+            images: analyzedImages, 
+            collection: collection.trim() 
+        };
         
         updatePreset(updatedCharacterData).then(() => {
             toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: name }) });
@@ -558,5 +573,3 @@ export default function EditClient() {
         </div>
     );
 }
-
-    
