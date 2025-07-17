@@ -49,7 +49,7 @@ const analyzeTagsPromptDef = {
 
 Character Configuration:
 \`\`\`json
-{{{jsonStringify input}}}
+{{{input}}}
 \`\`\`
 `,
 };

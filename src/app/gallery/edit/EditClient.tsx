@@ -307,14 +307,11 @@ export default function EditClient() {
             toast({ title: t('error'), description: 'Please paste a valid Civitai URL.', variant: 'destructive' });
             return;
         }
-         if (!isApiKeyLoaded || !apiKey) {
-            toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive' });
-            return;
-        }
 
         setIsImporting(true);
         try {
-            const { imageUrl, ...params } = await getImageData({ url: civitaiUrl, apiKey });
+            // No API Key is needed for the refactored, non-AI flow.
+            const { imageUrl, ...params } = await getImageData({ url: civitaiUrl });
             
             setImages(currentImages => {
                 const newImages = [...currentImages];
@@ -328,12 +325,8 @@ export default function EditClient() {
                 if (params.loras) imageToUpdate.generationParams.loras = params.loras;
 
                 if (params.seed) {
-                    if (imageToUpdate.seed && imageToUpdate.seed === String(params.seed)) {
-                        toast({ title: 'Seed Unchanged', description: 'The imported seed is the same as the existing one.' });
-                    } else {
-                        imageToUpdate.seed = String(params.seed);
-                        imageToUpdate.generationParams.seed = String(params.seed);
-                    }
+                    imageToUpdate.seed = String(params.seed);
+                    imageToUpdate.generationParams.seed = String(params.seed);
                 }
 
                 if (imageUrl) {
