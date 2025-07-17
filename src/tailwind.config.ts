@@ -1,7 +1,7 @@
 import type {Config} from 'tailwindcss';
 
-// STYLE GUIDELINE: The "pixel art" aesthetic is the definitive style for this project.
-// This includes the 'Press Start 2P' font and the dark, high-contrast color palette defined in globals.css.
+// STYLE GUIDELINE: The "Grimforge Alchemist" aesthetic is the definitive style for this project.
+// This includes the 'Literata' font and the dark, high-contrast color palette defined in globals.css.
 // All future UI development should adhere to this established visual identity.
 
 export default {
@@ -21,8 +21,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ['"Press Start 2P"', 'cursive'],
-        headline: ['"Press Start 2P"', 'cursive'],
+        body: ['"Literata"', 'serif'],
+        headline: ['"Uncial Antiqua"', 'cursive'],
         code: ['monospace'],
       },
       colors: {
@@ -76,7 +76,7 @@ export default {
         glow: '0 0 10px 2px hsl(var(--primary) / 0.4)',
       },
       borderWidth: {
-        '3': '3px',
+        '3': '1px',
       },
       keyframes: {
         'accordion-down': {
