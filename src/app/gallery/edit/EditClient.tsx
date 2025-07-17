@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -695,3 +695,5 @@ export default function EditClient() {
         </div>
     );
 }
+
+    
