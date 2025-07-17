@@ -20,6 +20,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { analyzeImageParameters } from '@/ai/flows/analyze-image-parameters-flow';
 import { Card, CardContent } from '@/components/ui/card';
 import { resolvePrompt } from '@/lib/prompt-resolver';
+import { Badge } from '@/components/ui/badge';
 
 function ParamsDetailDialog({ params, onOpenChange, t, onCopy }: { params: GenerationParameters | null, onOpenChange: (open: boolean) => void, t: (key: string) => string, onCopy: (text: string) => void }) {
     if (!params) return null;
@@ -60,6 +61,19 @@ function ParamsDetailDialog({ params, onOpenChange, t, onCopy }: { params: Gener
                         {params.steps && <div className="text-xs"><strong className="block text-muted-foreground">Steps</strong> {params.steps}</div>}
                         {params.clipSkip && <div className="text-xs"><strong className="block text-muted-foreground">Clip Skip</strong> {params.clipSkip}</div>}
                     </div>
+                     {(params.baseModel || params.loras) && (
+                        <div className="space-y-2 pt-2">
+                            {params.baseModel && <div className="text-xs"><strong className="block text-muted-foreground">Base Model</strong> {params.baseModel}</div>}
+                            {params.loras && params.loras.length > 0 && (
+                                <div className="space-y-1">
+                                    <strong className="block text-muted-foreground text-xs">LoRAs / Embeddings</strong>
+                                    <div className="flex flex-wrap gap-1">
+                                        {params.loras.map(lora => <Badge key={lora} variant="secondary">{lora}</Badge>)}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
                 <DialogFooter>
                     <DialogClose asChild>

@@ -28,6 +28,7 @@ const generateStoryPrompt = ai.definePrompt({
   name: 'generateStoryPrompt',
   inputSchema: GenerateStoryInputSchema,
   outputSchema: GenerateStoryOutputSchema,
+  model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are a creative writer and storyteller. Based on the following character description, write a compelling and imaginative biography for them.
 
     The character's name is {{{characterName}}}. Use this name in the story. Give them a rich backstory and a distinct personality. The story should be a few paragraphs long.

@@ -24,6 +24,8 @@ export interface GenerationParameters {
   cfgScale?: number;
   steps?: number;
   clipSkip?: number;
+  baseModel?: string;
+  loras?: string[];
 }
 
 export interface CharacterImage {
