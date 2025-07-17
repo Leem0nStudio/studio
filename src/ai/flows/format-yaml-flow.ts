@@ -9,7 +9,7 @@
  */
 
 import {z} from 'zod';
-import {ai} from '@/ai/genkit';
+import {ai} from '@/ai/genkit'; // Use the global AI instance for key-less operations
 
 const FormatYamlInputSchema = z.object({
   text: z.string().describe('The raw text to be formatted into YAML.'),

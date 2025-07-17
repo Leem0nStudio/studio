@@ -8,7 +8,7 @@
  * - AnalyzeCharacterTagsOutput - The output type for the function.
  */
 
-import { getAiClient } from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 import {z} from 'zod';
 import type {CharacterConfiguration} from '@/lib/types';
 
@@ -27,12 +27,11 @@ const AnalyzeCharacterTagsOutputSchema = z.object({
 });
 export type AnalyzeCharacterTagsOutput = z.infer<typeof AnalyzeCharacterTagsOutputSchema>;
 
-const promptSchema = z.custom<CharacterConfiguration>();
 
-const analyzeTagsPromptDef = {
+const analyzeTagsPrompt = ai.definePrompt({
   name: 'analyzeCharacterTagsPrompt',
-  inputSchema: promptSchema,
-  outputSchema: AnalyzeCharacterTagsOutputSchema,
+  input: { schema: z.custom<CharacterConfiguration>() },
+  output: { schema: AnalyzeCharacterTagsOutputSchema },
   prompt: `You are an expert at content analysis and tagging. Your task is to analyze the following character configuration JSON and extract relevant tags, as well as determine if the content is NSFW.
 
 - **Tag Generation:**
@@ -52,17 +51,25 @@ Character Configuration:
 {{{input}}}
 \`\`\`
 `,
-};
+});
 
 
 export async function analyzeCharacterTags(
   input: AnalyzeCharacterTagsInput
 ): Promise<AnalyzeCharacterTagsOutput> {
-  const ai = getAiClient(input.apiKey);
+  const { output } = await ai.generate(
+    {
+      prompt: analyzeTagsPrompt,
+      input: input.characterConfig,
+      config: {
+        model: 'googleai/gemini-1.5-flash-latest',
+      },
+    },
+    {
+      auth: input.apiKey,
+    }
+  );
 
-  const analyzeTagsPrompt = ai.definePrompt(analyzeTagsPromptDef);
-
-  const {output} = await analyzeTagsPrompt(input.characterConfig);
   if (!output) {
     throw new Error("Analysis failed: The AI model did not return a valid object.");
   }

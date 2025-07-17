@@ -8,7 +8,7 @@
  * - GenerateStoryOutput - The return type for the generateStory function.
  */
 import {z} from 'zod';
-import { getAiClient } from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 
 const GenerateStoryInputSchema = z.object({
   prompt: z.string().describe('The character prompt to generate a story from.'),
@@ -33,10 +33,10 @@ const promptSchema = z.object({
     .describe("The character's name to use in the story."),
 });
 
-const generateStoryPromptDef = {
+const generateStoryPrompt = ai.definePrompt({
   name: 'generateStoryPrompt',
-  inputSchema: promptSchema,
-  outputSchema: GenerateStoryOutputSchema,
+  input: { schema: promptSchema },
+  output: { schema: GenerateStoryOutputSchema },
   model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are a creative writer and storyteller. Based on the following character description, write a compelling and imaginative biography for them.
 
@@ -44,14 +44,29 @@ const generateStoryPromptDef = {
 
     Character Description: {{{prompt}}}
     `,
-};
+});
 
 export async function generateStory(
   input: GenerateStoryInput
 ): Promise<GenerateStoryOutput> {
-  const ai = getAiClient(input.apiKey);
-  const generateStoryPrompt = ai.definePrompt(generateStoryPromptDef);
+  const {apiKey, ...promptInput} = input;
+  
+  const {output} = await ai.generate(
+    {
+      prompt: generateStoryPrompt,
+      input: promptInput,
+      config: {
+        model: 'googleai/gemini-1.5-flash-latest',
+      },
+    },
+    {
+      auth: apiKey,
+    }
+  );
+  
+  if (!output) {
+    throw new Error('Failed to generate story.');
+  }
 
-  const {output} = await generateStoryPrompt(input);
-  return output!;
+  return output;
 }

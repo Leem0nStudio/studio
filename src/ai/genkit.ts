@@ -1,18 +1,33 @@
 /**
- * @fileOverview Initializes the Genkit AI instance for server-side use.
+ * @fileOverview Initializes Genkit instances for server-side use.
+ * Exports a global `ai` instance for operations without a user-provided API key,
+ * and a `getAiClient` function for operations that require a user-specific key.
  */
 import {genkit, type Genkit} from 'genkit';
 import {googleAI} from '@genkit-ai/googleai';
 
-// This function will now be responsible for providing a configured Genkit instance.
-// It takes the API key as an argument, making it dynamic and user-specific.
+// A global, pre-configured AI instance for operations that do not require a user-specific API key.
+// This uses the server's environment variables.
+export const ai = genkit({
+  plugins: [
+    googleAI(), // Assumes GOOGLE_API_KEY is in the environment
+  ],
+  logSinks: [],
+  traceSinks: [],
+  defaultModel: 'googleai/gemini-1.5-flash-latest',
+});
+
+/**
+ * Creates and returns a user-specific Genkit instance configured with the provided API key.
+ * This is used for flows that need to run on behalf of a specific user with their credentials.
+ * @param apiKey The user's Google AI API key.
+ * @returns A configured Genkit instance.
+ */
 export function getAiClient(apiKey: string): Genkit {
   if (!apiKey) {
     throw new Error('API key is required to initialize the AI client.');
   }
 
-  // In the future, a switch statement here could initialize different providers
-  // based on user preferences (e.g., 'deepseek', 'anthropic').
   return genkit({
     plugins: [
       googleAI({
@@ -21,8 +36,6 @@ export function getAiClient(apiKey: string): Genkit {
     ],
     logSinks: [],
     traceSinks: [],
-    // By default, we will use the latest Gemini 1.5 Flash model.
-    // This can be configured on a per-flow basis.
     defaultModel: 'googleai/gemini-1.5-flash-latest',
   });
 }

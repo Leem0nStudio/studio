@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, Save, Languages, Eye, EyeOff, LogOut, Award, UserCheck } from 'lucide-react';
+import { ArrowLeft, Trash2, Save, Languages, Eye, EyeOff, LogOut, Award, UserCheck, PlusCircle } from 'lucide-react';
 import type { DataPack, Preset } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -30,6 +30,89 @@ import { useApiKey } from '@/hooks/useApiKey';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Badge } from '@/components/ui/badge';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
+
+
+const CollectionItem = ({ collectionName, characterCount, onDelete, t }: {
+  collectionName: string;
+  characterCount: number;
+  onDelete: (name: string) => void;
+  t: (key: string, options?: any) => string;
+}) => (
+  <div className="flex items-center justify-between p-3 border-3 border-border/50 rounded bg-card gap-2">
+    <div className="flex items-center gap-3 flex-1 min-w-0">
+      <span className="text-sm font-semibold truncate">{collectionName}</span>
+      <Badge variant="secondary">{characterCount} {t('characters')}</Badge>
+    </div>
+    <div className="shrink-0">
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button variant="destructive" size="icon" className="h-8 w-8">
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('areYouSure', { _default: 'Are you sure?' })}</DialogTitle>
+            <DialogDescription>{t('areYouSureDescCollection', { name: collectionName, _default: `This will remove the collection "${collectionName}" from all associated characters. The characters themselves will not be deleted.` })}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild><Button variant="outline">{t('cancel', { _default: 'Cancel' })}</Button></DialogClose>
+            <DialogClose asChild><Button variant="destructive" onClick={() => onDelete(collectionName)}>{t('delete', { _default: 'Delete' })}</Button></DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  </div>
+);
+
+const DataPackItem = ({ pack, onDelete, t }: {
+  pack: DataPack;
+  onDelete: (id: string) => void;
+  t: (key: string, options?: any) => string;
+}) => (
+  <div key={pack.id} className="flex items-center justify-between p-2 border-3 border-border/50 rounded bg-card gap-2">
+    <div className="flex items-center gap-2 flex-1 min-w-0">
+      <span className="text-sm font-semibold truncate">{pack.name}</span>
+      {pack.type === 'premium' && (
+        <Badge variant="premium">
+          <Award className="h-3 w-3 mr-1" />
+          Premium
+        </Badge>
+      )}
+    </div>
+    <div className="flex items-center gap-1 shrink-0">
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button variant="ghost" size="sm">{t('view')}</Button>
+        </DialogTrigger>
+        <DialogContent className="max-w-[90vw] md:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t('viewing', { name: pack.name })}</DialogTitle>
+          </DialogHeader>
+          <Textarea readOnly value={pack.yamlContent} rows={15} className="!text-xs font-mono" />
+        </DialogContent>
+      </Dialog>
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button variant="destructive" size="icon" className="h-8 w-8">
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('areYouSure', { _default: 'Are you sure?' })}</DialogTitle>
+            <DialogDescription>This will permanently delete the data pack "{pack.name}". This action cannot be undone.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild><Button variant="outline">{t('cancel', { _default: 'Cancel' })}</Button></DialogClose>
+            <DialogClose asChild><Button variant="destructive" onClick={() => onDelete(pack.id!)}>{t('delete', { _default: 'Delete' })}</Button></DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  </div>
+);
+
 
 export default function ProfileClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
@@ -93,129 +176,6 @@ export default function ProfileClient() {
     if(isFirebaseConfigured && userData) {
         updateUserData({ language: newLang });
     }
-  }
-
-  const renderDataPacks = () => {
-    if (dataPacksLoading) {
-      return (
-        <div className="space-y-2">
-            {[...Array(2)].map((_, i) => (
-                <div key={i} className="flex items-center justify-between p-3 border-3 rounded bg-card">
-                    <Skeleton className="h-5 w-32" />
-                    <div className="flex items-center gap-2">
-                        <Skeleton className="h-8 w-16" />
-                        <Skeleton className="h-8 w-8" />
-                    </div>
-                </div>
-            ))}
-        </div>
-      );
-    }
-    
-    if(error){
-        return <p className="text-sm text-destructive text-center py-8">{t('errorLoading', { entity: t('dataPacks') })}: {error.message}</p>
-    }
-    
-    const userOwnedPacks = dataPacks.filter(p => p.type !== 'premium' || isPro);
-
-    if (userOwnedPacks.length > 0) {
-      return userOwnedPacks.map(pack => (
-        <div key={pack.id} className="flex items-center justify-between p-2 border-3 border-border/50 rounded bg-card gap-2">
-           <div className="flex items-center gap-2 flex-1 min-w-0">
-             <span className="text-sm font-semibold truncate">{pack.name}</span>
-             {pack.type === 'premium' && (
-                <Badge variant="premium">
-                    <Award className="h-3 w-3 mr-1" />
-                    Premium
-                </Badge>
-             )}
-           </div>
-           <div className="flex items-center gap-1 shrink-0">
-             <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="ghost" size="sm">{t('view')}</Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-[90vw] md:max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>{t('viewing', { name: pack.name })}</DialogTitle>
-                </DialogHeader>
-                <Textarea readOnly value={pack.yamlContent} rows={15} className="!text-xs font-mono"/>
-              </DialogContent>
-             </Dialog>
-             <Dialog>
-                <DialogTrigger asChild>
-                    <Button variant="destructive" size="icon" className="h-8 w-8">
-                        <Trash2 className="h-4 w-4"/>
-                    </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>{t('areYouSure', { _default: 'Are you sure?' })}</DialogTitle>
-                    <DialogDescription>This will permanently delete the data pack "{pack.name}". This action cannot be undone.</DialogDescription>
-                  </DialogHeader>
-                  <DialogFooter>
-                    <DialogClose asChild><Button variant="outline">{t('cancel', { _default: 'Cancel' })}</Button></DialogClose>
-                    <DialogClose asChild><Button variant="destructive" onClick={() => handleDeleteDataPack(pack.id!)}>{t('delete', { _default: 'Delete' })}</Button></DialogClose>
-                  </DialogFooter>
-                </DialogContent>
-             </Dialog>
-          </div>
-        </div>
-      ));
-    }
-    
-    return <p className="text-sm text-muted-foreground text-center py-8">{t('noDataPacks')}</p>;
-  };
-  
-  const renderCollections = () => {
-    if (presetsLoading) {
-      return (
-        <div className="space-y-2">
-          {[...Array(2)].map((_, i) => (
-            <div key={i} className="flex items-center justify-between p-3 border-3 rounded bg-card">
-              <Skeleton className="h-5 w-40" />
-              <Skeleton className="h-8 w-8" />
-            </div>
-          ))}
-        </div>
-      );
-    }
-
-    if (characterCollections.length > 0) {
-      return characterCollections.map(collectionName => {
-        const characterCount = presets.filter(p => p.collection === collectionName).length;
-        
-        return (
-            <div key={collectionName} className="flex items-center justify-between p-3 border-3 border-border/50 rounded bg-card gap-2">
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                <span className="text-sm font-semibold truncate">{collectionName}</span>
-                <Badge variant="secondary">{characterCount} {t('characters')}</Badge>
-              </div>
-              <div className="shrink-0">
-                <Dialog>
-                    <DialogTrigger asChild>
-                    <Button variant="destructive" size="icon" className="h-8 w-8">
-                        <Trash2 className="h-4 w-4"/>
-                    </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>{t('areYouSure', { _default: 'Are you sure?' })}</DialogTitle>
-                        <DialogDescription>{t('areYouSureDescCollection', { name: collectionName, _default: `This will remove the collection "${collectionName}" from all associated characters. The characters themselves will not be deleted.` })}</DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <DialogClose asChild><Button variant="outline">{t('cancel', { _default: 'Cancel' })}</Button></DialogClose>
-                        <DialogClose asChild><Button variant="destructive" onClick={() => handleDeleteCollection(collectionName)}>{t('delete', { _default: 'Delete' })}</Button></DialogClose>
-                    </DialogFooter>
-                    </DialogContent>
-                </Dialog>
-              </div>
-            </div>
-        );
-      });
-    }
-
-    return <p className="text-sm text-muted-foreground text-center py-8">{t('noCollections', { _default: 'No collections created yet.' })}</p>;
   }
 
   return (
@@ -299,30 +259,75 @@ export default function ProfileClient() {
             </CardFooter>
           </Card>
           
-          <Card className="border-3">
+          <Card className="border-3 flex flex-col">
             <CardHeader>
               <CardTitle>{t('collectionManagement', { _default: 'Collection Management' })}</CardTitle>
               <CardDescription>{t('collectionManagementDesc', { _default: 'View and manage your character collections.' })}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
-                {renderCollections()}
+            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto pr-1 flex-1">
+              {presetsLoading ? (
+                <div className="space-y-2">
+                  {[...Array(2)].map((_, i) => (
+                    <div key={i} className="flex items-center justify-between p-3 border-3 rounded bg-card">
+                      <Skeleton className="h-5 w-40" />
+                      <Skeleton className="h-8 w-8" />
+                    </div>
+                  ))}
+                </div>
+              ) : characterCollections.length > 0 ? (
+                characterCollections.map(collectionName => (
+                  <CollectionItem
+                    key={collectionName}
+                    collectionName={collectionName}
+                    characterCount={presets.filter(p => p.collection === collectionName).length}
+                    onDelete={handleDeleteCollection}
+                    t={t}
+                  />
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-8">{t('noCollections', { _default: 'No collections created yet.' })}</p>
+              )}
             </CardContent>
           </Card>
 
-          <Card className="md:col-span-2 border-3">
+          <Card className="md:col-span-2 border-3 flex flex-col">
             <CardHeader>
               <CardTitle>{t('existingDataPacks')}</CardTitle>
               <CardDescription>
                 {t('existingDataPacksDesc')}
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
-                {renderDataPacks()}
+            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto pr-1 flex-1">
+              {dataPacksLoading ? (
+                <div className="space-y-2">
+                  {[...Array(2)].map((_, i) => (
+                    <div key={i} className="flex items-center justify-between p-3 border-3 rounded bg-card">
+                      <Skeleton className="h-5 w-32" />
+                      <div className="flex items-center gap-2">
+                        <Skeleton className="h-8 w-16" />
+                        <Skeleton className="h-8 w-8" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : error ? (
+                <p className="text-sm text-destructive text-center py-8">{t('errorLoading', { entity: t('dataPacks') })}: {error.message}</p>
+              ) : dataPacks.length > 0 ? (
+                dataPacks.map(pack => (
+                  <DataPackItem key={pack.id} pack={pack} onDelete={handleDeleteDataPack} t={t} />
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-8">{t('noDataPacks')}</p>
+              )}
             </CardContent>
+            <CardFooter>
+                 <Button variant="outline" className="w-full" disabled>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    {t('createNewDataPack')}
+                </Button>
+            </CardFooter>
           </Card>
       </div>
     </div>
   );
 }
-
-    

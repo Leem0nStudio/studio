@@ -10,7 +10,7 @@
  */
 
 import {z} from 'zod';
-import { getAiClient } from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 
 const AnalyzeImageParametersInputSchema = z.object({
   text: z.string().describe('A block of text containing image generation parameters, potentially including prompts, seeds, samplers, etc.'),
@@ -33,14 +33,10 @@ const GenerationParametersSchema = z.object({
 
 export type AnalyzeImageParametersOutput = z.infer<typeof GenerationParametersSchema>;
 
-const promptSchema = z.object({
-  text: z.string().describe('A block of text containing image generation parameters, potentially including prompts, seeds, samplers, etc.'),
-});
-
-const analyzeParametersPromptDef = {
+const analyzeParametersPrompt = ai.definePrompt({
   name: 'analyzeImageParametersPrompt',
-  inputSchema: promptSchema,
-  outputSchema: GenerationParametersSchema,
+  input: {schema: z.string()},
+  output: {schema: GenerationParametersSchema},
   model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert at parsing and structuring data. Your task is to analyze the following block of text, which contains parameters for an AI-generated image, and extract the specified fields into a structured JSON object.
 
@@ -54,18 +50,27 @@ const analyzeParametersPromptDef = {
 - If a field is not present in the text, omit it from the final JSON object.
 
 Here is the text to parse:
-{{{text}}}
+{{{input}}}
 `,
-};
+});
 
 export async function analyzeImageParameters(
   input: AnalyzeImageParametersInput
 ): Promise<AnalyzeImageParametersOutput> {
-  const ai = getAiClient(input.apiKey);
 
-  const analyzeParametersPrompt = ai.definePrompt(analyzeParametersPromptDef);
+  const { output } = await ai.generate(
+    {
+      prompt: analyzeParametersPrompt,
+      input: input.text,
+      config: {
+        model: 'googleai/gemini-1.5-flash-latest',
+      },
+    },
+    {
+      auth: input.apiKey,
+    }
+  );
 
-  const {output} = await analyzeParametersPrompt({text: input.text});
   if (!output) {
     throw new Error("Analysis failed: The AI model did not return a valid object.");
   }
