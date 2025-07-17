@@ -13,6 +13,7 @@ interface CollectionManagerProps {
 }
 
 const CREATE_NEW_VALUE = '__CREATE_NEW__';
+const NONE_VALUE = '__NONE__'; // Use a special non-empty value for "None"
 
 export function CollectionManager({ currentCollection, onCollectionChange, t }: CollectionManagerProps) {
     const { presets } = useCharacterPresets();
@@ -28,6 +29,9 @@ export function CollectionManager({ currentCollection, onCollectionChange, t }: 
         if (value === CREATE_NEW_VALUE) {
             setIsCreating(true);
             onCollectionChange(''); // Clear current collection while creating new
+        } else if (value === NONE_VALUE) {
+            setIsCreating(false);
+            onCollectionChange(''); // Treat NONE_VALUE as an empty string for the logic
         } else {
             setIsCreating(false);
             onCollectionChange(value);
@@ -49,14 +53,17 @@ export function CollectionManager({ currentCollection, onCollectionChange, t }: 
             />
         );
     }
+    
+    // If currentCollection is an empty string, map it to NONE_VALUE for the Select component
+    const selectValue = currentCollection === '' ? NONE_VALUE : currentCollection;
 
     return (
-        <Select value={currentCollection || ''} onValueChange={handleSelectChange}>
+        <Select value={selectValue} onValueChange={handleSelectChange}>
             <SelectTrigger className="!text-sm">
                 <SelectValue placeholder={t('collectionPlaceholder', { _default: 'Select a collection...' })} />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value="" className="!text-xs">{t('none')}</SelectItem>
+                <SelectItem value={NONE_VALUE} className="!text-xs">{t('none')}</SelectItem>
                 {existingCollections.map(coll => (
                     <SelectItem key={coll} value={coll} className="!text-xs">{coll}</SelectItem>
                 ))}
