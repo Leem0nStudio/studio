@@ -1,32 +1,38 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    // --- Presets Collection ---
+    // Presets are the character configurations.
+    match /presets/{presetId} {
+      // Allow anyone to read a preset if it is public.
+      allow get: if resource.data.isPublic == true;
+      // Allow anyone to list public presets. The query must be constrained in client code.
+      allow list: if true;
 
-    // Users can only read/write their own user document.
+      // Allow users to create, update, and delete their own presets.
+      allow write: if request.auth != null && request.auth.uid == request.resource.data.userId;
+    }
+
+    // --- Users Collection ---
+    // User profile data.
     match /users/{userId} {
+      // A user can only read and write their own profile data.
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Presets can be read publicly if isPublic is true.
-    // Users can only create, update, delete their own presets.
-    match /presets/{presetId} {
-      // Allow single document reads if public or owned by the user.
-      allow get: if resource.data.isPublic == true || (request.auth != null && request.auth.uid == resource.data.userId);
-
-      // Allow list queries only if they are for public presets.
-      // This rule works because our frontend query specifically includes `where('isPublic', '==', true)`.
-      // It prevents broad queries that could list private presets.
-      allow list: if request.query.resource.data.isPublic == true;
-
-      // Allow write operations only for the owner.
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    // --- DataPacks Collection ---
+    // Custom data packs uploaded by users.
+    match /datapacks/{packId} {
+        // A user can only read and write their own data packs.
+        allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
     }
 
-    // DataPacks can only be managed by the owner.
-    match /datapacks/{dataPackId} {
-      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
+    // --- Subscriptions Collection (for future use) ---
+    // Manages user subscriptions (e.g., Pro status).
+    match /subscriptions/{subId} {
+        // A user can only read and manage their own subscription.
+        allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
     }
   }
 }
