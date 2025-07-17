@@ -556,7 +556,7 @@ export default function GalleryClient() {
   };
 
   const handleLoadImageInCreator = useCallback((id: string) => {
-    router.push(`/creator?load=${encodeURIComponent(id)}`);
+    router.push(`/?load=${encodeURIComponent(id)}`);
   }, [router]);
 
   const handleStoryUpdate = (id: string, newStory: string) => {
@@ -608,7 +608,7 @@ export default function GalleryClient() {
         <div className="text-center py-16 border-3 border-dashed border-border">
             <h2 className="text-xl uppercase">{t('noCharactersFound')}</h2>
             <p className="text-muted-foreground mt-2">{t('noCharactersFoundDesc')}</p>
-            <Link href="/creator">
+            <Link href="/">
             <Button className="mt-4">{t('createACharacter')}</Button>
             </Link>
         </div>
@@ -671,7 +671,7 @@ export default function GalleryClient() {
             <Link href="/store">
                 <Button variant="outline" size="sm"><Store className="mr-0 sm:mr-2 h-4 w-4" /> <span className="hidden sm:inline">{t('store')}</span></Button>
             </Link>
-            <Link href="/creator">
+            <Link href="/">
                 <Button size="sm">
                     <PlusCircle className="mr-0 sm:mr-2 h-4 w-4" />
                     <span className="hidden sm:inline">{t('newCharacter')}</span>

@@ -9,7 +9,7 @@
  */
 
 import {z} from 'zod';
-import { getAiClient } from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 
 const ImprovePromptInputSchema = z.object({
   prompt: z
@@ -33,10 +33,10 @@ const promptSchema = z.object({
 });
 
 
-const improvePromptPromptDef = {
+const improvePromptPrompt = ai.definePrompt({
   name: 'improvePromptPrompt',
-  inputSchema: promptSchema,
-  outputSchema: ImprovePromptOutputSchema,
+  input: { schema: promptSchema },
+  output: { schema: ImprovePromptOutputSchema },
   model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
 
@@ -46,7 +46,7 @@ const improvePromptPromptDef = {
     Original Prompt: {{{prompt}}}
 
     Refined Prompt:`,
-};
+});
 
 export async function improvePrompt(
   input: ImprovePromptInput
@@ -55,10 +55,20 @@ export async function improvePrompt(
     return { refinedPrompt: '' };
   }
   
-  const ai = getAiClient(input.apiKey);
-  const improvePromptPrompt = ai.definePrompt(improvePromptPromptDef);
+  const { apiKey, ...promptInput } = input;
   
-  const {output} = await improvePromptPrompt(input);
+  const { output } = await ai.generate(
+    {
+      prompt: improvePromptPrompt,
+      input: promptInput,
+      config: {
+        model: 'googleai/gemini-1.5-flash-latest',
+      },
+    },
+    {
+      auth: apiKey,
+    }
+  );
   
   // Handle cases where the model might return a null or empty response.
   // This ensures we always adhere to the output schema.

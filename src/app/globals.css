@@ -4,48 +4,68 @@
 
 @layer base {
   :root {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    /* Main Theme: Grimforge Alchemist */
+    /* Background: Dark stone gray */
+    --background: 30 4% 23%; /* #4A4A4A */
+    --foreground: 45 33% 82%; /* Light Gold for text */
+
+    /* Card: Slightly lighter than background */
+    --card: 30 4% 25%;
+    --card-foreground: 45 33% 82%;
+
+    /* Popover: Same as card */
+    --popover: 30 4% 25%;
+    --popover-foreground: 45 33% 82%;
+    
+    /* Primary: Dark, aged gold */
+    --primary: 45 25% 67%; /* #C3B091 */
+    --primary-foreground: 30 10% 10%; /* Dark text for gold buttons */
+    
+    /* Secondary: Muted gold/brown */
+    --secondary: 45 25% 50%;
+    --secondary-foreground: 45 33% 82%;
+    
+    /* Muted: Slightly darker than background */
+    --muted: 30 4% 20%;
+    --muted-foreground: 30 4% 55%;
+    
+    /* Accent: Deep, rich red */
+    --accent: 3 73% 38%; /* #A7211A */
+    --accent-foreground: 45 33% 95%;
+
+    /* Destructive: Brighter red for warnings */
+    --destructive: 0 63% 40%;
+    --destructive-foreground: 45 33% 95%;
+
+    /* Border: A slightly lighter shade of the background */
+    --border: 30 4% 30%;
+    --input: 30 4% 20%;
+    --ring: 45 25% 67%; /* Use primary gold for focus rings */
+
     --radius: 0.5rem;
   }
  
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    /* Same as root for a forced dark theme */
+    --background: 30 4% 23%;
+    --foreground: 45 33% 82%;
+    --card: 30 4% 25%;
+    --card-foreground: 45 33% 82%;
+    --popover: 30 4% 25%;
+    --popover-foreground: 45 33% 82%;
+    --primary: 45 25% 67%;
+    --primary-foreground: 30 10% 10%;
+    --secondary: 45 25% 50%;
+    --secondary-foreground: 45 33% 82%;
+    --muted: 30 4% 20%;
+    --muted-foreground: 30 4% 55%;
+    --accent: 3 73% 38%;
+    --accent-foreground: 45 33% 95%;
+    --destructive: 0 63% 40%;
+    --destructive-foreground: 45 33% 95%;
+    --border: 30 4% 30%;
+    --input: 30 4% 20%;
+    --ring: 45 25% 67%;
   }
 }
  

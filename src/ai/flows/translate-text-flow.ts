@@ -8,7 +8,7 @@
  * - TranslateTextOutput - The return type for the translateText function.
  */
 import {z} from 'zod';
-import { getAiClient } from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 
 const TranslateTextInputSchema = z.object({
   text: z.string().describe('The text to be translated.'),
@@ -31,25 +31,37 @@ const promptSchema = z.object({
     .describe('The target language for translation (e.g., "Spanish", "French", "Japanese").'),
 });
 
-
-const translateTextPromptDef = {
+const translateTextPrompt = ai.definePrompt({
   name: 'translateTextPrompt',
-  inputSchema: promptSchema,
-  outputSchema: TranslateTextOutputSchema,
+  input: { schema: promptSchema },
+  output: { schema: TranslateTextOutputSchema },
+  model: 'googleai/gemini-1.5-flash-latest',
   prompt: `Translate the following text into {{{targetLanguage}}}.
 
     Text:
     {{{text}}}
     `,
-};
-
+});
 
 export async function translateText(
   input: TranslateTextInput
 ): Promise<TranslateTextOutput> {
-  const ai = getAiClient(input.apiKey);
-  const translateTextPrompt = ai.definePrompt(translateTextPromptDef);
+  const { apiKey, ...promptInput } = input;
+  
+  const { output } = await ai.generate({
+      prompt: translateTextPrompt,
+      input: promptInput,
+      config: {
+        model: 'googleai/gemini-1.5-flash-latest',
+      },
+  },
+  {
+    auth: apiKey,
+  });
 
-  const {output} = await translateTextPrompt(input);
-  return output!;
+  if (!output) {
+    throw new Error('Failed to translate text.');
+  }
+
+  return output;
 }

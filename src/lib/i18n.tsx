@@ -85,6 +85,7 @@ const translations = {
     'noPublicCharacters': 'The Community Feed is Quiet...',
     'noPublicCharactersDesc': 'Be the first to publish a character!',
     'backToFeed': 'Back to Feed',
+    'creatorHome': 'Creator',
 
     // Creator Page
     'newCharacter': 'New Character',
@@ -329,6 +330,7 @@ const translations = {
     'noPublicCharacters': 'El Feed de la Comunidad está en Calma...',
     'noPublicCharactersDesc': '¡Sé el primero en publicar un personaje!',
     'backToFeed': 'Volver al Feed',
+    'creatorHome': 'Creador',
 
     // Creator Page
     'newCharacter': 'Nuevo Personaje',

@@ -501,7 +501,7 @@ export default function EditClient() {
                 <div className="space-y-2">
                      <label className="text-xs uppercase text-muted-foreground">{t('baseCharacter')}</label>
                      <p className="text-xs text-muted-foreground pb-2">{t('baseCharacterDesc')}</p>
-                     <Link href={`/creator?load=${encodeURIComponent(character.id!)}`}>
+                     <Link href={`/?load=${encodeURIComponent(character.id!)}`}>
                         <Button variant="outline" className="w-full">
                             <Wand2 className="mr-2 h-4 w-4"/> {t('editBaseCharacter')}
                         </Button>
@@ -521,10 +521,34 @@ export default function EditClient() {
                                         </Button>
                                         <Dialog>
                                             <DialogTrigger asChild>
-                                                <Button size="sm" className="w-full text-xs" onClick={() => openParamImporter(index)}>
+                                                <Button size="sm" className="w-full text-xs">
                                                     <FileJson className="h-4 w-4 mr-1"/>Import Params
                                                 </Button>
                                             </DialogTrigger>
+                                            <DialogContent>
+                                                <DialogHeader>
+                                                    <DialogTitle>Import Generation Parameters from Text</DialogTitle>
+                                                    <DialogDescription>Paste the full generation parameters text from any source.</DialogDescription>
+                                                </DialogHeader>
+                                                <div className="space-y-4">
+                                                    <Textarea
+                                                        value={paramImportText}
+                                                        onChange={(e) => {
+                                                            setParamImportText(e.target.value);
+                                                            setEditingImageIndex(index);
+                                                        }}
+                                                        placeholder='e.g., "Positive prompt: 1girl, ..."'
+                                                        className="!text-sm font-mono"
+                                                        rows={8}
+                                                    />
+                                                    <DialogClose asChild>
+                                                        <Button onClick={handleImportFromText} disabled={isImportingText} className="w-full">
+                                                            {isImportingText ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <FileJson className="mr-2 h-4 w-4" />}
+                                                            Import from Text
+                                                        </Button>
+                                                    </DialogClose>
+                                                </div>
+                                            </DialogContent>
                                         </Dialog>
                                         <Button size="sm" variant="destructive" className="w-full text-xs" onClick={() => handleDeleteImage(image.url)}>
                                             <Trash2 className="h-4 w-4 mr-1"/>{t('delete')}
@@ -579,29 +603,6 @@ export default function EditClient() {
                         </DialogClose>
                         <Button onClick={handleSavePrompt}>{t('save')}</Button>
                     </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            {/* Parameter Importer (from Text) Dialog */}
-             <Dialog open={isParamTextDialogOpen} onOpenChange={setIsParamTextDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Import Generation Parameters from Text</DialogTitle>
-                        <DialogDescription>Paste the full generation parameters text from any source.</DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                        <Textarea
-                            value={paramImportText}
-                            onChange={(e) => setParamImportText(e.target.value)}
-                            placeholder='e.g., "Positive prompt: 1girl, ..."'
-                            className="!text-sm font-mono"
-                            rows={8}
-                        />
-                        <Button onClick={handleImportFromText} disabled={isImportingText} className="w-full">
-                            {isImportingText ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <FileJson className="mr-2 h-4 w-4" />}
-                            Import from Text
-                        </Button>
-                    </div>
                 </DialogContent>
             </Dialog>
 

@@ -5,7 +5,7 @@ import type { GenderCharacterOptions } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Library, PersonStanding, Award, Lock, Pencil } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dices, Save, Copy, Loader, Sparkles, Upload, ImageIcon, ShieldCheck, ShieldAlert, Languages, Library, PersonStanding, Award, Lock, Pencil, Users } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -499,10 +499,9 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
       <div className="container mx-auto max-w-2xl h-screen flex flex-col p-4">
         <header className="flex flex-wrap items-center justify-between gap-2 py-2 border-b shrink-0">
           <div className="flex items-center gap-2">
-            <Link href="/gallery">
-              <Button variant="ghost" size="icon"><ArrowLeft/></Button>
+             <Link href="/gallery">
+              <Button variant="outline"><Library className="mr-2 h-4 w-4" /> {t('characterGallery')}</Button>
             </Link>
-            <h1 className="text-lg uppercase hidden sm:block">{t('newCharacter')}</h1>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
@@ -515,9 +514,12 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                 {contentMode === 'sfw' ? <ShieldCheck /> : <ShieldAlert />}
             </Button>
             <Button variant="ghost" size="icon" onClick={() => handleRandomize(currentStepInfo.categories)}><Dices /></Button>
+            <Link href="/feed">
+              <Button variant="ghost" size="icon" title={t('communityFeed')}><Users /></Button>
+            </Link>
             <Dialog>
               <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" title={t('loadCharacter')}><Library /></Button>
+                <Button variant="ghost" size="icon" title={t('loadCharacter')}><Save /></Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
