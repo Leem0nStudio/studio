@@ -6,7 +6,7 @@ import type { Preset, PublicPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Import, Globe, User, AlertTriangle, Store } from 'lucide-react';
+import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Globe, User, AlertTriangle, Store } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
@@ -14,12 +14,10 @@ import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useApiKey } from '@/hooks/useApiKey';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth, isFirebaseConfigured, firestore } from '@/lib/firebase';
-import { cn } from '@/lib/utils';
 import { CharacterCard } from '@/components/character/CharacterCard';
 import { useRouter } from 'next/navigation';
 import { FloatingActionMenu } from '@/components/character/FloatingActionMenu';
@@ -30,7 +28,6 @@ import { useProStatus } from '@/hooks/useProStatus';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { analyzeCharacterTags } from '@/ai/flows/analyze-character-tags-flow';
 
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
@@ -83,7 +80,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
             <div className="flex-1 space-y-4 py-4 overflow-y-auto">
                 <div>
                     <h3 className="text-sm uppercase mb-2 text-muted-foreground">{t('originalPrompt')}</h3>
-                    <div className="relative p-3 border-3 rounded bg-muted/30">
+                    <div className="relative p-3 border border-input rounded bg-muted/30">
                         <p className="text-xs whitespace-pre-wrap">{originalPrompt}</p>
                         <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(originalPrompt)}>
                             <Copy className="h-4 w-4" />
@@ -99,7 +96,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
                 {(isImproving || improvedPrompt) && (
                     <div>
                         <h3 className="text-sm uppercase mb-2 text-muted-foreground">{t('improvedPrompt')}</h3>
-                        <div className="relative p-3 border-3 rounded bg-muted/30">
+                        <div className="relative p-3 border border-input rounded bg-muted/30">
                             {isImproving && !improvedPrompt ? (
                                 <p className="text-xs text-center animate-pulse">{t('generating')}</p>
                             ) : (
@@ -114,7 +111,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
                     </div>
                 )}
             </div>
-            <DialogFooter className="pt-4 border-t-3 border-border">
+            <DialogFooter className="pt-4 border-t border-border">
                 <DialogClose asChild>
                     <Button variant="outline" className="w-full">{t('close')}</Button>
                 </DialogClose>
@@ -216,7 +213,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
         {isGeneratingStory && !story && <p className="text-sm text-center animate-pulse">{t('writingStory')}</p>}
         
         {story && (
-            <div className="relative p-4 border-3 rounded bg-muted/30 space-y-2">
+            <div className="relative p-4 border border-input rounded bg-muted/30 space-y-2">
                 <p className="text-xs whitespace-pre-wrap">{story}</p>
                 <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-8 w-8" onClick={() => handleCopy(story)}>
                     <Copy className="h-4 w-4" />
@@ -225,7 +222,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
         )}
 
         {(isTranslating || translatedStory) && (
-          <div className="relative p-4 border-3 rounded bg-muted/30">
+          <div className="relative p-4 border border-input rounded bg-muted/30">
               {isTranslating && !translatedStory ? (
                   <p className="text-xs text-center animate-pulse">{t('translating')}</p>
               ) : (
@@ -276,7 +273,6 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
   const [description, setDescription] = useState('');
   const [selectedImageUrl, setSelectedImageUrl] = useState('');
   const [isPublishing, setIsPublishing] = useState(false);
-  const { apiKey, isLoaded } = useApiKey();
   
   const hasImages = preset.images && preset.images.length > 0 && !preset.images.some(img => img.url.includes('placehold.co'));
   
@@ -292,10 +288,6 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
 
 
   const handlePublish = async () => {
-    if (!apiKey) {
-      toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
-      return;
-    }
     if (!title.trim() || !selectedImageUrl) {
       toast({
         title: t('error'),
@@ -306,8 +298,6 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
     }
     setIsPublishing(true);
     try {
-      const { tags, isNsfw } = await analyzeCharacterTags({ characterConfig: preset.baseConfig, apiKey });
-
       const postData: Omit<PublicPost, 'id'> = {
         title,
         description,
@@ -317,8 +307,8 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         authorName: user.displayName || 'Anonymous',
         characterData: preset,
         createdAt: serverTimestamp(),
-        tags,
-        isNsfw,
+        tags: [], // Tags will be added later
+        isNsfw: false, // isNsfw will be added later
       };
 
       await addDoc(collection(firestore!, 'public-feed'), postData);
@@ -347,7 +337,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         <DialogDescription>{t('publishToFeedDesc')}</DialogDescription>
       </DialogHeader>
       {!hasImages ? (
-        <Alert variant="destructive" className="border-3">
+        <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>{t('noImagesFound')}</AlertTitle>
           <AlertDescription>{t('noImagesFoundDesc')}</AlertDescription>
@@ -360,11 +350,11 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
           </div>
           <div className="space-y-2">
             <Label htmlFor="post-description">{t('postDescription')}</Label>
-            <Textarea id="post-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('postDescriptionPlaceholder')} />
+            <Input id="post-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('postDescriptionPlaceholder')} />
           </div>
           <div className="space-y-2">
             <Label>{t('selectFeaturedImage')}</Label>
-            <div className="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto p-1 border-3">
+            <div className="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto p-1 border rounded-md">
               {preset.images.map((image, index) => (
                 <div
                   key={index}
@@ -386,7 +376,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
           <Button variant="outline">{t('cancel')}</Button>
         </DialogClose>
         <DialogClose asChild>
-            <Button onClick={handlePublish} disabled={isPublishing || !hasImages || !isLoaded || !apiKey}>
+            <Button onClick={handlePublish} disabled={isPublishing || !hasImages}>
               {isPublishing && <Loader className="mr-2 h-4 w-4 animate-spin" />}
               {t('publish')}
             </Button>
@@ -517,12 +507,11 @@ function GalleryCharacterActions({
 export default function GalleryClient() {
   const { toast } = useToast();
   const { t, setLanguage, currentLanguage } = useI18n();
-  const { presets, loading, error, addPreset, updatePreset, deletePreset } = useCharacterPresets();
+  const { presets, loading, error, deletePreset, updatePreset } = useCharacterPresets();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('all');
   
-  // Redirect to login if not authenticated and auth is not loading.
   useEffect(() => {
     if (!authLoading && !user && isFirebaseConfigured) {
       router.replace('/login');
@@ -555,7 +544,7 @@ export default function GalleryClient() {
     router.push(`/gallery/edit?character=${encodeURIComponent(id)}`);
   };
 
-  const handleLoadImageInCreator = useCallback((id: string) => {
+  const handleLoadInCreator = useCallback((id: string) => {
     router.push(`/?load=${encodeURIComponent(id)}`);
   }, [router]);
 
@@ -566,11 +555,6 @@ export default function GalleryClient() {
     }
   };
 
-  const handleImportPreset = (newPreset: Preset) => {
-    addPreset(newPreset);
-    toast({ title: t('toastImportSuccess'), description: t('toastImportSuccessDesc', { name: newPreset.name }) });
-  };
-  
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   }
@@ -590,7 +574,7 @@ export default function GalleryClient() {
     
     if (error) {
         return (
-            <Alert variant="destructive" className="mt-4 border-3">
+            <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
               <AlertTitle>{t('errorLoading', { entity: t('characters') })}</AlertTitle>
               <AlertDescription>
@@ -605,8 +589,8 @@ export default function GalleryClient() {
 
     if (presets.length === 0) {
        return (
-        <div className="text-center py-16 border-3 border-dashed border-border">
-            <h2 className="text-xl uppercase">{t('noCharactersFound')}</h2>
+        <div className="text-center py-16 border-dashed border-border border-2">
+            <h2 className="text-xl font-headline uppercase">{t('noCharactersFound')}</h2>
             <p className="text-muted-foreground mt-2">{t('noCharactersFoundDesc')}</p>
             <Link href="/">
             <Button className="mt-4">{t('createACharacter')}</Button>
@@ -628,7 +612,7 @@ export default function GalleryClient() {
                     user={user}
                     onDelete={handleDeletePreset}
                     onEdit={handleEditCharacter}
-                    onLoadInCreator={handleLoadImageInCreator}
+                    onLoadInCreator={handleLoadInCreator}
                     onStoryUpdate={handleStoryUpdate}
                     t={t}
                 />
@@ -639,8 +623,8 @@ export default function GalleryClient() {
     }
 
     return (
-      <div className="text-center py-16 border-3 border-dashed border-border">
-        <h2 className="text-xl uppercase">{t('noCharactersInCollection')}</h2>
+      <div className="text-center py-16 border-dashed border-border border-2">
+        <h2 className="text-xl font-headline uppercase">{t('noCharactersInCollection')}</h2>
         <p className="text-muted-foreground mt-2">{t('noCharactersInCollectionDesc', {collection: activeTab})}</p>
       </div>
     );
@@ -655,19 +639,13 @@ export default function GalleryClient() {
                 <ArrowLeft />
             </Button>
             </Link>
-            <h1 className="text-xl sm:text-2xl uppercase">{t('characterGallery')}</h1>
+            <h1 className="text-2xl sm:text-3xl font-headline uppercase">{t('characterGallery')}</h1>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
             <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
             <Link href="/profile">
                 <Button variant="outline" size="sm"><User className="mr-0 sm:mr-2 h-4 w-4" /> <span className="hidden sm:inline">{t('profile')}</span></Button>
             </Link>
-            <Dialog>
-                <DialogTrigger asChild>
-                    <Button variant="outline" size="sm"><Import className="mr-0 sm:mr-2 h-4 w-4" /> <span className="hidden sm:inline">{t('import')}</span></Button>
-                </DialogTrigger>
-                <ImportDialog onImport={handleImportPreset} t={t} />
-            </Dialog>
             <Link href="/store">
                 <Button variant="outline" size="sm"><Store className="mr-0 sm:mr-2 h-4 w-4" /> <span className="hidden sm:inline">{t('store')}</span></Button>
             </Link>
@@ -695,54 +673,4 @@ export default function GalleryClient() {
       {renderContent()}
     </div>
   );
-}
-
-function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: (key: string) => string }) {
-    const { toast } = useToast();
-    const [importString, setImportString] = useState('');
-
-    const handleImport = () => {
-        if (!importString.trim()) {
-            toast({ title: t('error'), description: t('toastImportErrorEmpty'), variant: "destructive" });
-            return;
-        }
-        try {
-            const decodedString = decodeURIComponent(atob(importString));
-            const preset = JSON.parse(decodedString) as Preset;
-            
-            if (preset.name && preset.baseConfig) {
-                onImport(preset);
-                toast({ title: t('toastImportSuccess'), description: t('toastImportSuccessDesc', { name: preset.name }) });
-            } else {
-                throw new Error("Invalid preset format.");
-            }
-        } catch (error) {
-            console.error("Import failed:", error);
-            toast({ title: t('error'), description: t('toastImportFailed'), variant: "destructive" });
-        }
-    };
-
-    return (
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>{t('importCharacter')}</DialogTitle>
-                <DialogDescription>{t('importCharacterDesc')}</DialogDescription>
-            </DialogHeader>
-            <Textarea 
-                value={importString}
-                onChange={(e) => setImportString(e.target.value)}
-                placeholder={t('importCharacterPlaceholder')}
-                rows={6} 
-                className="font-mono !text-xs" 
-            />
-            <DialogFooter>
-                <DialogClose asChild>
-                    <Button variant="outline">{t('cancel')}</Button>
-                </DialogClose>
-                 <DialogClose asChild>
-                    <Button onClick={handleImport}>{t('import')}</Button>
-                 </DialogClose>
-            </DialogFooter>
-        </DialogContent>
-    );
 }
