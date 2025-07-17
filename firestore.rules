@@ -1,38 +1,36 @@
 
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
   
-    // USERS: Users can only read/write their own profile document.
-    match /users/{userId} {
-      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null;
+    // Helper function to check ownership
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
-
-    // PRESETS: Users can only manage their own characters.
-    // Reading is disallowed by default, ensuring privacy.
-    match /presets/{presetId} {
-      allow read, create, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+  
+    // Users can only read and write their own user document.
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
     }
     
-    // PUBLIC-FEED: Anyone can read. Only authenticated users can create.
-    // Posts are immutable (no updates/deletes) for simplicity.
+    // Users can only manage their own characters.
+    match /presets/{presetId} {
+      allow read, create, update, delete: if isOwner(request.resource.data.userId);
+    }
+    
+    // Users can only manage their own data packs.
+    match /datapacks/{packId} {
+       allow read, create, update, delete: if isOwner(request.resource.data.userId);
+    }
+
+    // The public feed is read-only for everyone.
+    // Writes should only be done via trusted server environments (e.g. Cloud Functions) if needed,
+    // but for now, we allow client-side creation by authenticated users.
     match /public-feed/{postId} {
       allow read: if true;
       allow create: if request.auth != null;
-      allow update, delete: if false; 
-    }
-    
-    // DATAPACKS: Users can manage their own datapacks.
-    match /datapacks/{packId} {
-       allow read, create, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
-    }
-
-    // SUBSCRIPTIONS: This is a placeholder for a future subscription system.
-    // For now, only the user can see their own subscription status.
-    match /subscriptions/{userId} {
-       allow read: if request.auth != null && request.auth.uid == userId;
-       allow write: if false; // Should be managed by a secure backend process
+      allow update, delete: if false; // Disallow updates/deletes from client
     }
   }
 }

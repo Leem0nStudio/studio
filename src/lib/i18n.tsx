@@ -62,6 +62,8 @@ const translations = {
     'proFeature': 'Pro Feature',
     'proFeatureDesc': 'This is a Pro feature. Please provide an API Key in your profile to unlock.',
     'goToProfile': 'Go to Profile',
+    'noImagesFound': 'No Images Found',
+    'noImagesFoundDesc': 'This character has no images. Please add an image in the editor before publishing.',
     
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -302,6 +304,8 @@ const translations = {
     'proFeature': 'Función Pro',
     'proFeatureDesc': 'Esta es una función Pro. Por favor, proporciona una clave de API en tu perfil para desbloquear.',
     'goToProfile': 'Ir al Perfil',
+    'noImagesFound': 'No se Encontraron Imágenes',
+    'noImagesFoundDesc': 'Este personaje no tiene imágenes. Por favor, añade una imagen en el editor antes de publicar.',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',

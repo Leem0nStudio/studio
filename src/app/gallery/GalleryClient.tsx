@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
-import type { Preset, CharacterImage, PublicPost } from '@/lib/types';
+import type { Preset, PublicPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -273,12 +273,14 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
   const [description, setDescription] = useState('');
   const [selectedImageUrl, setSelectedImageUrl] = useState(preset.images?.[0]?.url || '');
   const [isPublishing, setIsPublishing] = useState(false);
+  
+  const hasImages = preset.images && preset.images.length > 0;
 
   useEffect(() => {
-    if (preset.images && preset.images.length > 0) {
+    if (hasImages) {
       setSelectedImageUrl(preset.images[0].url);
     }
-  }, [preset]);
+  }, [preset, hasImages]);
 
   const handlePublish = async () => {
     if (!title.trim() || !selectedImageUrl) {
@@ -328,39 +330,47 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         <DialogTitle>{t('publishToFeed', { name: preset.name })}</DialogTitle>
         <DialogDescription>{t('publishToFeedDesc')}</DialogDescription>
       </DialogHeader>
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="post-title">{t('postTitle')}</Label>
-          <Input id="post-title" value={title} onChange={(e) => setTitle(e.target.value)} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="post-description">{t('postDescription')}</Label>
-          <Textarea id="post-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('postDescriptionPlaceholder')} />
-        </div>
-        <div className="space-y-2">
-          <Label>{t('selectFeaturedImage')}</Label>
-          <div className="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto">
-            {preset.images.map((image, index) => (
-              <div
-                key={index}
-                className={cn(
-                  'cursor-pointer aspect-square border-2 p-1',
-                  selectedImageUrl === image.url ? 'border-primary' : 'border-transparent'
-                )}
-                onClick={() => setSelectedImageUrl(image.url)}
-              >
-                <img src={image.url} alt={`Image ${index + 1}`} className="object-cover w-full h-full" />
-              </div>
-            ))}
+      {!hasImages ? (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>{t('noImagesFound')}</AlertTitle>
+          <AlertDescription>{t('noImagesFoundDesc')}</AlertDescription>
+        </Alert>
+      ) : (
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="post-title">{t('postTitle')}</Label>
+            <Input id="post-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="post-description">{t('postDescription')}</Label>
+            <Textarea id="post-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('postDescriptionPlaceholder')} />
+          </div>
+          <div className="space-y-2">
+            <Label>{t('selectFeaturedImage')}</Label>
+            <div className="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto p-1 border-3">
+              {preset.images.map((image, index) => (
+                <div
+                  key={index}
+                  className={cn(
+                    'cursor-pointer aspect-square border-2 p-1 rounded',
+                    selectedImageUrl === image.url ? 'border-primary' : 'border-transparent'
+                  )}
+                  onClick={() => setSelectedImageUrl(image.url)}
+                >
+                  <img src={image.url} alt={`Image ${index + 1}`} className="object-cover w-full h-full rounded-sm" />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      )}
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="outline">{t('cancel')}</Button>
         </DialogClose>
         <DialogClose asChild>
-            <Button onClick={handlePublish} disabled={isPublishing}>
+            <Button onClick={handlePublish} disabled={isPublishing || !hasImages}>
               {isPublishing && <Loader className="mr-2 h-4 w-4 animate-spin" />}
               {t('publish')}
             </Button>
@@ -541,9 +551,7 @@ export default function GalleryClient() {
   };
 
   const handleImportPreset = (newPreset: Preset) => {
-    // Remove isPublic flag if it exists from older versions
-    const { isPublic, ...rest } = newPreset;
-    addPreset(rest);
+    addPreset(newPreset);
     toast({ title: t('toastImportSuccess'), description: t('toastImportSuccessDesc', { name: newPreset.name }) });
   };
   
@@ -722,4 +730,5 @@ function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: 
         </DialogContent>
     );
 }
+
 
