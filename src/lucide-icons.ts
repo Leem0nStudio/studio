@@ -51,7 +51,8 @@ export {
     Store,
     ShoppingCart,
     CheckCircle2,
-    FileJson
+    FileJson,
+    MoreHorizontal
 } from 'lucide-react';
 
     

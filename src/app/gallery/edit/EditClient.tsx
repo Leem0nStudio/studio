@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader, Award, FileJson, Copy } from 'lucide-react';
+import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader, Award, FileJson, Copy, MoreHorizontal } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,18 +21,71 @@ import { analyzeImageParameters } from '@/ai/flows/analyze-image-parameters-flow
 import { Card, CardContent } from '@/components/ui/card';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 
-function GenerationParamsDisplay({ params, onCopy }: { params: GenerationParameters, onCopy: (text: string) => void }) {
+function ParamsDetailDialog({ params, onOpenChange, t, onCopy }: { params: GenerationParameters | null, onOpenChange: (open: boolean) => void, t: (key: string) => string, onCopy: (text: string) => void }) {
+    if (!params) return null;
+
+    return (
+        <Dialog open={!!params} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>{t('generationDetails', { _default: 'Generation Details'})}</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-4 -mr-4">
+                    {params.prompt && (
+                        <div className="space-y-1">
+                            <div className="flex items-center justify-between">
+                                <h4 className="text-sm font-semibold">{t('prompt', { _default: 'Prompt'})}</h4>
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onCopy(params.prompt!)}>
+                                    <Copy className="h-4 w-4"/>
+                                </Button>
+                            </div>
+                            <p className="text-xs p-2 bg-muted rounded">{params.prompt}</p>
+                        </div>
+                    )}
+                    {params.negativePrompt && (
+                        <div className="space-y-1">
+                            <div className="flex items-center justify-between">
+                                <h4 className="text-sm font-semibold">{t('negativePrompt', { _default: 'Negative Prompt'})}</h4>
+                                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onCopy(params.negativePrompt!)}>
+                                    <Copy className="h-4 w-4"/>
+                                </Button>
+                            </div>
+                            <p className="text-xs p-2 bg-muted rounded">{params.negativePrompt}</p>
+                        </div>
+                    )}
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 pt-2">
+                        {params.seed && <div className="text-xs"><strong className="block text-muted-foreground">Seed</strong> {params.seed}</div>}
+                        {params.sampler && <div className="text-xs"><strong className="block text-muted-foreground">Sampler</strong> {params.sampler}</div>}
+                        {params.cfgScale && <div className="text-xs"><strong className="block text-muted-foreground">CFG Scale</strong> {params.cfgScale}</div>}
+                        {params.steps && <div className="text-xs"><strong className="block text-muted-foreground">Steps</strong> {params.steps}</div>}
+                        {params.clipSkip && <div className="text-xs"><strong className="block text-muted-foreground">Clip Skip</strong> {params.clipSkip}</div>}
+                    </div>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button variant="outline">{t('close')}</Button>
+                    </DialogClose>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function GenerationParamsDisplay({ params, onCopy, onViewDetails }: { params: GenerationParameters, onCopy: (text: string) => void, onViewDetails: () => void }) {
     if (!Object.values(params).some(Boolean)) {
         return null;
     }
     return (
-        <Card className="mt-2 text-xs text-muted-foreground">
+        <Card className="mt-2 text-xs text-muted-foreground relative">
+            <Button variant="ghost" size="icon" className="absolute top-0 right-0 h-7 w-7" onClick={onViewDetails}>
+                <MoreHorizontal className="h-4 w-4"/>
+            </Button>
             <CardContent className="p-2 space-y-2">
                 {params.prompt && (
-                    <div className="space-y-1">
-                        <div className="flex items-start justify-between">
+                    <div className="space-y-1 pr-8">
+                         <div className="flex items-start justify-between">
                             <strong className="text-foreground shrink-0 mr-2">Prompt:</strong>
-                            <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => onCopy(params.prompt!)}>
+                             <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => onCopy(params.prompt!)}>
                                 <Copy className="h-3 w-3"/>
                             </Button>
                         </div>
@@ -66,6 +119,8 @@ export default function EditClient() {
     const [story, setStory] = useState('');
     const [collection, setCollection] = useState('');
     const [images, setImages] = useState<CharacterImage[]>([]);
+    const [detailParams, setDetailParams] = useState<GenerationParameters | null>(null);
+
 
     // State for the prompt editing dialog
     const [isPromptDialogOpen, setIsPromptDialogOpen] = useState(false);
@@ -220,7 +275,7 @@ export default function EditClient() {
                 newImages[editingImageIndex].generationParams = params;
                 // Optionally update the seed on the image object as well
                 if (params.seed) {
-                    newImages[editingImageIndex].seed = params.seed;
+                    newImages[editingImageIndex].seed = String(params.seed);
                 }
                 return newImages;
             });
@@ -374,7 +429,7 @@ export default function EditClient() {
                                         </Button>
                                     </div>
                                 </div>
-                                {image.generationParams && <GenerationParamsDisplay params={image.generationParams} onCopy={handleCopyText} />}
+                                {image.generationParams && <GenerationParamsDisplay params={image.generationParams} onCopy={handleCopyText} onViewDetails={() => setDetailParams(image.generationParams!)} />}
                             </div>
                         ))}
                          <div 
@@ -447,8 +502,14 @@ export default function EditClient() {
                     </div>
                 </DialogContent>
             </Dialog>
+
+             {/* Parameter Detail Dialog */}
+             <ParamsDetailDialog 
+                params={detailParams} 
+                onOpenChange={(open) => !open && setDetailParams(null)} 
+                t={t}
+                onCopy={handleCopyText}
+             />
         </div>
     );
 }
-
-    
