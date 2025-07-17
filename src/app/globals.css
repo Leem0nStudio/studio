@@ -4,59 +4,58 @@
 
 @layer base {
   :root {
-    /* Theme: Grimforge Alchemist */
-    /* A dark, moody theme with alchemical gold and stone grey accents. */
-    --background: 215 28% 17%;
-    --foreground: 210 40% 96%;
+    /* Theme: Modern Dark/Gold - based on user's preferred screenshot */
+    --background: 222 47% 11%; /* Dark blue */
+    --foreground: 210 40% 98%; /* Almost white */
 
-    --card: 215 28% 15%;
-    --card-foreground: 210 40% 96%;
+    --card: 222 47% 13%;
+    --card-foreground: 210 40% 98%;
 
-    --popover: 215 28% 15%;
-    --popover-foreground: 210 40% 96%;
+    --popover: 222 47% 11%;
+    --popover-foreground: 210 40% 98%;
     
-    --primary: 45 93% 47%;
-    --primary-foreground: 215 28% 17%;
+    --primary: 48 94% 52%; /* Gold/Yellow */
+    --primary-foreground: 222 47% 11%;
     
     --secondary: 217 33% 50%;
-    --secondary-foreground: 210 40% 96%;
+    --secondary-foreground: 210 40% 98%;
     
     --muted: 217 28% 23%;
     --muted-foreground: 215 20% 65%;
     
     --accent: 217 33% 50%;
-    --accent-foreground: 210 40% 96%;
+    --accent-foreground: 210 40% 98%;
 
     --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 96%;
+    --destructive-foreground: 210 40% 98%;
 
-    --border: 215 25% 27%;
-    --input: 215 25% 27%;
-    --ring: 45 93% 47%;
+    --border: 217 28% 23%; /* Darker blue-gray for borders */
+    --input: 217 28% 23%;
+    --ring: 48 94% 52%; /* Gold/Yellow for focus rings */
 
     --radius: 0.5rem;
   }
  
   .dark {
-    --background: 215 28% 17%;
-    --foreground: 210 40% 96%;
-    --card: 215 28% 15%;
-    --card-foreground: 210 40% 96%;
-    --popover: 215 28% 15%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 45 93% 47%;
-    --primary-foreground: 215 28% 17%;
+    --background: 222 47% 11%;
+    --foreground: 210 40% 98%;
+    --card: 222 47% 13%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 47% 11%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 48 94% 52%;
+    --primary-foreground: 222 47% 11%;
     --secondary: 217 33% 50%;
-    --secondary-foreground: 210 40% 96%;
+    --secondary-foreground: 210 40% 98%;
     --muted: 217 28% 23%;
     --muted-foreground: 215 20% 65%;
     --accent: 217 33% 50%;
-    --accent-foreground: 210 40% 96%;
+    --accent-foreground: 210 40% 98%;
     --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 96%;
-    --border: 215 25% 27%;
-    --input: 215 25% 27%;
-    --ring: 45 93% 47%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217 28% 23%;
+    --input: 217 28% 23%;
+    --ring: 48 94% 52%;
   }
 }
  

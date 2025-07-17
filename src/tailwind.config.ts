@@ -1,9 +1,5 @@
 import type {Config} from 'tailwindcss';
 
-// STYLE GUIDELINE: The "Grimforge Alchemist" aesthetic is the definitive style for this project.
-// This includes the 'Literata' font and the dark, high-contrast color palette defined in globals.css.
-// All future UI development should adhere to this established visual identity.
-
 export default {
   darkMode: ['class'],
   content: [
@@ -21,8 +17,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ['"Literata"', 'serif'],
-        headline: ['"Uncial Antiqua"', 'cursive'],
+        body: ['"Inter"', 'sans-serif'], // A clean, modern sans-serif font
+        headline: ['"Inter"', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {
