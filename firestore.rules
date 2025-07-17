@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Presets can be read by anyone if they are public.
+    // Only the owner can create, update, or delete their own presets.
+    match /presets/{presetId} {
+      allow get: if resource.data.isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow read: if resource.data.userId == request.auth.uid || resource.data.isPublic == true;
+      allow create, update, delete: if request.auth.uid == request.resource.data.userId;
+    }
+
+    // Users can only read and modify their own user data document.
+    match /users/{userId} {
+      allow read, update, delete: if request.auth.uid == userId;
+      allow create: if request.auth.uid != null;
+    }
+
+    // A user can only manage their own data packs.
+    match /datapacks/{dataPackId} {
+      allow read, create, update, delete: if request.auth.uid == request.resource.data.userId;
+    }
+
+    // A user can only read their own subscription status.
+    match /subscriptions/{subId} {
+      allow read: if request.auth.uid == resource.data.userId;
+    }
+  }
+}
