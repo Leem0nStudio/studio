@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import { useApiKey } from '@/hooks/useApiKey';
 import { CollectionManager } from '@/components/character/CollectionManager';
 import { analyzeCharacterTags } from '@/ai/flows/analyze-character-tags-flow';
+import { usePngMetadata } from '@/hooks/usePngMetadata';
 
 function ParamsDetailDialog({ params, onOpenChange, t, onCopy }: { params: GenerationParameters | null, onOpenChange: (open: boolean) => void, t: (key: string, options?: any) => string, onCopy: (text: string) => void }) {
     if (!params) return null;
@@ -132,6 +133,7 @@ export default function EditClient() {
     const [character, setCharacter] = useState<Preset | null>(null);
     const { isPro } = useProStatus();
     const { apiKey, isLoaded: isApiKeyLoaded } = useApiKey();
+    const { extractPngParameters } = usePngMetadata();
     
     // States for editing
     const [name, setName] = useState('');
@@ -202,37 +204,56 @@ export default function EditClient() {
         fileInputRef.current?.click();
     };
 
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const newUrl = e.target?.result as string;
-                if (!character) return;
+        if (!file) return;
 
-                const newImage: CharacterImage = {
-                    url: newUrl,
-                    config: character.baseConfig,
-                    seed: '',
-                    generationParams: {
-                      prompt: resolvePrompt(character.baseConfig)
-                    }
-                }
-
-                const isPlaceholder = images.length === 1 && images[0].url.includes('placehold.co');
-                if(isPlaceholder){
-                    setImages([newImage]);
-                } else {
-                    setImages(prev => [...prev, newImage]);
-                }
-                toast({ title: t('toastImageAdded') });
-            };
-            reader.onerror = () => {
-                toast({ title: t('error'), description: t('toastFileReadError'), variant: 'destructive' });
-            }
-            reader.readAsDataURL(file);
-        }
+        // Reset the input so the same file can be selected again
         event.target.value = '';
+
+        if (!character) return;
+        
+        // Step 1: Read the image file to get a data URL for display
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onerror = () => {
+             toast({ title: t('error'), description: t('toastFileReadError'), variant: 'destructive' });
+        }
+        reader.onload = async (e) => {
+            const newUrl = e.target?.result as string;
+            
+            // Step 2: Try to extract metadata from the PNG
+            let generationParams: GenerationParameters = { prompt: resolvePrompt(character.baseConfig) };
+            
+            try {
+                const metadataText = await extractPngParameters(file);
+                if (metadataText && apiKey) {
+                    const parsedParams = await analyzeImageParameters({ text: metadataText, apiKey });
+                    generationParams = { ...generationParams, ...parsedParams };
+                    toast({ title: 'Metadata Extracted!', description: 'Generation parameters were found and imported.' });
+                }
+            } catch (error) {
+                console.warn('Could not extract or parse PNG metadata:', error);
+                // We don't need to show a toast here, we can just proceed without the metadata
+            }
+
+            // Step 3: Create the new image object
+            const newImage: CharacterImage = {
+                url: newUrl,
+                config: character.baseConfig, // Default to base config
+                seed: generationParams.seed || '',
+                generationParams: generationParams,
+            };
+
+            // Step 4: Update the state
+            const isPlaceholder = images.length === 1 && images[0].url.includes('placehold.co');
+            if (isPlaceholder) {
+                setImages([newImage]);
+            } else {
+                setImages(prev => [...prev, newImage]);
+            }
+            toast({ title: t('toastImageAdded') });
+        };
     };
 
     const handleDeleteImage = (url: string) => {
@@ -490,7 +511,7 @@ export default function EditClient() {
                             </div>
                         </div>
                     </div>
-                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/png, image/jpeg" />
                 </div>
 
                 <div className="flex flex-col gap-2 pt-4">
