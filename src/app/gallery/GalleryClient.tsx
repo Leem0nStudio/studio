@@ -271,14 +271,19 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
   const { toast } = useToast();
   const [title, setTitle] = useState(preset.name);
   const [description, setDescription] = useState('');
-  const [selectedImageUrl, setSelectedImageUrl] = useState(preset.images?.[0]?.url || '');
+  const [selectedImageUrl, setSelectedImageUrl] = useState('');
   const [isPublishing, setIsPublishing] = useState(false);
   
-  const hasImages = preset.images && preset.images.length > 0;
+  const hasImages = preset.images && preset.images.length > 0 && !preset.images[0].url.includes('placehold.co');
 
   useEffect(() => {
+    // Reset state when the preset changes
+    setTitle(preset.name);
+    setDescription('');
     if (hasImages) {
       setSelectedImageUrl(preset.images[0].url);
+    } else {
+      setSelectedImageUrl('');
     }
   }, [preset, hasImages]);
 
@@ -331,7 +336,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         <DialogDescription>{t('publishToFeedDesc')}</DialogDescription>
       </DialogHeader>
       {!hasImages ? (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="border-3">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>{t('noImagesFound')}</AlertTitle>
           <AlertDescription>{t('noImagesFoundDesc')}</AlertDescription>
@@ -632,7 +637,7 @@ export default function GalleryClient() {
 
   return (
     <div className="container mx-auto max-w-7xl p-4 font-body">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+      <header className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <div className="flex items-center">
             <Link href="/">
             <Button variant="ghost" size="icon" className="mr-2">
@@ -662,7 +667,7 @@ export default function GalleryClient() {
                 </Button>
             </Link>
         </div>
-      </div>
+      </header>
       
       {collections.length > 1 && (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
@@ -730,5 +735,6 @@ function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: 
         </DialogContent>
     );
 }
+
 
 
