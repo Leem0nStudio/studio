@@ -65,7 +65,7 @@ const getImageDataPrompt = ai.definePrompt({
     prompt: `You are an expert at extracting information and using tools. Your task is to get the generation metadata and image URL for an image from a Civitai URL.
 
     1.  Analyze the user's URL: {{{url}}}
-    2.  Extract the numerical image ID from the URL. The ID is the number that comes after "/images/".
+    2.  Extract the numerical image ID from the URL. The ID is the number that comes after "/images/". Ignore any other text or query parameters.
     3.  Use the 'fetchCivitaiImageMetadata' tool with the extracted ID.
     4.  From the tool's output, extract the main image URL from the top-level 'url' field and assign it to 'imageUrl'.
     5.  From the 'meta' object within the tool's output, extract the relevant fields: prompt, negativePrompt, seed, sampler, cfgScale, steps, clipSkip, and the base model (which is often under the 'Model' key).
