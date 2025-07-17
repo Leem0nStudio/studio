@@ -30,6 +30,7 @@ import { useProStatus } from '@/hooks/useProStatus';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { analyzeCharacterTags } from '@/ai/flows/analyze-character-tags-flow';
 
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
@@ -275,9 +276,8 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
   const [isPublishing, setIsPublishing] = useState(false);
   
   const hasImages = preset.images && preset.images.length > 0 && !preset.images[0].url.includes('placehold.co');
-
+  
   useEffect(() => {
-    // Reset state when the preset changes
     setTitle(preset.name);
     setDescription('');
     if (hasImages) {
@@ -286,6 +286,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
       setSelectedImageUrl('');
     }
   }, [preset, hasImages]);
+
 
   const handlePublish = async () => {
     if (!title.trim() || !selectedImageUrl) {
@@ -298,6 +299,8 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
     }
     setIsPublishing(true);
     try {
+      const { tags, isNsfw } = await analyzeCharacterTags(preset.baseConfig);
+
       const postData: Omit<PublicPost, 'id'> = {
         title,
         description,
@@ -305,18 +308,19 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         originalPresetId: preset.id!,
         authorId: user.uid,
         authorName: user.displayName || 'Anonymous',
-        characterData: preset, // Embed a snapshot of the character data
+        characterData: preset,
         createdAt: serverTimestamp(),
+        tags,
+        isNsfw,
       };
 
       await addDoc(collection(firestore!, 'public-feed'), postData);
 
       toast({
         title: t('success'),
-        description: t('toastPublishSuccess', { name: title }),
+        description: t('toastPublishSuccessDesc', { name: title }),
       });
       
-      // The DialogClose will be handled by the parent component
     } catch (error) {
       console.error("Publishing failed:", error);
       toast({
@@ -735,6 +739,3 @@ function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: 
         </DialogContent>
     );
 }
-
-
-
