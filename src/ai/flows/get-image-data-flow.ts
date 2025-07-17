@@ -19,7 +19,7 @@ export type GetImageDataInput = z.infer<typeof GetImageDataInputSchema>;
 
 // The output schema is the same as the one used for manual parameter analysis, plus the image URL.
 const GetImageDataOutputSchema = z.object({
-  prompt: z.string().describe("The main positive prompt."),
+  prompt: z.string().nullable().describe("The main positive prompt."),
   negativePrompt: z.string().optional().nullable().describe("The negative prompt, if present."),
   seed: z.string().optional().nullable().describe("The generation seed, as a string."),
   sampler: z.string().optional().nullable().describe("The sampler used (e.g., Euler a, DPM++)."),
@@ -73,7 +73,7 @@ const getImageDataPrompt = ai.definePrompt({
     5.  From the 'meta' object within the tool's output, extract the relevant fields: prompt, negativePrompt, seed, sampler, cfgScale, steps, clipSkip, and the base model (which is often under the 'Model' key).
     6.  For 'loras', map the 'resources' array from the tool output to a list of strings, using the 'name' property of each resource.
     7.  Ensure the final output strictly follows the required JSON schema, with keys in camelCase. Convert the seed to a string.
-    8.  If the 'fetchCivitaiImageMetadata' tool returns an object with an 'error' key, or if it doesn't return any metadata, it is crucial that you still return a valid JSON object that satisfies the schema, even if it's mostly empty (e.g., with an empty prompt and null for other fields). Do not fail.
+    8.  If the 'fetchCivitaiImageMetadata' tool returns an object with an 'error' key, or if it doesn't return any metadata, it is crucial that you still return a valid JSON object that satisfies the schema. In this error case, return an object where 'prompt' is an empty string ("") and other fields can be null. Do not fail.
     `,
 });
 
