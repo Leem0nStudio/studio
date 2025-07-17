@@ -1,7 +1,7 @@
 import type {Config} from 'tailwindcss';
 
 // STYLE GUIDELINE: The "pixel art" aesthetic is the definitive style for this project.
-// This includes the 'Press Start 2P' font and the dark, high-contrast color palette defined in globals.css.
+// This includes the 'VT323' font and the dark, high-contrast color palette defined in globals.css.
 // All future UI development should adhere to this established visual identity.
 
 export default {
@@ -21,8 +21,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ['"Press Start 2P"', 'cursive'],
-        headline: ['"Press Start 2P"', 'cursive'],
+        body: ['"VT323"', 'monospace'],
+        headline: ['"VT323"', 'monospace'],
         code: ['monospace'],
       },
       colors: {
