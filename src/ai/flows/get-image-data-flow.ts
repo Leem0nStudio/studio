@@ -34,49 +34,6 @@ const GetImageDataOutputSchema = z.object({
 
 export type GetImageDataOutput = z.infer<typeof GetImageDataOutputSchema>;
 
-// Tool to fetch data from the Civitai API for a given image ID.
-const fetchCivitaiDataTool = {
-  name: 'fetchCivitaiData',
-  description: 'Fetches image generation metadata from the Civitai API using an image ID.',
-  inputSchema: z.object({ imageId: z.string().describe("The unique numerical ID of the image on Civitai.") }),
-  outputSchema: GetImageDataOutputSchema,
-  async execute(input: { imageId: string }): Promise<GetImageDataOutput> {
-    try {
-      const response = await fetch(`https://civitai.com/api/v1/images?imageId=${input.imageId}`);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch data for image ID ${input.imageId}. Status: ${response.status}`);
-      }
-      const data = await response.json();
-      const imageInfo = data.items[0]; // The data is nested in an 'items' array
-
-      if (!imageInfo) {
-        throw new Error(`No image data found for ID ${input.imageId}.`);
-      }
-
-      const meta = imageInfo.meta || {};
-      const loras = (meta.hashes ? Object.keys(meta.hashes).filter(h => h.startsWith('lora:')) : [])
-                    .concat(meta.resources?.filter((r: any) => r.type === 'lora').map((r: any) => r.name) || []);
-
-
-      return {
-        imageUrl: imageInfo.url,
-        prompt: meta.prompt || '',
-        negativePrompt: meta.negativePrompt,
-        seed: meta.seed,
-        sampler: meta.sampler,
-        cfgScale: meta.cfgScale,
-        steps: meta.steps,
-        clipSkip: meta.Clip_skip || meta.clipSkip, // Handle different casing
-        baseModel: meta.Model || meta.model,
-        loras: loras,
-      };
-    } catch (error) {
-      console.error("An error occurred while fetching data:", error);
-      throw error;
-    }
-  },
-};
-
 const promptSchema = z.object({
   url: z.string().url().describe('The URL of the Civitai image page.'),
 });
@@ -87,13 +44,55 @@ export async function getImageData(
 ): Promise<GetImageDataOutput> {
     const ai = getAiClient(input.apiKey);
 
-    const getImageDataTool = ai.defineTool(fetchCivitaiDataTool);
+    const fetchCivitaiDataTool = ai.defineTool(
+      {
+        name: 'fetchCivitaiData',
+        description: 'Fetches image generation metadata from the Civitai API using an image ID.',
+        inputSchema: z.object({ imageId: z.string().describe("The unique numerical ID of the image on Civitai.") }),
+        outputSchema: GetImageDataOutputSchema,
+      },
+      async (toolInput: { imageId: string }): Promise<GetImageDataOutput> => {
+        try {
+          const response = await fetch(`https://civitai.com/api/v1/images?imageId=${toolInput.imageId}`);
+          if (!response.ok) {
+            throw new Error(`Failed to fetch data for image ID ${toolInput.imageId}. Status: ${response.status}`);
+          }
+          const data = await response.json();
+          const imageInfo = data.items[0]; // The data is nested in an 'items' array
+    
+          if (!imageInfo) {
+            throw new Error(`No image data found for ID ${toolInput.imageId}.`);
+          }
+    
+          const meta = imageInfo.meta || {};
+          const loras = (meta.hashes ? Object.keys(meta.hashes).filter(h => h.startsWith('lora:')) : [])
+                        .concat(meta.resources?.filter((r: any) => r.type === 'lora').map((r: any) => r.name) || []);
+    
+    
+          return {
+            imageUrl: imageInfo.url,
+            prompt: meta.prompt || '',
+            negativePrompt: meta.negativePrompt,
+            seed: meta.seed,
+            sampler: meta.sampler,
+            cfgScale: meta.cfgScale,
+            steps: meta.steps,
+            clipSkip: meta.Clip_skip || meta.clipSkip, // Handle different casing
+            baseModel: meta.Model || meta.model,
+            loras: loras,
+          };
+        } catch (error) {
+          console.error("An error occurred while fetching data:", error);
+          throw error;
+        }
+      }
+    );
 
     const getImageDataPrompt = ai.definePrompt({
         name: 'getImageDataPrompt',
         inputSchema: promptSchema,
         outputSchema: z.any(), // We let the tool define the output schema
-        tools: [getImageDataTool],
+        tools: [fetchCivitaiDataTool],
         model: 'googleai/gemini-1.5-flash-latest', // Specify the model to use
         prompt: `From the following URL, extract the image ID and use the fetchCivitaiData tool to get its metadata.
 
