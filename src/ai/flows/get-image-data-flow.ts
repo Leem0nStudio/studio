@@ -11,6 +11,12 @@ import {z} from 'zod';
 import {ai} from '@/ai/genkit';
 import type {GenerationParameters} from '@/lib/types';
 
+// Define the input schema explicitly
+const GetImageDataInputSchema = z.object({
+    url: z.string().describe("The Civitai URL of the image page."),
+});
+export type GetImageDataInput = z.infer<typeof GetImageDataInputSchema>;
+
 // The output schema is the same as the one used for manual parameter analysis, plus the image URL.
 const GetImageDataOutputSchema = z.object({
   prompt: z.string().describe("The main positive prompt."),
@@ -24,9 +30,7 @@ const GetImageDataOutputSchema = z.object({
   loras: z.array(z.string()).optional().describe("A list of LoRAs or other embeddings used."),
   imageUrl: z.string().url().optional().describe("The URL of the image itself."),
 }).describe("A structured object containing image generation parameters and the image URL.");
-
 export type GetImageDataOutput = z.infer<typeof GetImageDataOutputSchema>;
-export type GetImageDataInput = z.infer<typeof z.object({url: z.string()})>;
 
 
 // Define a Tool for the AI to use. This tool fetches data from the Civitai API.
@@ -55,7 +59,7 @@ const fetchCivitaiImageMetadata = ai.defineTool(
 
 const getImageDataPrompt = ai.definePrompt({
     name: 'getImageDataPrompt',
-    inputSchema: z.object({ url: z.string() }),
+    inputSchema: GetImageDataInputSchema,
     outputSchema: GetImageDataOutputSchema,
     tools: [fetchCivitaiImageMetadata],
     prompt: `You are an expert at extracting information and using tools. Your task is to get the generation metadata and image URL for an image from a Civitai URL.
@@ -74,7 +78,7 @@ const getImageDataPrompt = ai.definePrompt({
 const getImageDataFlow = ai.defineFlow(
     {
         name: 'getImageDataFlow',
-        inputSchema: z.object({ url: z.string() }),
+        inputSchema: GetImageDataInputSchema,
         outputSchema: GetImageDataOutputSchema,
     },
     async (input) => {
@@ -84,7 +88,7 @@ const getImageDataFlow = ai.defineFlow(
         }
 
         // The AI is instructed to map Civitai's 'Model' to our 'baseModel'.
-        // This ensures the output is consistent with our application's data types.
+        // This is a fallback to ensure the output is consistent with our application's data types.
         if ((output as any).Model && !output.baseModel) {
             output.baseModel = (output as any).Model;
         }
