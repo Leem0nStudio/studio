@@ -45,6 +45,7 @@ const fetchCivitaiImageMetadata = ai.defineTool(
         try {
             const response = await fetch(`https://civitai.com/api/v1/images/${id}`);
             if (!response.ok) {
+                // Return an explicit error object so the AI knows the call failed.
                 return { error: `Failed to fetch data for image ID ${id}. Status: ${response.status}` };
             }
             const data = await response.json();
@@ -72,7 +73,7 @@ const getImageDataPrompt = ai.definePrompt({
     5.  From the 'meta' object within the tool's output, extract the relevant fields: prompt, negativePrompt, seed, sampler, cfgScale, steps, clipSkip, and the base model (which is often under the 'Model' key).
     6.  For 'loras', map the 'resources' array from the tool output to a list of strings, using the 'name' property of each resource.
     7.  Ensure the final output strictly follows the required JSON schema, with keys in camelCase. Convert the seed to a string.
-    8.  If the tool returns an error or no metadata, return an object with an empty prompt.
+    8.  If the 'fetchCivitaiImageMetadata' tool returns an object with an 'error' key, or if it doesn't return any metadata, it is crucial that you still return a valid JSON object that satisfies the schema, even if it's mostly empty (e.g., with an empty prompt and null for other fields). Do not fail.
     `,
 });
 
