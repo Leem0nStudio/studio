@@ -1,0 +1,100 @@
+
+'use server';
+/**
+ * @fileOverview An AI flow to retrieve structured image generation data from a Civitai URL.
+ *
+ * - getImageData - The function to call with a Civitai URL.
+ * - GetImageDataInput - The input type for the function.
+ * - GetImageDataOutput - The output type for the function (matches GenerationParameters).
+ */
+import {z} from 'zod';
+import {ai} from '@/ai/genkit';
+import type {GenerationParameters} from '@/lib/types';
+
+// The output schema is the same as the one used for manual parameter analysis.
+const GetImageDataOutputSchema = z.object({
+  prompt: z.string().describe("The main positive prompt."),
+  negativePrompt: z.string().optional().describe("The negative prompt, if present."),
+  seed: z.string().optional().describe("The generation seed, as a string."),
+  sampler: z.string().optional().describe("The sampler used (e.g., Euler a, DPM++)."),
+  cfgScale: z.number().optional().describe("The CFG Scale value."),
+  steps: z.number().optional().describe("The number of generation steps."),
+  clipSkip: z.number().optional().describe("The Clip Skip value."),
+  baseModel: z.string().optional().describe("The base model used for generation."),
+  loras: z.array(z.string()).optional().describe("A list of LoRAs or other embeddings used."),
+}).describe("A structured object containing image generation parameters.");
+
+export type GetImageDataOutput = z.infer<typeof GetImageDataOutputSchema>;
+export type GetImageDataInput = z.infer<typeof z.object({url: z.string()})>;
+
+
+// Define a Tool for the AI to use. This tool fetches data from the Civitai API.
+const fetchCivitaiImageMetadata = ai.defineTool(
+    {
+        name: 'fetchCivitaiImageMetadata',
+        description: 'Fetches metadata for a single image from the Civitai API using its ID.',
+        inputSchema: z.object({ id: z.string().describe('The numerical ID of the image on Civitai.') }),
+        outputSchema: z.any(), // We'll let the main flow handle the final structuring.
+    },
+    async ({ id }) => {
+        try {
+            const response = await fetch(`https://civitai.com/api/v1/images/${id}`);
+            if (!response.ok) {
+                return { error: `Failed to fetch data for image ID ${id}. Status: ${response.status}` };
+            }
+            const data = await response.json();
+            return data.meta || {}; // Return the 'meta' object which contains generation params.
+        } catch (error) {
+            return { error: `An error occurred while fetching data: ${(error as Error).message}` };
+        }
+    }
+);
+
+
+const getImageDataPrompt = ai.definePrompt({
+    name: 'getImageDataPrompt',
+    inputSchema: z.object({ url: z.string() }),
+    outputSchema: GetImageDataOutputSchema,
+    tools: [fetchCivitaiImageMetadata],
+    prompt: `You are an expert at extracting information and using tools. Your task is to get the generation metadata for an image from a Civitai URL.
+
+    1.  Analyze the user's URL: {{{url}}}
+    2.  Extract the numerical image ID from the URL. The ID is the number that comes after "/images/".
+    3.  Use the 'fetchCivitaiImageMetadata' tool with the extracted ID.
+    4.  From the tool's output, extract the relevant fields: prompt, negativePrompt, seed, sampler, cfgScale, steps, clipSkip, and the base model (which is often under the 'Model' key).
+    5.  For 'loras', map the 'resources' array from the tool output to a list of strings, using the 'name' property of each resource.
+    6.  Ensure the final output strictly follows the required JSON schema, with keys in camelCase. Convert the seed to a string.
+    7.  If the tool returns an error or no metadata, return an object with an empty prompt.
+    `,
+});
+
+const getImageDataFlow = ai.defineFlow(
+    {
+        name: 'getImageDataFlow',
+        inputSchema: z.object({ url: z.string() }),
+        outputSchema: GetImageDataOutputSchema,
+    },
+    async (input) => {
+        const { output } = await getImageDataPrompt(input);
+        if (!output) {
+            throw new Error("Analysis failed: The AI model did not return a valid object.");
+        }
+
+        // The AI is instructed to map Civitai's 'Model' to our 'baseModel'.
+        // This ensures the output is consistent with our application's data types.
+        if ((output as any).Model && !output.baseModel) {
+            output.baseModel = (output as any).Model;
+        }
+
+        // The AI should handle this, but as a fallback, we can process resources here.
+        if ((output as any).resources && !output.loras) {
+            output.loras = (output as any).resources.map((r: any) => r.name).filter(Boolean);
+        }
+
+        return output;
+    }
+);
+
+export async function getImageData(input: GetImageDataInput): Promise<GetImageDataOutput> {
+    return getImageDataFlow(input);
+}
