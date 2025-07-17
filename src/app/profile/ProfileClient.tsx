@@ -158,7 +158,7 @@ export default function ProfileClient() {
       return (
         <div className="space-y-2">
           {[...Array(2)].map((_, i) => (
-            <div key={i} className="flex items-center justify-between p-2 border-3 border-border/50 rounded bg-card">
+            <div key={i} className="flex items-center justify-between p-3 border-3 rounded bg-card">
               <Skeleton className="h-5 w-40" />
               <Skeleton className="h-8 w-8" />
             </div>
@@ -168,28 +168,35 @@ export default function ProfileClient() {
     }
 
     if (characterCollections.length > 0) {
-      return characterCollections.map(collectionName => (
-        <div key={collectionName} className="flex items-center justify-between p-2 border-3 border-border/50 rounded bg-card">
-          <span className="text-sm font-semibold truncate pr-2">{collectionName}</span>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="destructive" size="icon" className="h-8 w-8">
-                <Trash2 className="h-4 w-4"/>
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>{t('areYouSure', { _default: 'Are you sure?' })}</DialogTitle>
-                <DialogDescription>{t('areYouSureDescCollection', { name: collectionName, _default: `This will remove the collection "${collectionName}" from all associated characters. The characters themselves will not be deleted.` })}</DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <DialogClose asChild><Button variant="outline">{t('cancel', { _default: 'Cancel' })}</Button></DialogClose>
-                <DialogClose asChild><Button variant="destructive" onClick={() => handleDeleteCollection(collectionName)}>{t('delete', { _default: 'Delete' })}</Button></DialogClose>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-      ));
+      return characterCollections.map(collectionName => {
+        const characterCount = presets.filter(p => p.collection === collectionName).length;
+        
+        return (
+            <div key={collectionName} className="flex items-center justify-between p-3 border-3 border-border/50 rounded bg-card">
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-semibold truncate">{collectionName}</span>
+                <Badge variant="secondary">{characterCount} {t('characters')}</Badge>
+              </div>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="destructive" size="icon" className="h-8 w-8">
+                    <Trash2 className="h-4 w-4"/>
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>{t('areYouSure', { _default: 'Are you sure?' })}</DialogTitle>
+                    <DialogDescription>{t('areYouSureDescCollection', { name: collectionName, _default: `This will remove the collection "${collectionName}" from all associated characters. The characters themselves will not be deleted.` })}</DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <DialogClose asChild><Button variant="outline">{t('cancel', { _default: 'Cancel' })}</Button></DialogClose>
+                    <DialogClose asChild><Button variant="destructive" onClick={() => handleDeleteCollection(collectionName)}>{t('delete', { _default: 'Delete' })}</Button></DialogClose>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+        );
+      });
     }
 
     return <p className="text-sm text-muted-foreground text-center py-8">{t('noCollections', { _default: 'No collections created yet.' })}</p>;
