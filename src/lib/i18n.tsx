@@ -64,6 +64,8 @@ const translations = {
     'goToProfile': 'Go to Profile',
     'noImagesFound': 'No Images Found',
     'noImagesFoundDesc': 'This character has no images. Please add an image in the editor before publishing.',
+    'newCollectionPlaceholder': 'Enter new collection name...',
+    'createCollection': '+ Create New Collection',
     
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -155,7 +157,7 @@ const translations = {
     'characterNotFoundDesc': 'The character you are looking for does not exist.',
     'backToGallery': 'Back to Gallery',
     'collection': 'Collection',
-    'collectionPlaceholder': 'e.g., "Cyberpunk Heroes", "Fantasy Villains"',
+    'collectionPlaceholder': 'Select a collection...',
 
     // Profile Page
     'apiKeyManagement': 'API Key Management',
@@ -306,6 +308,8 @@ const translations = {
     'goToProfile': 'Ir al Perfil',
     'noImagesFound': 'No se Encontraron Imágenes',
     'noImagesFoundDesc': 'Este personaje no tiene imágenes. Por favor, añade una imagen en el editor antes de publicar.',
+    'newCollectionPlaceholder': 'Introduce el nombre de la nueva colección...',
+    'createCollection': '+ Crear Nueva Colección',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
@@ -396,7 +400,7 @@ const translations = {
     'characterNotFoundDesc': 'El personaje que estás buscando no existe.',
     'backToGallery': 'Volver a la Galería',
     'collection': 'Colección',
-    'collectionPlaceholder': 'Ej: "Héroes Cyberpunk", "Villanos de Fantasía"',
+    'collectionPlaceholder': 'Selecciona una colección...',
 
     // Profile Page
     'apiKeyManagement': 'Gestión de Clave de API',

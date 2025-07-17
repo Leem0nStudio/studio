@@ -35,6 +35,7 @@ import { cn } from '@/lib/utils';
 import { getCategoryIcon } from '@/lib/get-category-icon';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { CollectionManager } from '@/components/character/CollectionManager';
 
 const wizardSteps = [
   { 
@@ -136,7 +137,9 @@ const SaveStep = ({
     presetName, 
     setPresetName, 
     seed, 
-    setSeed, 
+    setSeed,
+    collection,
+    setCollection,
     characterImage, 
     editablePrompt, 
     handleEditablePromptChange,
@@ -186,6 +189,10 @@ const SaveStep = ({
                 placeholder={t('characterNamePlaceholder')}
                 className="!text-sm"
             />
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs uppercase text-muted-foreground">{t('collection')}</label>
+            <CollectionManager currentCollection={collection} onCollectionChange={setCollection} t={t} />
           </div>
           <div className="space-y-2">
               <label className="text-xs uppercase text-muted-foreground">{t('imageSeed')}</label>
@@ -260,7 +267,9 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
     contentMode,
     setContentMode,
     loadPresetForEditing,
-    savePreset
+    savePreset,
+    collection,
+    setCollection
   } = useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPreset, updatePreset, dataPacks });
 
   const [step, setStep] = useState(0);
@@ -393,6 +402,8 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
             setPresetName={setPresetName}
             seed={seed}
             setSeed={setSeed}
+            collection={collection}
+            setCollection={setCollection}
             characterImage={characterImage}
             editablePrompt={editablePrompt}
             handleEditablePromptChange={handleEditablePromptChange}

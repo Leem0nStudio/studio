@@ -31,6 +31,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
   const router = useRouter();
   const { userData, updateUserData } = useUserData();
   const [seed, setSeed] = useState('');
+  const [collection, setCollection] = useState('');
   const [originalLoadedPreset, setOriginalLoadedPreset] = useState<Preset | null>(null);
   const { isPro } = useProStatus();
   
@@ -162,6 +163,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
 
   const loadPresetForEditing = (presetToLoad: Preset, imageToLoad?: CharacterImage, showToast = true) => {
     setPresetName(presetToLoad.name);
+    setCollection(presetToLoad.collection || '');
     setOriginalLoadedPreset(presetToLoad); 
     if (imageToLoad) {
       setConfig(imageToLoad.config);
@@ -230,6 +232,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
     if (originalLoadedPreset) {
         const updatedPreset: Preset = { ...originalLoadedPreset };
         updatedPreset.name = trimmedName;
+        updatedPreset.collection = collection.trim();
 
         const isEditingBaseConfig = !characterImage;
         if(isEditingBaseConfig){
@@ -257,6 +260,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
             baseConfig: config,
             images: [imageToSave],
             story: '',
+            collection: collection.trim(),
         };
         await addPreset(newPreset);
         toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: trimmedName }) });
@@ -306,6 +310,8 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
     handleRandomize,
     seed,
     setSeed,
+    collection,
+    setCollection,
     getOptionsForCategory,
     isCategoryMultiSelect,
     contentMode,
