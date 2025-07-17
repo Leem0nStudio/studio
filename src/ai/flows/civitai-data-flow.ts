@@ -33,20 +33,30 @@ function extractImageId(url: string): string | null {
 
 async function getModelVersionIdFromImageId(imageId: string): Promise<string | null> {
     const imageApiUrl = `https://civitai.com/api/v1/images?imageId=${imageId}`;
-    const response = await fetch(imageApiUrl, { headers: { 'Content-Type': 'application/json' } });
+    try {
+        const response = await fetch(imageApiUrl, { headers: { 'Content-Type': 'application/json' } });
 
-    if (!response.ok) {
-        // Don't throw here, let the main function handle it
-        return null; 
+        if (!response.ok) {
+            return null; 
+        }
+
+        const data = await response.json();
+        const imageDetails = data?.items?.[0];
+        
+        if (!imageDetails) {
+            return null;
+        }
+
+        // The modelVersionId might be directly on the image, but in its meta, or even null.
+        // We prioritize what's available, converting to string if found.
+        const modelVersionId = imageDetails?.meta?.modelVersionId ?? imageDetails?.modelVersionId;
+        
+        return modelVersionId ? String(modelVersionId) : null;
+
+    } catch (error) {
+        console.error(`Failed to fetch model version ID for image ${imageId}`, error);
+        return null;
     }
-
-    const data = await response.json();
-    // The response is an object with an 'items' array
-    const imageDetails = data?.items?.[0];
-    
-    // The modelVersionId might not be directly on the image, but in its meta
-    // Or sometimes it's null. We prioritize what's available.
-    return imageDetails?.meta?.modelVersionId?.toString() || imageDetails?.modelVersionId?.toString() || null;
 }
 
 export async function getCivitaiData(input: CivitaiDataInput): Promise<CivitaiDataOutput | null> {
@@ -87,6 +97,7 @@ export async function getCivitaiData(input: CivitaiDataInput): Promise<CivitaiDa
     const loraRegex = /<lora:([^:]+):[\d.]+>/g;
     const loras = [];
     let match;
+    // Use a while loop to capture all occurrences
     while ((match = loraRegex.exec(meta.prompt)) !== null) {
         loras.push(match[1]);
     }
