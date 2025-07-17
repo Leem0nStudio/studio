@@ -20,6 +20,7 @@ export type CharacterConfiguration = {
 export interface GenerationParameters {
   prompt: string;
   negativePrompt?: string;
+  seed?: string;
   sampler?: string;
   cfgScale?: number;
   steps?: number;

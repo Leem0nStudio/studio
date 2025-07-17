@@ -1,17 +1,17 @@
 
 'use server';
 /**
- * @fileOverview An AI flow to retrieve structured image generation data from a Civitai URL.
+ * @fileOverview An AI flow to retrieve structured image generation data and the image URL from a Civitai URL.
  *
  * - getImageData - The function to call with a Civitai URL.
  * - GetImageDataInput - The input type for the function.
- * - GetImageDataOutput - The output type for the function (matches GenerationParameters).
+ * - GetImageDataOutput - The output type for the function (matches GenerationParameters + imageUrl).
  */
 import {z} from 'zod';
 import {ai} from '@/ai/genkit';
 import type {GenerationParameters} from '@/lib/types';
 
-// The output schema is the same as the one used for manual parameter analysis.
+// The output schema is the same as the one used for manual parameter analysis, plus the image URL.
 const GetImageDataOutputSchema = z.object({
   prompt: z.string().describe("The main positive prompt."),
   negativePrompt: z.string().optional().describe("The negative prompt, if present."),
@@ -22,7 +22,8 @@ const GetImageDataOutputSchema = z.object({
   clipSkip: z.number().optional().describe("The Clip Skip value."),
   baseModel: z.string().optional().describe("The base model used for generation."),
   loras: z.array(z.string()).optional().describe("A list of LoRAs or other embeddings used."),
-}).describe("A structured object containing image generation parameters.");
+  imageUrl: z.string().url().optional().describe("The URL of the image itself."),
+}).describe("A structured object containing image generation parameters and the image URL.");
 
 export type GetImageDataOutput = z.infer<typeof GetImageDataOutputSchema>;
 export type GetImageDataInput = z.infer<typeof z.object({url: z.string()})>;
@@ -43,7 +44,8 @@ const fetchCivitaiImageMetadata = ai.defineTool(
                 return { error: `Failed to fetch data for image ID ${id}. Status: ${response.status}` };
             }
             const data = await response.json();
-            return data.meta || {}; // Return the 'meta' object which contains generation params.
+            // Return the full data object, which includes 'url' and 'meta'.
+            return data;
         } catch (error) {
             return { error: `An error occurred while fetching data: ${(error as Error).message}` };
         }
@@ -56,15 +58,16 @@ const getImageDataPrompt = ai.definePrompt({
     inputSchema: z.object({ url: z.string() }),
     outputSchema: GetImageDataOutputSchema,
     tools: [fetchCivitaiImageMetadata],
-    prompt: `You are an expert at extracting information and using tools. Your task is to get the generation metadata for an image from a Civitai URL.
+    prompt: `You are an expert at extracting information and using tools. Your task is to get the generation metadata and image URL for an image from a Civitai URL.
 
     1.  Analyze the user's URL: {{{url}}}
     2.  Extract the numerical image ID from the URL. The ID is the number that comes after "/images/".
     3.  Use the 'fetchCivitaiImageMetadata' tool with the extracted ID.
-    4.  From the tool's output, extract the relevant fields: prompt, negativePrompt, seed, sampler, cfgScale, steps, clipSkip, and the base model (which is often under the 'Model' key).
-    5.  For 'loras', map the 'resources' array from the tool output to a list of strings, using the 'name' property of each resource.
-    6.  Ensure the final output strictly follows the required JSON schema, with keys in camelCase. Convert the seed to a string.
-    7.  If the tool returns an error or no metadata, return an object with an empty prompt.
+    4.  From the tool's output, extract the main image URL from the top-level 'url' field and assign it to 'imageUrl'.
+    5.  From the 'meta' object within the tool's output, extract the relevant fields: prompt, negativePrompt, seed, sampler, cfgScale, steps, clipSkip, and the base model (which is often under the 'Model' key).
+    6.  For 'loras', map the 'resources' array from the tool output to a list of strings, using the 'name' property of each resource.
+    7.  Ensure the final output strictly follows the required JSON schema, with keys in camelCase. Convert the seed to a string.
+    8.  If the tool returns an error or no metadata, return an object with an empty prompt.
     `,
 });
 

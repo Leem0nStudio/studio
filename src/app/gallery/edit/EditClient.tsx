@@ -17,10 +17,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { analyzeImageParameters } from '@/ai/flows/analyze-image-parameters-flow';
+import { getImageData } from '@/ai/flows/get-image-data-flow';
 import { Card, CardContent } from '@/components/ui/card';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Badge } from '@/components/ui/badge';
+import { useApiKey } from '@/hooks/useApiKey';
 
 function ParamsDetailDialog({ params, onOpenChange, t, onCopy }: { params: GenerationParameters | null, onOpenChange: (open: boolean) => void, t: (key: string) => string, onCopy: (text: string) => void }) {
     if (!params) return null;
@@ -61,7 +62,7 @@ function ParamsDetailDialog({ params, onOpenChange, t, onCopy }: { params: Gener
                         {params.steps && <div className="text-xs"><strong className="block text-muted-foreground">Steps</strong> {params.steps}</div>}
                         {params.clipSkip && <div className="text-xs"><strong className="block text-muted-foreground">Clip Skip</strong> {params.clipSkip}</div>}
                     </div>
-                     {(params.baseModel || params.loras) && (
+                     {(params.baseModel || (params.loras && params.loras.length > 0)) && (
                         <div className="space-y-2 pt-2">
                             {params.baseModel && <div className="text-xs"><strong className="block text-muted-foreground">Base Model</strong> {params.baseModel}</div>}
                             {params.loras && params.loras.length > 0 && (
@@ -127,6 +128,7 @@ export default function EditClient() {
     const { presets, loading, updatePreset } = useCharacterPresets();
     const [character, setCharacter] = useState<Preset | null>(null);
     const { isPro } = useProStatus();
+    const { apiKey, isLoaded: isApiKeyLoaded } = useApiKey();
     
     // States for editing
     const [name, setName] = useState('');
@@ -142,10 +144,10 @@ export default function EditClient() {
     const [editingPrompt, setEditingPrompt] = useState('');
     const [isImproving, setIsImproving] = useState(false);
 
-    // State for the parameter analysis dialog
+    // State for the parameter import dialog
     const [isParamDialogOpen, setIsParamDialogOpen] = useState(false);
-    const [pastedParamsText, setPastedParamsText] = useState('');
-    const [isAnalyzingParams, setIsAnalyzingParams] = useState(false);
+    const [civitaiUrl, setCivitaiUrl] = useState('');
+    const [isImporting, setIsImporting] = useState(false);
         
     useEffect(() => {
         const characterId = searchParams.get('character');
@@ -271,37 +273,54 @@ export default function EditClient() {
 
     const openParamImporter = (index: number) => {
         setEditingImageIndex(index);
-        setPastedParamsText('');
+        setCivitaiUrl('');
         setIsParamDialogOpen(true);
     };
 
-    const handleAnalyzeParams = async () => {
-        if (editingImageIndex === null || !pastedParamsText.trim()) {
-            toast({ title: t('error'), description: 'Please paste some text to analyze.', variant: 'destructive' });
+    const handleImportFromUrl = async () => {
+        if (editingImageIndex === null || !civitaiUrl.trim()) {
+            toast({ title: t('error'), description: 'Please paste a valid Civitai URL.', variant: 'destructive' });
             return;
         }
-        setIsAnalyzingParams(true);
+         if (!isApiKeyLoaded || !apiKey) {
+            toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive' });
+            return;
+        }
+
+        setIsImporting(true);
         try {
-            const params = await analyzeImageParameters({ text: pastedParamsText });
+            const { imageUrl, ...params } = await getImageData({ url: civitaiUrl });
             
             setImages(currentImages => {
                 const newImages = [...currentImages];
-                newImages[editingImageIndex].generationParams = params;
-                // Optionally update the seed on the image object as well
-                if (params.seed) {
-                    newImages[editingImageIndex].seed = String(params.seed);
+                const imageToUpdate = {...newImages[editingImageIndex]};
+
+                // Update generation params
+                imageToUpdate.generationParams = params;
+
+                // Update image URL if provided
+                if (imageUrl) {
+                    imageToUpdate.url = imageUrl;
                 }
+                
+                // Update seed
+                if (params.seed) {
+                    imageToUpdate.seed = String(params.seed);
+                }
+
+                newImages[editingImageIndex] = imageToUpdate;
+
                 return newImages;
             });
             
-            toast({ title: 'Parameters Analyzed', description: 'Generation data has been imported for this image.' });
+            toast({ title: 'Import Successful', description: 'Image and generation data have been imported.' });
             setIsParamDialogOpen(false);
 
         } catch (error) {
-            console.error('Failed to analyze parameters:', error);
-            toast({ title: t('error'), description: 'Could not analyze the provided text.', variant: 'destructive' });
+            console.error('Failed to import from URL:', error);
+            toast({ title: t('error'), description: 'Could not retrieve data from the provided URL.', variant: 'destructive' });
         } finally {
-            setIsAnalyzingParams(false);
+            setIsImporting(false);
         }
     };
 
@@ -436,7 +455,7 @@ export default function EditClient() {
                                             <Wand2 className="h-4 w-4 mr-1"/>{t('editImagePrompt')}
                                         </Button>
                                         <Button size="sm" className="w-full text-xs" onClick={() => openParamImporter(index)}>
-                                            <FileJson className="h-4 w-4 mr-1"/>Import Params
+                                            <FileJson className="h-4 w-4 mr-1"/>Import from URL
                                         </Button>
                                         <Button size="sm" variant="destructive" className="w-full text-xs" onClick={() => handleDeleteImage(image.url)}>
                                             <Trash2 className="h-4 w-4 mr-1"/>{t('delete')}
@@ -498,20 +517,19 @@ export default function EditClient() {
              <Dialog open={isParamDialogOpen} onOpenChange={setIsParamDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Import Generation Parameters</DialogTitle>
-                        <DialogDescription>Paste the generation data from your image software below.</DialogDescription>
+                        <DialogTitle>Import from Civitai URL</DialogTitle>
+                        <DialogDescription>Paste the URL of a Civitai image page to import its image and generation data.</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
-                        <Textarea
-                            value={pastedParamsText}
-                            onChange={(e) => setPastedParamsText(e.target.value)}
-                            rows={10}
-                            placeholder='Example: "1girl, solo, masterpiece, ... \nNegative prompt: bad hands, ... \nSteps: 20, Sampler: DPM++ 2M Karras, CFG scale: 7, Seed: 12345, ..."'
+                        <Input
+                            value={civitaiUrl}
+                            onChange={(e) => setCivitaiUrl(e.target.value)}
+                            placeholder='e.g., https://civitai.com/images/12345'
                             className="!text-sm"
                         />
-                        <Button onClick={handleAnalyzeParams} disabled={isAnalyzingParams} className="w-full">
-                            {isAnalyzingParams ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <FileJson className="mr-2 h-4 w-4" />}
-                            Analyze with AI
+                        <Button onClick={handleImportFromUrl} disabled={isImporting} className="w-full">
+                            {isImporting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <FileJson className="mr-2 h-4 w-4" />}
+                            Import
                         </Button>
                     </div>
                 </DialogContent>
