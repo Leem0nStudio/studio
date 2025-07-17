@@ -7,7 +7,7 @@ import EditClient from './EditClient';
 export default function EditPage() {
     return (
         <main className="bg-background text-foreground min-h-screen font-body">
-            <Suspense fallback={<div>Loading...</div>}>
+            <Suspense fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}>
                 <EditClient />
             </Suspense>
         </main>
