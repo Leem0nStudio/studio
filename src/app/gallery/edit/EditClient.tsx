@@ -23,59 +23,59 @@ import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Badge } from '@/components/ui/badge';
 import { useApiKey } from '@/hooks/useApiKey';
 
-function ParamsDetailDialog({ params, onOpenChange, t, onCopy }: { params: GenerationParameters | null, onOpenChange: (open: boolean) => void, t: (key: string) => string, onCopy: (text: string) => void }) {
-    if (!params) return null;
-
+function ParamsDetailDialog({ params, onOpenChange, t, onCopy }: { params: GenerationParameters | null, onOpenChange: (open: boolean) => void, t: (key: string, options?: any) => string, onCopy: (text: string) => void }) {
     return (
         <Dialog open={!!params} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>{t('generationDetails', { _default: 'Generation Details'})}</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-4 -mr-4">
-                    {params.prompt && (
-                        <div className="space-y-1">
-                            <div className="flex items-center justify-between">
-                                <h4 className="text-sm font-semibold">{t('prompt', { _default: 'Prompt'})}</h4>
-                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onCopy(params.prompt!)}>
-                                    <Copy className="h-4 w-4"/>
-                                </Button>
-                            </div>
-                            <p className="text-xs p-2 bg-muted rounded">{params.prompt}</p>
-                        </div>
-                    )}
-                    {params.negativePrompt && (
-                        <div className="space-y-1">
-                            <div className="flex items-center justify-between">
-                                <h4 className="text-sm font-semibold">{t('negativePrompt', { _default: 'Negative Prompt'})}</h4>
-                                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onCopy(params.negativePrompt!)}>
-                                    <Copy className="h-4 w-4"/>
-                                </Button>
-                            </div>
-                            <p className="text-xs p-2 bg-muted rounded">{params.negativePrompt}</p>
-                        </div>
-                    )}
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 pt-2">
-                        {params.seed && <div className="text-xs"><strong className="block text-muted-foreground">Seed</strong> {params.seed}</div>}
-                        {params.sampler && <div className="text-xs"><strong className="block text-muted-foreground">Sampler</strong> {params.sampler}</div>}
-                        {params.cfgScale && <div className="text-xs"><strong className="block text-muted-foreground">CFG Scale</strong> {params.cfgScale}</div>}
-                        {params.steps && <div className="text-xs"><strong className="block text-muted-foreground">Steps</strong> {params.steps}</div>}
-                        {params.clipSkip && <div className="text-xs"><strong className="block text-muted-foreground">Clip Skip</strong> {params.clipSkip}</div>}
-                    </div>
-                     {(params.baseModel || (params.loras && params.loras.length > 0)) && (
-                        <div className="space-y-2 pt-2">
-                            {params.baseModel && <div className="text-xs"><strong className="block text-muted-foreground">Base Model</strong> {params.baseModel}</div>}
-                            {params.loras && params.loras.length > 0 && (
-                                <div className="space-y-1">
-                                    <strong className="block text-muted-foreground text-xs">LoRAs / Embeddings</strong>
-                                    <div className="flex flex-wrap gap-1">
-                                        {params.loras.map(lora => <Badge key={lora} variant="secondary">{lora}</Badge>)}
-                                    </div>
+                {params && (
+                    <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-4 -mr-4">
+                        {params.prompt && (
+                            <div className="space-y-1">
+                                <div className="flex items-center justify-between">
+                                    <h4 className="text-sm font-semibold">{t('prompt', { _default: 'Prompt'})}</h4>
+                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onCopy(params.prompt!)}>
+                                        <Copy className="h-4 w-4"/>
+                                    </Button>
                                 </div>
-                            )}
+                                <p className="text-xs p-2 bg-muted rounded whitespace-pre-wrap">{params.prompt}</p>
+                            </div>
+                        )}
+                        {params.negativePrompt && (
+                            <div className="space-y-1">
+                                <div className="flex items-center justify-between">
+                                    <h4 className="text-sm font-semibold">{t('negativePrompt', { _default: 'Negative Prompt'})}</h4>
+                                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onCopy(params.negativePrompt!)}>
+                                        <Copy className="h-4 w-4"/>
+                                    </Button>
+                                </div>
+                                <p className="text-xs p-2 bg-muted rounded whitespace-pre-wrap">{params.negativePrompt}</p>
+                            </div>
+                        )}
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 pt-2">
+                            {params.seed && <div className="text-xs"><strong className="block text-muted-foreground">Seed</strong> {params.seed}</div>}
+                            {params.sampler && <div className="text-xs"><strong className="block text-muted-foreground">Sampler</strong> {params.sampler}</div>}
+                            {params.cfgScale && <div className="text-xs"><strong className="block text-muted-foreground">CFG Scale</strong> {params.cfgScale}</div>}
+                            {params.steps && <div className="text-xs"><strong className="block text-muted-foreground">Steps</strong> {params.steps}</div>}
+                            {params.clipSkip && <div className="text-xs"><strong className="block text-muted-foreground">Clip Skip</strong> {params.clipSkip}</div>}
                         </div>
-                    )}
-                </div>
+                         {(params.baseModel || (params.loras && params.loras.length > 0)) && (
+                            <div className="space-y-2 pt-2">
+                                {params.baseModel && <div className="text-xs"><strong className="block text-muted-foreground">Base Model</strong> {params.baseModel}</div>}
+                                {params.loras && params.loras.length > 0 && (
+                                    <div className="space-y-1">
+                                        <strong className="block text-muted-foreground text-xs">LoRAs / Embeddings</strong>
+                                        <div className="flex flex-wrap gap-1">
+                                            {params.loras.map(lora => <Badge key={lora} variant="secondary">{lora}</Badge>)}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
                 <DialogFooter>
                     <DialogClose asChild>
                         <Button variant="outline">{t('close')}</Button>
