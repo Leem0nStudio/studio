@@ -6,3 +6,4 @@ config();
 import './flows/generate-story-flow';
 import './flows/improve-prompt';
 import './flows/translate-text-flow';
+import './flows/generate-image-flow';
