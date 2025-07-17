@@ -4,58 +4,59 @@
 
 @layer base {
   :root {
-    /* Theme: Modern Dark/Gold - based on user's preferred screenshot */
-    --background: 222 47% 11%; /* Dark blue */
-    --foreground: 210 40% 98%; /* Almost white */
+    /* Theme: Retro Pixel Art inspired by Civitai's dark theme */
+    --background: 220 13% 10%; /* Very dark, slightly blue-black */
+    --foreground: 210 20% 95%; /* Light gray, almost white */
 
-    --card: 222 47% 13%;
-    --card-foreground: 210 40% 98%;
+    --card: 220 13% 14%; /* Slightly lighter dark blue for cards */
+    --card-foreground: 210 20% 95%;
 
-    --popover: 222 47% 11%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 220 13% 8%; /* Even darker for popovers */
+    --popover-foreground: 210 20% 95%;
     
-    --primary: 48 94% 52%; /* Gold/Yellow */
-    --primary-foreground: 222 47% 11%;
+    --primary: 188 88% 48%; /* Vibrant Cyan/Blue for primary actions */
+    --primary-foreground: 220 13% 10%;
     
-    --secondary: 217 33% 50%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 220 13% 25%; /* Muted blue-gray */
+    --secondary-foreground: 210 20% 95%;
     
-    --muted: 217 28% 23%;
+    --muted: 220 13% 20%;
     --muted-foreground: 215 20% 65%;
     
-    --accent: 217 33% 50%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 220 13% 25%;
+    --accent-foreground: 210 20% 95%;
 
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 350 88% 55%; /* Vibrant Red for destructive actions */
+    --destructive-foreground: 210 20% 95%;
 
-    --border: 217 28% 23%; /* Darker blue-gray for borders */
-    --input: 217 28% 23%;
-    --ring: 48 94% 52%; /* Gold/Yellow for focus rings */
+    --border: 220 13% 30%;
+    --input: 220 13% 20%;
+    --ring: 188 88% 48%; /* Cyan/Blue for focus rings */
 
-    --radius: 0.5rem;
+    --radius: 0rem; /* Hard edges for pixel art style */
   }
  
   .dark {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
-    --card: 222 47% 13%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222 47% 11%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 48 94% 52%;
-    --primary-foreground: 222 47% 11%;
-    --secondary: 217 33% 50%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 28% 23%;
+    /* The dark theme is the only theme */
+    --background: 220 13% 10%;
+    --foreground: 210 20% 95%;
+    --card: 220 13% 14%;
+    --card-foreground: 210 20% 95%;
+    --popover: 220 13% 8%;
+    --popover-foreground: 210 20% 95%;
+    --primary: 188 88% 48%;
+    --primary-foreground: 220 13% 10%;
+    --secondary: 220 13% 25%;
+    --secondary-foreground: 210 20% 95%;
+    --muted: 220 13% 20%;
     --muted-foreground: 215 20% 65%;
-    --accent: 217 33% 50%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217 28% 23%;
-    --input: 217 28% 23%;
-    --ring: 48 94% 52%;
+    --accent: 220 13% 25%;
+    --accent-foreground: 210 20% 95%;
+    --destructive: 350 88% 55%;
+    --destructive-foreground: 210 20% 95%;
+    --border: 220 13% 30%;
+    --input: 220 13% 20%;
+    --ring: 188 88% 48%;
   }
 }
  
@@ -65,5 +66,6 @@
   }
   body {
     @apply bg-background text-foreground;
+    image-rendering: pixelated; /* Ensures images have a sharp, pixelated look */
   }
 }
