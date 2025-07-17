@@ -23,8 +23,6 @@ export function usePngMetadata() {
             const buffer = new Uint8Array(arrayBuffer);
             const chunks = getchunks(buffer);
             
-            // Find the text chunk containing the generation parameters.
-            // A1111 and others store it in a 'tEXt' chunk with the keyword 'parameters'.
             const paramsChunk = chunks.find(chunk =>
               chunk.name === 'tEXt' && chunk.keyword === 'parameters'
             );
@@ -32,7 +30,7 @@ export function usePngMetadata() {
             if (paramsChunk && typeof paramsChunk.text === 'string') {
               resolve(paramsChunk.text);
             } else {
-              resolve(null); // No parameters chunk found
+              resolve(null);
             }
           } else {
             resolve(null);

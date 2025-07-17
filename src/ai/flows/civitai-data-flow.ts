@@ -3,7 +3,8 @@
 
 /**
  * @fileOverview A flow to fetch image generation metadata from a Civitai URL.
- * This flow does NOT use AI. It directly calls the Civitai API.
+ * This flow implements multiple strategies to find the metadata, as Civitai's API
+ * stores it in different places depending on the image type.
  */
 
 import { z } from 'zod';
@@ -17,6 +18,11 @@ export type CivitaiDataInput = z.infer<typeof CivitaiDataInputSchema>;
 const CivitaiDataOutputSchema = z.custom<GenerationParameters>();
 export type CivitaiDataOutput = z.infer<typeof CivitaiDataOutputSchema>;
 
+/**
+ * Extracts the image ID from a Civitai URL.
+ * @param url The full Civitai URL.
+ * @returns The image ID as a string, or null.
+ */
 function extractImageId(url: string): string | null {
   try {
     const urlObj = new URL(url);
@@ -30,6 +36,11 @@ function extractImageId(url: string): string | null {
   }
 }
 
+/**
+ * Fetches the main details for a specific image ID from the API.
+ * @param imageId The ID of the image to fetch.
+ * @returns The image details object, or null if not found.
+ */
 async function getImageDetails(imageId: string): Promise<any | null> {
     const imageApiUrl = `https://civitai.com/api/v1/images?imageId=${imageId}`;
     try {
@@ -43,6 +54,11 @@ async function getImageDetails(imageId: string): Promise<any | null> {
     }
 }
 
+/**
+ * Fetches the details for a specific post ID from the API.
+ * @param postId The ID of the post to fetch.
+ * @returns The post data object, or null if not found.
+ */
 async function getPostData(postId: string): Promise<any | null> {
     const postApiUrl = `https://civitai.com/api/v1/posts/${postId}`;
     try {
@@ -55,7 +71,11 @@ async function getPostData(postId: string): Promise<any | null> {
     }
 }
 
-
+/**
+ * Fetches the details for a specific model version ID from the API.
+ * @param modelVersionId The ID of the model version to fetch.
+ * @returns The model version data object, or null if not found.
+ */
 async function getModelVersionData(modelVersionId: string): Promise<any | null> {
     const modelVersionApiUrl = `https://civitai.com/api/v1/model-versions/${modelVersionId}`;
     try {
@@ -68,12 +88,17 @@ async function getModelVersionData(modelVersionId: string): Promise<any | null> 
     }
 }
 
-
+/**
+ * Parses the raw 'meta' object from the API into our structured GenerationParameters type.
+ * @param meta The raw meta object.
+ * @param modelName An optional model name to use as the base model.
+ * @returns A structured GenerationParameters object.
+ */
 function parseMeta(meta: any, modelName?: string): GenerationParameters {
     const loraRegex = /<lora:([^:]+):[\d.]+>/g;
     const loras = [];
     let match;
-    // The prompt might not exist in meta, handle that case.
+    
     if (meta.prompt && typeof meta.prompt === 'string') {
         while ((match = loraRegex.exec(meta.prompt)) !== null) {
             loras.push(match[1]);
@@ -94,6 +119,11 @@ function parseMeta(meta: any, modelName?: string): GenerationParameters {
 }
 
 
+/**
+ * Orchestrates the fetching of generation data from a Civitai URL using a multi-strategy approach.
+ * @param input The input object containing the Civitai URL.
+ * @returns A Promise that resolves with the structured GenerationParameters or null.
+ */
 export async function getCivitaiData(input: CivitaiDataInput): Promise<CivitaiDataOutput | null> {
     const imageId = extractImageId(input.url);
     if (!imageId) {
@@ -113,11 +143,13 @@ export async function getCivitaiData(input: CivitaiDataInput): Promise<CivitaiDa
     // Strategy 2: If no direct meta, try to find it via the associated post.
     if (imageDetails.postId) {
         const postData = await getPostData(String(imageDetails.postId));
-        // A post can have multiple images, find the one with our ID and check its meta.
+        
+        // A post can have multiple images. Find the one with our ID and check its meta.
         const imageInPost = postData?.images?.find((img: any) => img.id === Number(imageId));
         if (imageInPost?.meta) {
             return parseMeta(imageInPost.meta, postData?.model?.name);
         }
+        
         // If the specific image in the post has no meta, try the model version associated with the post.
         if (postData?.modelVersionId) {
              const modelVersionData = await getModelVersionData(String(postData.modelVersionId));
@@ -129,10 +161,13 @@ export async function getCivitaiData(input: CivitaiDataInput): Promise<CivitaiDa
     }
 
     // Strategy 3: If no post or post meta, try to find it via the model version on the image.
+    // This is often the case for example images on a model page.
     if (imageDetails.modelVersionId) {
         const modelVersionData = await getModelVersionData(String(imageDetails.modelVersionId));
+        // Find any image in the model version's gallery that has metadata.
         const imageWithMeta = modelVersionData?.images?.find((img: any) => img.meta);
         if (imageWithMeta?.meta) {
+            // Use the model's name from this version data.
             return parseMeta(imageWithMeta.meta, modelVersionData.model?.name);
         }
     }
