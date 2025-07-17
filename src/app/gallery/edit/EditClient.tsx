@@ -27,17 +27,19 @@ function GenerationParamsDisplay({ params, onCopy }: { params: GenerationParamet
     }
     return (
         <Card className="mt-2 text-xs text-muted-foreground">
-            <CardContent className="p-2 space-y-1">
+            <CardContent className="p-2 space-y-2">
                 {params.prompt && (
-                    <div className="flex items-center justify-between">
-                        <div className="truncate">
-                            <strong className="text-foreground">Prompt:</strong>
-                            <p className="truncate">{params.prompt.substring(0, 80)}...</p>
+                    <div className="space-y-1">
+                        <div className="flex items-start justify-between">
+                            <strong className="text-foreground shrink-0 mr-2">Prompt:</strong>
+                            <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => onCopy(params.prompt!)}>
+                                <Copy className="h-3 w-3"/>
+                            </Button>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => onCopy(params.prompt!)}><Copy className="h-3 w-3"/></Button>
+                        <p className="line-clamp-2 leading-snug">{params.prompt}</p>
                     </div>
                 )}
-                <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+                 <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                     {params.seed && <div><strong className="text-foreground">Seed:</strong> {params.seed}</div>}
                     {params.sampler && <div><strong className="text-foreground">Sampler:</strong> {params.sampler}</div>}
                     {params.cfgScale && <div><strong className="text-foreground">CFG:</strong> {params.cfgScale}</div>}
