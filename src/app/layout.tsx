@@ -20,9 +20,8 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Font for Retro Pixel Art style */}
         <link
-          href="https://fonts.googleapis.com/css2?family=VT323&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Jacquard+12&family=Jersey+10&display=swap"
           rel="stylesheet"
         />
       </head>

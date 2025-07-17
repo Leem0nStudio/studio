@@ -21,8 +21,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ['"VT323"', 'monospace'],
-        headline: ['"VT323"', 'monospace'],
+        body: ['"Jersey 10"', 'sans-serif'],
+        headline: ['"Jacquard 12"', 'cursive'],
         code: ['monospace'],
       },
       colors: {
