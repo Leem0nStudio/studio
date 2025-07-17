@@ -132,6 +132,108 @@ const CategorySelection = ({
   );
 };
 
+const SaveStep = ({ 
+    presetName, 
+    setPresetName, 
+    seed, 
+    setSeed, 
+    characterImage, 
+    editablePrompt, 
+    handleEditablePromptChange,
+    handleCopy,
+    handleImprovePrompt,
+    triggerFileSelect,
+    fileInputRef,
+    handleFileChange,
+    isImprovingPrompt,
+    isApiKeyLoaded,
+    isPro,
+    t 
+}) => {
+    
+    const ImproveButton = () => {
+        const button = (
+        <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt || !isApiKeyLoaded || !isPro} className="flex-1">
+            {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} {t('improve')}
+        </Button>
+        );
+
+        if (isPro) {
+            return button;
+        }
+
+        return (
+            <TooltipProvider>
+                <Tooltip>
+                <TooltipTrigger asChild>
+                    <div className="flex-1">{button}</div>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p className="flex items-center gap-2"><Award className="h-4 w-4 text-primary" /> {t('proFeature')}</p>
+                </TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
+        );
+    };
+
+    return (
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-xs uppercase text-muted-foreground">{t('characterName')}</label>
+            <Input 
+                value={presetName}
+                onChange={(e) => setPresetName(e.target.value)}
+                placeholder={t('characterNamePlaceholder')}
+                className="!text-sm"
+            />
+          </div>
+          <div className="space-y-2">
+              <label className="text-xs uppercase text-muted-foreground">{t('imageSeed')}</label>
+              <Input
+                  value={seed}
+                  onChange={(e) => setSeed(e.target.value)}
+                  placeholder={t('imageSeedPlaceholder')}
+                  className="!text-sm"
+              />
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs uppercase text-muted-foreground">{t('characterImage')}</label>
+            <Card className="border-3">
+                <CardContent className="p-4 flex items-center justify-center min-h-[150px] relative aspect-square">
+                    {characterImage?.url ? (
+                        <img src={characterImage.url} alt="Character" className="object-contain h-full w-full"/>
+                    ) : (
+                        <div className="text-center text-muted-foreground text-xs">
+                            <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
+                            <p>{t('noImage')}</p>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+            <Button variant="outline" size="sm" className="w-full" onClick={triggerFileSelect}>
+                <Upload className="mr-2 h-4 w-4"/> {t('uploadImage')}
+            </Button>
+          </div>
+          <div className="space-y-2">
+              <label className="text-xs uppercase text-muted-foreground">{t('promptPreview')}</label>
+              <Textarea 
+                value={editablePrompt} 
+                onChange={handleEditablePromptChange}
+                rows={4} 
+                className="!text-sm" 
+              />
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => handleCopy(editablePrompt)} className="flex-1">
+                  <Copy className="h-4 w-4 mr-1" /> {t('copy')}
+                </Button>
+                <ImproveButton />
+              </div>
+          </div>
+        </div>
+    );
+};
+
 
 export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions: GenderCharacterOptions, nsfwOptions: GenderCharacterOptions }) {
   const { t, setLanguage, currentLanguage } = useI18n();
@@ -283,88 +385,27 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
 
   const progressValue = ((step + 1) / wizardSteps.length) * 100;
 
-  const ImproveButton = () => {
-    const button = (
-      <Button size="sm" variant="outline" onClick={handleImprovePrompt} disabled={isImprovingPrompt || !isApiKeyLoaded || !isPro} className="flex-1">
-        {isImprovingPrompt ? <Loader className="animate-spin h-4 w-4 mr-1" /> : <Sparkles className="h-4 w-4 mr-1" />} {t('improve')}
-      </Button>
-    );
-
-    if (isPro) {
-      return button;
-    }
-
-    return (
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div className="flex-1">{button}</div>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p className="flex items-center gap-2"><Award className="h-4 w-4 text-primary" /> {t('proFeature')}</p>
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    );
-  };
-
   const renderStepContent = () => {
     if (step === 3) {
       return (
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="text-xs uppercase text-muted-foreground">{t('characterName')}</label>
-            <Input 
-                value={presetName}
-                onChange={(e) => setPresetName(e.target.value)}
-                placeholder={t('characterNamePlaceholder')}
-                className="!text-sm"
-            />
-          </div>
-          <div className="space-y-2">
-              <label className="text-xs uppercase text-muted-foreground">{t('imageSeed')}</label>
-              <Input
-                  value={seed}
-                  onChange={(e) => setSeed(e.target.value)}
-                  placeholder={t('imageSeedPlaceholder')}
-                  className="!text-sm"
-              />
-          </div>
-          <div className="space-y-2">
-            <label className="text-xs uppercase text-muted-foreground">{t('characterImage')}</label>
-            <Card>
-                <CardContent className="p-4 flex items-center justify-center min-h-[150px] relative aspect-square">
-                    {characterImage?.url ? (
-                        <img src={characterImage.url} alt="Character" className="object-contain h-full w-full"/>
-                    ) : (
-                        <div className="text-center text-muted-foreground text-xs">
-                            <ImageIcon className="mx-auto mb-2 h-8 w-8"/>
-                            <p>{t('noImage')}</p>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
-            <Button variant="outline" size="sm" className="w-full" onClick={triggerFileSelect}>
-                <Upload className="mr-2 h-4 w-4"/> {t('uploadImage')}
-            </Button>
-          </div>
-          <div className="space-y-2">
-              <label className="text-xs uppercase text-muted-foreground">{t('promptPreview')}</label>
-              <Textarea 
-                value={editablePrompt} 
-                onChange={handleEditablePromptChange}
-                rows={4} 
-                className="!text-sm" 
-              />
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => handleCopy(editablePrompt)} className="flex-1">
-                  <Copy className="h-4 w-4 mr-1" /> {t('copy')}
-                </Button>
-                <ImproveButton />
-              </div>
-          </div>
-        </div>
+        <SaveStep
+            presetName={presetName}
+            setPresetName={setPresetName}
+            seed={seed}
+            setSeed={setSeed}
+            characterImage={characterImage}
+            editablePrompt={editablePrompt}
+            handleEditablePromptChange={handleEditablePromptChange}
+            handleCopy={handleCopy}
+            handleImprovePrompt={handleImprovePrompt}
+            triggerFileSelect={triggerFileSelect}
+            fileInputRef={fileInputRef}
+            handleFileChange={handleFileChange}
+            isImprovingPrompt={isImprovingPrompt}
+            isApiKeyLoaded={isApiKeyLoaded}
+            isPro={isPro}
+            t={t}
+        />
       );
     }
 
@@ -417,7 +458,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   return (
     <main className="bg-background text-foreground min-h-screen font-body">
       <div className="container mx-auto max-w-2xl h-screen flex flex-col p-4">
-        <header className="flex items-center justify-between py-2 border-b shrink-0">
+        <header className="flex flex-wrap items-center justify-between gap-2 py-2 border-b shrink-0">
           <div className="flex items-center gap-2">
             <Link href="/gallery">
               <Button variant="ghost" size="icon"><ArrowLeft/></Button>
@@ -447,7 +488,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                  <ScrollArea className="max-h-60 pr-4 -mr-4">
                   <div className="space-y-2">
                     {presets.length > 0 ? presets.map((preset) => (
-                      <div key={preset.name} className="flex items-center justify-between p-2 border rounded bg-card">
+                      <div key={preset.name} className="flex items-center justify-between p-2 border-3 rounded bg-card">
                         <span className="text-sm truncate pr-2">{preset.name}</span>
                         <div className="flex gap-2">
                           <DialogClose asChild>
