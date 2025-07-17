@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { Preset } from '@/lib/types';
+import type { PublicPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Languages, LogIn, User, AlertTriangle } from 'lucide-react';
@@ -10,7 +10,7 @@ import { useAuth, isFirebaseConfigured, firestore } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CharacterCard, ViewDetailsButton } from '@/components/character/CharacterCard';
 import { useCollectionData } from 'react-firebase-hooks/firestore';
-import { collection, query, where, limit } from 'firebase/firestore';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { useMemo } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -43,10 +43,10 @@ function FeedError({ error, t }: { error: Error; t: (key: string, options?: any)
 }
 
 // --- Sub-component for displaying content ---
-function FeedContent({ presets, t }: { presets: Preset[]; t: (key: string, options?: any) => string }) {
-  const validPresets = presets.filter(p => p && p.id);
+function FeedContent({ posts, t }: { posts: PublicPost[]; t: (key: string, options?: any) => string }) {
+  const validPosts = posts.filter(p => p && p.id);
 
-  if (validPresets.length === 0) {
+  if (validPosts.length === 0) {
     return (
       <div className="text-center py-16 border-3 border-dashed border-border">
         <h2 className="text-xl uppercase">{t('noPublicCharacters')}</h2>
@@ -57,9 +57,19 @@ function FeedContent({ presets, t }: { presets: Preset[]; t: (key: string, optio
 
   return (
     <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
-      {validPresets.map(preset => (
-        <CharacterCard key={preset.id} preset={preset}>
-          <ViewDetailsButton presetId={preset.id!} t={t} />
+      {validPosts.map(post => (
+        // We can reuse CharacterCard, but we need to adapt the PublicPost to the Preset-like structure it expects
+        <CharacterCard 
+            key={post.id} 
+            preset={{
+                id: post.originalPresetId,
+                name: post.title,
+                images: [{ url: post.imageUrl, config: {}, seed: '' }], // Adapt post to what card expects
+            }}
+            authorName={post.authorName}
+            postDescription={post.description}
+        >
+          <ViewDetailsButton presetId={post.originalPresetId!} t={t} />
         </CharacterCard>
       ))}
     </div>
@@ -72,12 +82,13 @@ export default function FeedClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { user, loading: authLoading } = useAuth();
 
-  const presetsQuery = useMemo(() => {
+  // Query the new `public-feed` collection
+  const postsQuery = useMemo(() => {
     if (!firestore) return undefined;
-    return query(collection(firestore, 'presets'), where('isPublic', '==', true), limit(20));
+    return query(collection(firestore, 'public-feed'), orderBy('createdAt', 'desc'), limit(20));
   }, []);
 
-  const [presets, presetsLoading, error] = useCollectionData(presetsQuery, {
+  const [posts, postsLoading, error] = useCollectionData(postsQuery, {
     idField: 'id',
   });
 
@@ -85,7 +96,7 @@ export default function FeedClient() {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   };
 
-  const isLoading = (isFirebaseConfigured && authLoading) || presetsLoading;
+  const isLoading = (isFirebaseConfigured && authLoading) || postsLoading;
 
   return (
     <div className="container mx-auto max-w-7xl p-4 font-body">
@@ -119,7 +130,7 @@ export default function FeedClient() {
         ) : error ? (
           <FeedError error={error} t={t} />
         ) : (
-          <FeedContent presets={(presets as Preset[]) || []} t={t} />
+          <FeedContent posts={(posts as PublicPost[]) || []} t={t} />
         )}
       </main>
     </div>

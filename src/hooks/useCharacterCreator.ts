@@ -222,7 +222,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
     const trimmedName = presetName.trim();
     
     const imageToSave: CharacterImage = { 
-        url: characterImage?.url || `https://placehold.co/400x400.png?text=${encodeURIComponent(trimmedName)}`,
+        url: characterImage?.url || `https://placehold.co/400x500.png?text=${encodeURIComponent(trimmedName)}`,
         config,
         seed 
     };
@@ -257,7 +257,6 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
             baseConfig: config,
             images: [imageToSave],
             story: '',
-            isPublic: false
         };
         await addPreset(newPreset);
         toast({ title: t('toastCharacterSaved'), description: t('toastCharacterSavedDesc', { name: trimmedName }) });

@@ -7,11 +7,13 @@ import { ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface CharacterCardProps extends React.HTMLAttributes<HTMLDivElement> {
-  preset: Preset;
+  preset: Partial<Preset> & { name: string; images: { url: string }[] };
+  authorName?: string;
+  postDescription?: string;
   children?: React.ReactNode;
 }
 
-export function CharacterCard({ preset, children, ...props }: CharacterCardProps) {
+export function CharacterCard({ preset, authorName, postDescription, children, ...props }: CharacterCardProps) {
   const primaryImage = preset.images && preset.images.length > 0 ? preset.images[0].url : null;
   const hasImages = !!primaryImage;
   
@@ -33,6 +35,8 @@ export function CharacterCard({ preset, children, ...props }: CharacterCardProps
 
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 transition-opacity duration-300 opacity-100 group-hover:opacity-0">
           <h3 className="text-sm font-medium leading-none tracking-tight uppercase text-primary-foreground drop-shadow-lg">{preset.name}</h3>
+          {authorName && <p className="text-xs text-muted-foreground/80 mt-1">by {authorName}</p>}
+          {postDescription && <p className="text-xs text-primary-foreground/90 mt-2 line-clamp-2">{postDescription}</p>}
       </div>
       
       {children && (

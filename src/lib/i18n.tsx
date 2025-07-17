@@ -54,10 +54,7 @@ const translations = {
     'signInPromptDesc': 'Sign in to begin creating and managing your characters.',
     'myDashboard': 'My Dashboard',
     'viewDetails': 'View Details',
-    'public': 'public',
-    'private': 'private',
-    'makePublic': 'Share to Community Feed',
-    'makePrivate': 'Remove from Community Feed',
+    'publish': 'Publish',
     'loading': 'Loading',
     'areYouSure': 'Are you sure?',
     'areYouSureDesc': 'This will permanently delete the character "{name}". This action cannot be undone.',
@@ -81,8 +78,8 @@ const translations = {
     'characterGalleryDescription': 'View, manage, and generate stories for your saved characters.',
     'profileDescription': 'Manage your account, data packs, and API keys.',
     'communityFeed': 'Community Feed',
-    'noPublicCharacters': 'No Public Characters Found',
-    'noPublicCharactersDesc': 'Be the first to share a character with the community!',
+    'noPublicCharacters': 'The Community Feed is Quiet...',
+    'noPublicCharactersDesc': 'Be the first to publish a character!',
     'backToFeed': 'Back to Feed',
 
     // Creator Page
@@ -126,7 +123,7 @@ const translations = {
     'regenerateStory': 'Regenerate Story',
     'generateStory': 'Generate Story',
     'writingStory': 'Writing a story...',
-    'translating': 'Translating...',
+    'translating': 'Traduciendo...',
     'exportCharacter': 'Export: {name}',
     'exportCharacterDesc': 'Copy this string to share or back up your character.',
     'copyToClipboard': 'Copy to Clipboard',
@@ -137,6 +134,12 @@ const translations = {
     'allCharacters': 'All',
     'noCharactersInCollection': 'No Characters in this Collection',
     'noCharactersInCollectionDesc': 'You have not added any characters to the "{collection}" collection yet.',
+    'publishToFeed': 'Publish "{name}" to the Feed',
+    'publishToFeedDesc': 'Add a title and description for your public post. Choose a featured image.',
+    'postTitle': 'Post Title',
+    'postDescription': 'Description (Optional)',
+    'postDescriptionPlaceholder': 'Say something about your character...',
+    'selectFeaturedImage': 'Select Featured Image',
 
 
     // Edit Page
@@ -238,8 +241,10 @@ const translations = {
     'toastCharacterSaved': 'Character Saved!',
     'toastCharacterSavedDesc': '"{name}" has been saved.',
     'toastCharacterRandomized': 'Character randomized!',
-    'toastPublicStatusChanged': 'Visibility Changed',
-    'toastPublicStatusChangedDesc': '"{name}" is now {status}.'
+    'toastPublishSuccess': 'Published!',
+    'toastPublishSuccessDesc': '"{name}" is now live on the community feed.',
+    'toastPublishError': 'Title and featured image are required to publish.',
+    'toastPublishFailed': 'Publishing failed. Please try again.',
   },
   es: {
     // General
@@ -289,10 +294,7 @@ const translations = {
     'signInPromptDesc': 'Inicia sesión para comenzar a crear y gestionar tus personajes.',
     'myDashboard': 'Mi Panel',
     'viewDetails': 'Ver Detalles',
-    'public': 'público',
-    'private': 'privado',
-    'makePublic': 'Compartir en el Feed de la Comunidad',
-    'makePrivate': 'Quitar del Feed de la Comunidad',
+    'publish': 'Publicar',
     'loading': 'Cargando',
     'areYouSure': '¿Estás seguro?',
     'areYouSureDesc': 'Esto eliminará permanentemente el personaje "{name}". Esta acción no se puede deshacer.',
@@ -316,8 +318,8 @@ const translations = {
     'characterGalleryDescription': 'Visualiza, gestiona y genera historias para tus personajes guardados.',
     'profileDescription': 'Gestiona tu cuenta, paquetes de datos y claves de API.',
     'communityFeed': 'Feed de la Comunidad',
-    'noPublicCharacters': 'No se Encontraron Personajes Públicos',
-    'noPublicCharactersDesc': '¡Sé el primero en compartir un personaje con la comunidad!',
+    'noPublicCharacters': 'El Feed de la Comunidad está en Calma...',
+    'noPublicCharactersDesc': '¡Sé el primero en publicar un personaje!',
     'backToFeed': 'Volver al Feed',
 
     // Creator Page
@@ -372,6 +374,12 @@ const translations = {
     'allCharacters': 'Todos',
     'noCharactersInCollection': 'No hay Personajes en esta Colección',
     'noCharactersInCollectionDesc': 'Aún no has añadido personajes a la colección "{collection}".',
+    'publishToFeed': 'Publicar "{name}" en el Feed',
+    'publishToFeedDesc': 'Añade un título y descripción para tu publicación. Elige una imagen destacada.',
+    'postTitle': 'Título de la Publicación',
+    'postDescription': 'Descripción (Opcional)',
+    'postDescriptionPlaceholder': 'Escribe algo sobre tu personaje...',
+    'selectFeaturedImage': 'Selecciona la Imagen Destacada',
 
     // Edit Page
     'editCharacter': 'Editar Personaje',
@@ -472,8 +480,10 @@ const translations = {
     'toastCharacterSaved': '¡Personaje Guardado!',
     'toastCharacterSavedDesc': '"{name}" ha sido guardado.',
     'toastCharacterRandomized': '¡Personaje aleatorizado!',
-    'toastPublicStatusChanged': 'Visibilidad Cambiada',
-    'toastPublicStatusChangedDesc': '"{name}" ahora es {status}.'
+    'toastPublishSuccess': '¡Publicado!',
+    'toastPublishSuccessDesc': '"{name}" ahora está disponible en el feed de la comunidad.',
+    'toastPublishError': 'El título y la imagen destacada son obligatorios para publicar.',
+    'toastPublishFailed': 'La publicación falló. Por favor, inténtalo de nuevo.',
   },
 };
 

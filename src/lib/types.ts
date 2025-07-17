@@ -43,7 +43,6 @@ export interface Preset {
   baseConfig: CharacterConfiguration;
   images: CharacterImage[];
   story?: string;
-  isPublic?: boolean;
   collection?: string;
 }
 
@@ -54,4 +53,17 @@ export interface DataPack {
     yamlContent: string;
     type?: 'free' | 'premium';
     coverImage?: string; // Add cover image field
+}
+
+// New type for documents in the `public-feed` collection
+export interface PublicPost {
+  id?: string;
+  title: string;
+  description?: string;
+  imageUrl: string;
+  originalPresetId: string;
+  authorId: string;
+  authorName: string;
+  characterData: Preset; // Embed a snapshot of the character data
+  createdAt: any; // Firestore Server Timestamp
 }

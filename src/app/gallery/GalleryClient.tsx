@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
-import type { Preset } from '@/lib/types';
+import type { Preset, CharacterImage, PublicPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -18,7 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
+import { useAuth, isFirebaseConfigured, firestore } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { CharacterCard } from '@/components/character/CharacterCard';
 import { useRouter } from 'next/navigation';
@@ -27,6 +27,10 @@ import { TikTokIcon, InstagramIcon, XIcon } from '@/components/ui/social-icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useProStatus } from '@/hooks/useProStatus';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
     const { toast } = useToast();
@@ -249,7 +253,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
             </SelectContent>
           </Select>
           <Button onClick={handleTranslateStory} disabled={isTranslating || !isLoaded || !apiKey || !isPro} size="sm" variant="outline" className="flex-1 h-9">
-            {isTranslating ? <Loader className="animate-spin h-4 w-4" /> : t('translate')}
+            {isTranslating ? <Loader className="h-4 w-4" /> : t('translate')}
           </Button>
         </div>
       )}
@@ -263,94 +267,123 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   );
 }
 
-function ExportDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
+function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key: string, options?: any) => string; }) {
   const { toast } = useToast();
-  const exportString = btoa(encodeURIComponent(JSON.stringify(preset)));
+  const [title, setTitle] = useState(preset.name);
+  const [description, setDescription] = useState('');
+  const [selectedImageUrl, setSelectedImageUrl] = useState(preset.images?.[0]?.url || '');
+  const [isPublishing, setIsPublishing] = useState(false);
 
-  const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast({ title: t('toastCopied') });
+  useEffect(() => {
+    if (preset.images && preset.images.length > 0) {
+      setSelectedImageUrl(preset.images[0].url);
+    }
+  }, [preset]);
+
+  const handlePublish = async () => {
+    if (!title.trim() || !selectedImageUrl) {
+      toast({
+        title: t('error'),
+        description: t('toastPublishError'),
+        variant: 'destructive',
+      });
+      return;
+    }
+    setIsPublishing(true);
+    try {
+      const postData: Omit<PublicPost, 'id'> = {
+        title,
+        description,
+        imageUrl: selectedImageUrl,
+        originalPresetId: preset.id!,
+        authorId: user.uid,
+        authorName: user.displayName || 'Anonymous',
+        characterData: preset, // Embed a snapshot of the character data
+        createdAt: serverTimestamp(),
+      };
+
+      await addDoc(collection(firestore!, 'public-feed'), postData);
+
+      toast({
+        title: t('success'),
+        description: t('toastPublishSuccess', { name: title }),
+      });
+      
+      // The DialogClose will be handled by the parent component
+    } catch (error) {
+      console.error("Publishing failed:", error);
+      toast({
+        title: t('error'),
+        description: t('toastPublishFailed'),
+        variant: 'destructive',
+      });
+    } finally {
+      setIsPublishing(false);
+    }
   };
 
   return (
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>{t('exportCharacter', { name: preset.name })}</DialogTitle>
-        <DialogDescription>{t('exportCharacterDesc')}</DialogDescription>
+        <DialogTitle>{t('publishToFeed', { name: preset.name })}</DialogTitle>
+        <DialogDescription>{t('publishToFeedDesc')}</DialogDescription>
       </DialogHeader>
-      <Textarea readOnly value={exportString} rows={6} className="font-mono !text-xs" />
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="post-title">{t('postTitle')}</Label>
+          <Input id="post-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="post-description">{t('postDescription')}</Label>
+          <Textarea id="post-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('postDescriptionPlaceholder')} />
+        </div>
+        <div className="space-y-2">
+          <Label>{t('selectFeaturedImage')}</Label>
+          <div className="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto">
+            {preset.images.map((image, index) => (
+              <div
+                key={index}
+                className={cn(
+                  'cursor-pointer aspect-square border-2 p-1',
+                  selectedImageUrl === image.url ? 'border-primary' : 'border-transparent'
+                )}
+                onClick={() => setSelectedImageUrl(image.url)}
+              >
+                <img src={image.url} alt={`Image ${index + 1}`} className="object-cover w-full h-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
       <DialogFooter>
-        <Button onClick={() => handleCopy(exportString)} className="w-full">
-          <Copy className="mr-2 h-4 w-4" /> {t('copyToClipboard')}
-        </Button>
+        <DialogClose asChild>
+          <Button variant="outline">{t('cancel')}</Button>
+        </DialogClose>
+        <DialogClose asChild>
+            <Button onClick={handlePublish} disabled={isPublishing}>
+              {isPublishing && <Loader className="mr-2 h-4 w-4 animate-spin" />}
+              {t('publish')}
+            </Button>
+        </DialogClose>
       </DialogFooter>
     </DialogContent>
   );
 }
 
-function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: (key: string) => string }) {
-    const { toast } = useToast();
-    const [importString, setImportString] = useState('');
-
-    const handleImport = () => {
-        if (!importString.trim()) {
-            toast({ title: t('error'), description: t('toastImportErrorEmpty'), variant: "destructive" });
-            return;
-        }
-        try {
-            const decodedString = decodeURIComponent(atob(importString));
-            const preset = JSON.parse(decodedString) as Preset;
-            
-            if (preset.name && preset.baseConfig) {
-                onImport(preset);
-                toast({ title: t('toastImportSuccess'), description: t('toastImportSuccessDesc', { name: preset.name }) });
-            } else {
-                throw new Error("Invalid preset format.");
-            }
-        } catch (error) {
-            console.error("Import failed:", error);
-            toast({ title: t('error'), description: t('toastImportFailed'), variant: "destructive" });
-        }
-    };
-
-    return (
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>{t('importCharacter')}</DialogTitle>
-                <DialogDescription>{t('importCharacterDesc')}</DialogDescription>
-            </DialogHeader>
-            <Textarea 
-                value={importString}
-                onChange={(e) => setImportString(e.target.value)}
-                placeholder={t('importCharacterPlaceholder')}
-                rows={6} 
-                className="font-mono !text-xs" 
-            />
-            <DialogFooter>
-                <DialogClose asChild>
-                    <Button variant="outline">{t('cancel')}</Button>
-                </DialogClose>
-                 <DialogClose asChild>
-                    <Button onClick={handleImport}>{t('import')}</Button>
-                 </DialogClose>
-            </DialogFooter>
-        </DialogContent>
-    );
-}
 
 function GalleryCharacterActions({
     preset,
+    user,
     onDelete,
     onEdit,
-    onTogglePublic,
     onLoadInCreator,
     onStoryUpdate,
     t
   }: {
     preset: Preset;
+    user: any;
     onDelete: (id: string) => void;
     onEdit: (id: string) => void;
-    onTogglePublic: (preset: Preset) => void;
     onLoadInCreator: (id: string) => void;
     onStoryUpdate: (id: string, story: string) => void;
     t: (key: string, options?: any) => string;
@@ -410,12 +443,11 @@ function GalleryCharacterActions({
             action: () => onLoadInCreator(preset.id!),
         },
         {
-            id: 'togglePublic',
+            id: 'publish',
             icon: Globe,
-            title: preset.isPublic ? t('makePrivate') : t('makePublic'),
-            dialog: false,
-            action: () => onTogglePublic(preset),
-            className: preset.isPublic ? 'text-primary' : '',
+            title: t('publish'),
+            dialog: true,
+            content: <PublishDialog preset={preset} user={user} t={t} />,
             disabled: !isFirebaseConfigured,
         },
         {
@@ -507,23 +539,11 @@ export default function GalleryClient() {
         updatePreset({ ...preset, story: newStory });
     }
   };
-  
-  const handleTogglePublic = (preset: Preset) => {
-    if (!isFirebaseConfigured) {
-        toast({ title: t('error'), description: 'This feature is only available in cloud mode.', variant: 'destructive' });
-        return;
-    }
-    const updatedPreset = { ...preset, isPublic: !preset.isPublic };
-    updatePreset(updatedPreset).then(() => {
-      toast({
-        title: t('toastPublicStatusChanged'),
-        description: t('toastPublicStatusChangedDesc', { name: preset.name, status: updatedPreset.isPublic ? t('public') : t('private') })
-      });
-    });
-  };
 
   const handleImportPreset = (newPreset: Preset) => {
-    addPreset(newPreset);
+    // Remove isPublic flag if it exists from older versions
+    const { isPublic, ...rest } = newPreset;
+    addPreset(rest);
     toast({ title: t('toastImportSuccess'), description: t('toastImportSuccessDesc', { name: newPreset.name }) });
   };
   
@@ -581,9 +601,9 @@ export default function GalleryClient() {
             >
                 <GalleryCharacterActions
                     preset={preset}
+                    user={user}
                     onDelete={handleDeletePreset}
                     onEdit={handleEditCharacter}
-                    onTogglePublic={handleTogglePublic}
                     onLoadInCreator={handleLoadImageInCreator}
                     onStoryUpdate={handleStoryUpdate}
                     t={t}
@@ -652,3 +672,54 @@ export default function GalleryClient() {
     </div>
   );
 }
+
+function ImportDialog({ onImport, t }: { onImport: (preset: Preset) => void, t: (key: string) => string }) {
+    const { toast } = useToast();
+    const [importString, setImportString] = useState('');
+
+    const handleImport = () => {
+        if (!importString.trim()) {
+            toast({ title: t('error'), description: t('toastImportErrorEmpty'), variant: "destructive" });
+            return;
+        }
+        try {
+            const decodedString = decodeURIComponent(atob(importString));
+            const preset = JSON.parse(decodedString) as Preset;
+            
+            if (preset.name && preset.baseConfig) {
+                onImport(preset);
+                toast({ title: t('toastImportSuccess'), description: t('toastImportSuccessDesc', { name: preset.name }) });
+            } else {
+                throw new Error("Invalid preset format.");
+            }
+        } catch (error) {
+            console.error("Import failed:", error);
+            toast({ title: t('error'), description: t('toastImportFailed'), variant: "destructive" });
+        }
+    };
+
+    return (
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>{t('importCharacter')}</DialogTitle>
+                <DialogDescription>{t('importCharacterDesc')}</DialogDescription>
+            </DialogHeader>
+            <Textarea 
+                value={importString}
+                onChange={(e) => setImportString(e.target.value)}
+                placeholder={t('importCharacterPlaceholder')}
+                rows={6} 
+                className="font-mono !text-xs" 
+            />
+            <DialogFooter>
+                <DialogClose asChild>
+                    <Button variant="outline">{t('cancel')}</Button>
+                </DialogClose>
+                 <DialogClose asChild>
+                    <Button onClick={handleImport}>{t('import')}</Button>
+                 </DialogClose>
+            </DialogFooter>
+        </DialogContent>
+    );
+}
+

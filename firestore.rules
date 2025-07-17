@@ -1,38 +1,38 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // --- Presets Collection ---
-    // Presets are the character configurations.
-    match /presets/{presetId} {
-      // Allow anyone to read a preset if it is public.
-      allow get: if resource.data.isPublic == true;
-      // Allow anyone to list public presets. The query must be constrained in client code.
-      allow list: if true;
-
-      // Allow users to create, update, and delete their own presets.
-      allow write: if request.auth != null && request.auth.uid == request.resource.data.userId;
-    }
-
-    // --- Users Collection ---
-    // User profile data.
+  
+    // USERS: Users can only read/write their own profile document.
     match /users/{userId} {
-      // A user can only read and write their own profile data.
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null;
     }
 
-    // --- DataPacks Collection ---
-    // Custom data packs uploaded by users.
+    // PRESETS: Users can only manage their own characters.
+    // Reading is disallowed by default, ensuring privacy.
+    match /presets/{presetId} {
+      allow read, create, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+    
+    // PUBLIC-FEED: Anyone can read. Only authenticated users can create.
+    // Posts are immutable (no updates/deletes) for simplicity.
+    match /public-feed/{postId} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update, delete: if false; 
+    }
+    
+    // DATAPACKS: Users can manage their own datapacks.
     match /datapacks/{packId} {
-        // A user can only read and write their own data packs.
-        allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
+       allow read, create, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
     }
 
-    // --- Subscriptions Collection (for future use) ---
-    // Manages user subscriptions (e.g., Pro status).
-    match /subscriptions/{subId} {
-        // A user can only read and manage their own subscription.
-        allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
+    // SUBSCRIPTIONS: This is a placeholder for a future subscription system.
+    // For now, only the user can see their own subscription status.
+    match /subscriptions/{userId} {
+       allow read: if request.auth != null && request.auth.uid == userId;
+       allow write: if false; // Should be managed by a secure backend process
     }
   }
 }
