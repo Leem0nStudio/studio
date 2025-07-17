@@ -74,7 +74,7 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div>
+        <div className="relative">
           <Carousel className="w-full">
             <CarouselContent>
               {character.images && character.images.length > 0 ? (
@@ -99,8 +99,8 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
             </CarouselContent>
             {character.images && character.images.length > 1 && (
                 <>
-                    <CarouselPrevious className="absolute left-2" />
-                    <CarouselNext className="absolute right-2" />
+                    <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2" />
+                    <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2" />
                 </>
             )}
           </Carousel>
