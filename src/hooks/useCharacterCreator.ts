@@ -66,22 +66,27 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
       updateUserData({ contentMode: mode });
       // When switching modes, clear any selections that are no longer valid.
       const currentOptions = mode === 'sfw' ? sfwOptions : nsfwOptions;
-      const newConfig = {...config};
+      const newConfig: CharacterConfiguration = {...config};
       Object.keys(newConfig).forEach(category => {
+          if (category === 'Gender') return;
+
           const selections = Array.isArray(newConfig[category]) ? newConfig[category] as string[] : [newConfig[category] as string];
+          
           const validSelections = selections.filter(selection => {
-              const allOptionsForCategory = [
-                  ...currentOptions.Common[category] || [],
-                  ...currentOptions.Male[category] || [],
-                  ...currentOptions.Female[category] || [],
-              ];
-              return allOptionsForCategory.includes(selection);
+              if (!selection || selection.trim() === '') return true; // Keep "None" selection
+
+              const allOptionsForCategory = new Set([
+                  ...(currentOptions.Common[category] || []),
+                  ...(currentOptions.Male[category] || []),
+                  ...(currentOptions.Female[category] || []),
+              ]);
+              return allOptionsForCategory.has(selection);
           });
           
           if (Array.isArray(newConfig[category])) {
               newConfig[category] = validSelections;
           } else {
-              newConfig[category] = validSelections[0] || ' ';
+              newConfig[category] = validSelections.length > 0 ? validSelections[0] : ' ';
           }
       });
       setConfig(newConfig);
