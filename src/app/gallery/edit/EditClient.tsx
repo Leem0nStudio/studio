@@ -171,11 +171,15 @@ export default function EditClient() {
             toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive' });
             return;
         }
+        if (!apiKey) {
+            toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive' });
+            return;
+        }
 
         // Analyze each image for NSFW content before saving
         const analyzedImages = await Promise.all(
             images.map(async (image) => {
-                const { isNsfw } = await analyzeCharacterTags(image.config);
+                const { isNsfw } = await analyzeCharacterTags({characterConfig: image.config, apiKey});
                 return { ...image, isNsfw };
             })
         );
@@ -245,13 +249,17 @@ export default function EditClient() {
     };
 
     const handleImprovePrompt = async () => {
+        if (!apiKey) {
+            toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive' });
+            return;
+        }
         if (!isPro) {
             toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive' });
             return;
         }
         setIsImproving(true);
         try {
-            const result = await improvePrompt({ prompt: editingPrompt });
+            const result = await improvePrompt({ prompt: editingPrompt, apiKey });
             if (result.refinedPrompt?.trim()) {
                 setEditingPrompt(result.refinedPrompt);
                 toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc') });
@@ -306,7 +314,7 @@ export default function EditClient() {
 
         setIsImporting(true);
         try {
-            const { imageUrl, ...params } = await getImageData({ url: civitaiUrl });
+            const { imageUrl, ...params } = await getImageData({ url: civitaiUrl, apiKey });
             
             setImages(currentImages => {
                 const newImages = [...currentImages];

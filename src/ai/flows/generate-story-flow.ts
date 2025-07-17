@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A Genkit flow for generating a character's story/biography.
@@ -7,13 +8,14 @@
  * - GenerateStoryOutput - The return type for the generateStory function.
  */
 import {z} from 'zod';
-import {ai} from '@/ai/genkit';
+import { getAiClient } from '@/ai/genkit';
 
 const GenerateStoryInputSchema = z.object({
   prompt: z.string().describe('The character prompt to generate a story from.'),
   characterName: z
     .string()
     .describe("The character's name to use in the story."),
+  apiKey: z.string(),
 });
 export type GenerateStoryInput = z.infer<typeof GenerateStoryInputSchema>;
 
@@ -24,9 +26,16 @@ const GenerateStoryOutputSchema = z.object({
 });
 export type GenerateStoryOutput = z.infer<typeof GenerateStoryOutputSchema>;
 
-const generateStoryPrompt = ai.definePrompt({
+const promptSchema = z.object({
+  prompt: z.string().describe('The character prompt to generate a story from.'),
+  characterName: z
+    .string()
+    .describe("The character's name to use in the story."),
+});
+
+const generateStoryPromptDef = {
   name: 'generateStoryPrompt',
-  inputSchema: GenerateStoryInputSchema,
+  inputSchema: promptSchema,
   outputSchema: GenerateStoryOutputSchema,
   model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are a creative writer and storyteller. Based on the following character description, write a compelling and imaginative biography for them.
@@ -35,22 +44,14 @@ const generateStoryPrompt = ai.definePrompt({
 
     Character Description: {{{prompt}}}
     `,
-});
-
-const generateStoryFlow = ai.defineFlow(
-  {
-    name: 'generateStoryFlow',
-    inputSchema: GenerateStoryInputSchema,
-    outputSchema: GenerateStoryOutputSchema,
-  },
-  async (input) => {
-    const {output} = await generateStoryPrompt(input);
-    return output!;
-  }
-)
+};
 
 export async function generateStory(
   input: GenerateStoryInput
 ): Promise<GenerateStoryOutput> {
-  return generateStoryFlow(input);
+  const ai = getAiClient(input.apiKey);
+  const generateStoryPrompt = ai.definePrompt(generateStoryPromptDef);
+
+  const {output} = await generateStoryPrompt(input);
+  return output!;
 }

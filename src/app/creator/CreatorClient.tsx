@@ -347,13 +347,17 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
 
 
   const handleImprovePrompt = async () => {
+    if (!apiKey) {
+      toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+      return;
+    }
     if (!isPro) {
       toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
       return;
     }
     setIsImprovingPrompt(true);
     try {
-      const result = await improvePrompt({ prompt: editablePrompt });
+      const result = await improvePrompt({ prompt: editablePrompt, apiKey });
       if (result.refinedPrompt?.trim()) {
         setEditablePrompt(result.refinedPrompt);
         toast({ title: t('toastPromptImproved'), description: t('toastPromptImprovedDesc')});

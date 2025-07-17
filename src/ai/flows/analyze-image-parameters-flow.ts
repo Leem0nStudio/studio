@@ -10,10 +10,11 @@
  */
 
 import {z} from 'zod';
-import {ai} from '@/ai/genkit';
+import { getAiClient } from '@/ai/genkit';
 
 const AnalyzeImageParametersInputSchema = z.object({
   text: z.string().describe('A block of text containing image generation parameters, potentially including prompts, seeds, samplers, etc.'),
+  apiKey: z.string(),
 });
 export type AnalyzeImageParametersInput = z.infer<typeof AnalyzeImageParametersInputSchema>;
 
@@ -32,9 +33,13 @@ const GenerationParametersSchema = z.object({
 
 export type AnalyzeImageParametersOutput = z.infer<typeof GenerationParametersSchema>;
 
-const analyzeParametersPrompt = ai.definePrompt({
+const promptSchema = z.object({
+  text: z.string().describe('A block of text containing image generation parameters, potentially including prompts, seeds, samplers, etc.'),
+});
+
+const analyzeParametersPromptDef = {
   name: 'analyzeImageParametersPrompt',
-  inputSchema: AnalyzeImageParametersInputSchema,
+  inputSchema: promptSchema,
   outputSchema: GenerationParametersSchema,
   model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert at parsing and structuring data. Your task is to analyze the following block of text, which contains parameters for an AI-generated image, and extract the specified fields into a structured JSON object.
@@ -51,26 +56,18 @@ const analyzeParametersPrompt = ai.definePrompt({
 Here is the text to parse:
 {{{text}}}
 `,
-});
-
-const analyzeImageParametersFlow = ai.defineFlow(
-  {
-    name: 'analyzeImageParametersFlow',
-    inputSchema: AnalyzeImageParametersInputSchema,
-    outputSchema: GenerationParametersSchema,
-  },
-  async (input) => {
-    const {output} = await analyzeParametersPrompt(input);
-    if (!output) {
-      throw new Error("Analysis failed: The AI model did not return a valid object.");
-    }
-    return output;
-  }
-);
-
+};
 
 export async function analyzeImageParameters(
   input: AnalyzeImageParametersInput
 ): Promise<AnalyzeImageParametersOutput> {
-  return analyzeImageParametersFlow(input);
+  const ai = getAiClient(input.apiKey);
+
+  const analyzeParametersPrompt = ai.definePrompt(analyzeParametersPromptDef);
+
+  const {output} = await analyzeParametersPrompt({text: input.text});
+  if (!output) {
+    throw new Error("Analysis failed: The AI model did not return a valid object.");
+  }
+  return output;
 }

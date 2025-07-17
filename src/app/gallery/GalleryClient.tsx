@@ -42,18 +42,19 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
     const { isPro } = useProStatus();
 
     const handleImprovePrompt = async () => {
-        if (!isPro) {
-            toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
-            return;
-        }
         if (!apiKey) {
             toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
             return;
         }
+        if (!isPro) {
+            toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
+            return;
+        }
+        
         setIsImproving(true);
         setImprovedPrompt('');
         try {
-            const { refinedPrompt } = await improvePrompt({ prompt: originalPrompt });
+            const { refinedPrompt } = await improvePrompt({ prompt: originalPrompt, apiKey });
             if (refinedPrompt?.trim()) {
                 setImprovedPrompt(refinedPrompt);
             } else {
@@ -146,19 +147,20 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   ];
 
   const handleGenerateStory = async () => {
-    if (!isPro) {
-        toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
-        return;
-    }
     if (!apiKey) {
         toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
         return;
     }
+    if (!isPro) {
+        toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
+        return;
+    }
+    
     setIsGeneratingStory(true);
     setStory('');
     setTranslatedStory('');
     try {
-      const { story } = await generateStory({ prompt: generatedPrompt, characterName: preset.name });
+      const { story } = await generateStory({ prompt: generatedPrompt, characterName: preset.name, apiKey });
       setStory(story);
       onStoryUpdate(preset.id!, story);
     } catch (error) {
@@ -182,7 +184,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
     setIsTranslating(true);
     setTranslatedStory('');
     try {
-      const { translatedText } = await translateText({ text: story, targetLanguage });
+      const { translatedText } = await translateText({ text: story, targetLanguage, apiKey });
       setTranslatedStory(translatedText);
     } catch (error) {
       console.error('Failed to translate story:', error);
@@ -274,6 +276,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
   const [description, setDescription] = useState('');
   const [selectedImageUrl, setSelectedImageUrl] = useState('');
   const [isPublishing, setIsPublishing] = useState(false);
+  const { apiKey, isLoaded } = useApiKey();
   
   const hasImages = preset.images && preset.images.length > 0 && !preset.images.some(img => img.url.includes('placehold.co'));
   
@@ -289,6 +292,10 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
 
 
   const handlePublish = async () => {
+    if (!apiKey) {
+      toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+      return;
+    }
     if (!title.trim() || !selectedImageUrl) {
       toast({
         title: t('error'),
@@ -299,7 +306,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
     }
     setIsPublishing(true);
     try {
-      const { tags, isNsfw } = await analyzeCharacterTags(preset.baseConfig);
+      const { tags, isNsfw } = await analyzeCharacterTags({ characterConfig: preset.baseConfig, apiKey });
 
       const postData: Omit<PublicPost, 'id'> = {
         title,
@@ -379,7 +386,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
           <Button variant="outline">{t('cancel')}</Button>
         </DialogClose>
         <DialogClose asChild>
-            <Button onClick={handlePublish} disabled={isPublishing || !hasImages}>
+            <Button onClick={handlePublish} disabled={isPublishing || !hasImages || !isLoaded || !apiKey}>
               {isPublishing && <Loader className="mr-2 h-4 w-4 animate-spin" />}
               {t('publish')}
             </Button>

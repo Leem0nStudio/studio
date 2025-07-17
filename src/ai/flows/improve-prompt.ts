@@ -9,12 +9,13 @@
  */
 
 import {z} from 'zod';
-import {ai} from '@/ai/genkit';
+import { getAiClient } from '@/ai/genkit';
 
 const ImprovePromptInputSchema = z.object({
   prompt: z
     .string()
     .describe('The prompt to be improved for generating character art.'),
+  apiKey: z.string(),
 });
 export type ImprovePromptInput = z.infer<typeof ImprovePromptInputSchema>;
 
@@ -25,9 +26,16 @@ const ImprovePromptOutputSchema = z.object({
 });
 export type ImprovePromptOutput = z.infer<typeof ImprovePromptOutputSchema>;
 
-const improvePromptPrompt = ai.definePrompt({
+const promptSchema = z.object({
+    prompt: z
+    .string()
+    .describe('The prompt to be improved for generating character art.'),
+});
+
+
+const improvePromptPromptDef = {
   name: 'improvePromptPrompt',
-  inputSchema: ImprovePromptInputSchema,
+  inputSchema: promptSchema,
   outputSchema: ImprovePromptOutputSchema,
   model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
@@ -38,33 +46,25 @@ const improvePromptPrompt = ai.definePrompt({
     Original Prompt: {{{prompt}}}
 
     Refined Prompt:`,
-});
-
-const improvePromptFlow = ai.defineFlow(
-  {
-    name: 'improvePromptFlow',
-    inputSchema: ImprovePromptInputSchema,
-    outputSchema: ImprovePromptOutputSchema,
-  },
-  async (input) => {
-    if (!input.prompt?.trim()) {
-      return { refinedPrompt: '' };
-    }
-    const {output} = await improvePromptPrompt(input);
-    
-    // Handle cases where the model might return a null or empty response.
-    // This ensures we always adhere to the output schema.
-    if (output?.refinedPrompt) {
-      return output;
-    }
-    
-    return { refinedPrompt: '' };
-  }
-);
-
+};
 
 export async function improvePrompt(
   input: ImprovePromptInput
 ): Promise<ImprovePromptOutput> {
-  return improvePromptFlow(input);
+  if (!input.prompt?.trim()) {
+    return { refinedPrompt: '' };
+  }
+  
+  const ai = getAiClient(input.apiKey);
+  const improvePromptPrompt = ai.definePrompt(improvePromptPromptDef);
+  
+  const {output} = await improvePromptPrompt(input);
+  
+  // Handle cases where the model might return a null or empty response.
+  // This ensures we always adhere to the output schema.
+  if (output?.refinedPrompt) {
+    return output;
+  }
+  
+  return { refinedPrompt: '' };
 }

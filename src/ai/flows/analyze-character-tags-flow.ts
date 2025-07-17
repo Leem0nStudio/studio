@@ -8,13 +8,17 @@
  * - AnalyzeCharacterTagsOutput - The output type for the function.
  */
 
-import {ai} from '@/ai/genkit';
+import { getAiClient } from '@/ai/genkit';
 import {z} from 'zod';
 import type {CharacterConfiguration} from '@/lib/types';
 
-// The input is the full character configuration object.
-const AnalyzeCharacterTagsInputSchema = z.custom<CharacterConfiguration>();
-export type AnalyzeCharacterTagsInput = CharacterConfiguration;
+// The input is the full character configuration object, plus the user's API key.
+const AnalyzeCharacterTagsInputSchema = z.object({
+    characterConfig: z.custom<CharacterConfiguration>(),
+    apiKey: z.string(),
+});
+export type AnalyzeCharacterTagsInput = z.infer<typeof AnalyzeCharacterTagsInputSchema>;
+
 
 // The output will contain a list of tags and a boolean for NSFW status.
 const AnalyzeCharacterTagsOutputSchema = z.object({
@@ -23,9 +27,11 @@ const AnalyzeCharacterTagsOutputSchema = z.object({
 });
 export type AnalyzeCharacterTagsOutput = z.infer<typeof AnalyzeCharacterTagsOutputSchema>;
 
-const analyzeTagsPrompt = ai.definePrompt({
+const promptSchema = z.custom<CharacterConfiguration>();
+
+const analyzeTagsPromptDef = {
   name: 'analyzeCharacterTagsPrompt',
-  inputSchema: AnalyzeCharacterTagsInputSchema,
+  inputSchema: promptSchema,
   outputSchema: AnalyzeCharacterTagsOutputSchema,
   prompt: `You are an expert at content analysis and tagging. Your task is to analyze the following character configuration JSON and extract relevant tags, as well as determine if the content is NSFW.
 
@@ -46,26 +52,19 @@ Character Configuration:
 {{{jsonStringify input}}}
 \`\`\`
 `,
-});
-
-const analyzeCharacterTagsFlow = ai.defineFlow(
-  {
-    name: 'analyzeCharacterTagsFlow',
-    inputSchema: AnalyzeCharacterTagsInputSchema,
-    outputSchema: AnalyzeCharacterTagsOutputSchema,
-  },
-  async (config) => {
-    const {output} = await analyzeTagsPrompt(config);
-    if (!output) {
-      throw new Error("Analysis failed: The AI model did not return a valid object.");
-    }
-    return output;
-  }
-);
+};
 
 
 export async function analyzeCharacterTags(
   input: AnalyzeCharacterTagsInput
 ): Promise<AnalyzeCharacterTagsOutput> {
-  return analyzeCharacterTagsFlow(input);
+  const ai = getAiClient(input.apiKey);
+
+  const analyzeTagsPrompt = ai.definePrompt(analyzeTagsPromptDef);
+
+  const {output} = await analyzeTagsPrompt(input.characterConfig);
+  if (!output) {
+    throw new Error("Analysis failed: The AI model did not return a valid object.");
+  }
+  return output;
 }
