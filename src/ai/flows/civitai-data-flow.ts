@@ -17,12 +17,13 @@ export type CivitaiDataInput = z.infer<typeof CivitaiDataInputSchema>;
 const CivitaiDataOutputSchema = z.custom<GenerationParameters>();
 export type CivitaiDataOutput = z.infer<typeof CivitaiDataOutputSchema>;
 
-function extractModelVersionId(url: string): string | null {
+function extractImageId(url: string): string | null {
   try {
     const urlObj = new URL(url);
-    const modelVersionId = urlObj.searchParams.get('modelVersionId');
-    if (modelVersionId && /^\d+$/.test(modelVersionId)) {
-      return modelVersionId;
+    // Matches URLs like /images/12345 or /images/12345?foo=bar
+    const match = urlObj.pathname.match(/\/images\/(\d+)/);
+    if (match && match[1]) {
+      return match[1];
     }
     return null;
   } catch (e) {
@@ -30,21 +31,45 @@ function extractModelVersionId(url: string): string | null {
   }
 }
 
-export async function getCivitaiData(input: CivitaiDataInput): Promise<CivitaiDataOutput | null> {
-    const modelVersionId = extractModelVersionId(input.url);
+async function getModelVersionIdFromImageId(imageId: string): Promise<string | null> {
+    const imageApiUrl = `https://civitai.com/api/v1/images?imageId=${imageId}`;
+    const response = await fetch(imageApiUrl, { headers: { 'Content-Type': 'application/json' } });
 
-    if (!modelVersionId) {
-        throw new Error("Could not find a 'modelVersionId' in the provided URL. Please use the URL from an image page on Civitai.");
+    if (!response.ok) {
+        // Don't throw here, let the main function handle it
+        return null; 
     }
 
-    const apiUrl = `https://civitai.com/api/v1/model-versions/${modelVersionId}`;
+    const data = await response.json();
+    // The response is an object with an 'items' array
+    const imageDetails = data?.items?.[0];
+    
+    // The modelVersionId might not be directly on the image, but in its meta
+    // Or sometimes it's null. We prioritize what's available.
+    return imageDetails?.meta?.modelVersionId?.toString() || imageDetails?.modelVersionId?.toString() || null;
+}
 
-    const response = await fetch(apiUrl, {
+export async function getCivitaiData(input: CivitaiDataInput): Promise<CivitaiDataOutput | null> {
+    const imageId = extractImageId(input.url);
+    
+    if (!imageId) {
+         throw new Error("Could not extract an Image ID from the provided URL. Please use a direct image URL from Civitai.");
+    }
+    
+    const modelVersionId = await getModelVersionIdFromImageId(imageId);
+
+    if (!modelVersionId) {
+        throw new Error("Could not find a 'modelVersionId' for the given image. It might not be associated with a model version.");
+    }
+
+    const modelVersionApiUrl = `https://civitai.com/api/v1/model-versions/${modelVersionId}`;
+
+    const response = await fetch(modelVersionApiUrl, {
         headers: { 'Content-Type': 'application/json' },
     });
 
     if (!response.ok) {
-        throw new Error(`Failed to fetch data from Civitai. Status: ${response.status}`);
+        throw new Error(`Failed to fetch model version data from Civitai. Status: ${response.status}`);
     }
 
     const data = await response.json();
