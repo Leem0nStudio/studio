@@ -14,6 +14,7 @@ import { useMemo, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { CharacterCard, ViewDetailsButton } from '@/components/character/CharacterCard';
 
 // --- Sub-component for the Loading State ---
 function FeedSkeleton() {
@@ -44,44 +45,32 @@ function FeedError({ error, t }: { error: Error; t: (key: string, options?: any)
 
 // --- Sub-component for the Post Card ---
 function PostCard({ post, t }: { post: PublicPost; t: (key: string, options?: any) => string }) {
-    const [revealedPosts, setRevealedPosts] = useState<Record<string, boolean>>({});
+    const [isRevealed, setIsRevealed] = useState(false);
 
-    const isRevealed = revealedPosts[post.id!] || false;
+    const handleReveal = () => {
+        setIsRevealed(true);
+    };
 
     return (
         <div className="space-y-2 inline-block w-full break-inside-avoid-column">
-            <div className="relative group overflow-hidden border-3 border-border/20 bg-card">
-                 <img
-                    src={post.imageUrl}
-                    alt={post.title}
-                    className={cn(
-                        "w-full h-auto object-cover transition-all duration-300",
-                        post.isNsfw && !isRevealed && "blur-lg"
-                    )}
-                    data-ai-hint="character art"
-                    loading="lazy"
-                />
-                
+             <CharacterCard
+                preset={{ name: post.title, images: [{ url: post.imageUrl }] }}
+                authorName={post.authorName}
+                postDescription={post.description}
+                className={cn(post.isNsfw && !isRevealed && "blur-lg")}
+             >
+                {/* Children are rendered on hover */}
+                <ViewDetailsButton presetId={post.originalPresetId} t={t} />
+
+                {/* Additional overlay for NSFW content */}
                 {post.isNsfw && !isRevealed && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                        <Button onClick={() => setRevealedPosts(prev => ({ ...prev, [post.id!]: true }))}>
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-100 group-hover:opacity-0 transition-opacity">
+                        <Button onClick={handleReveal}>
                             <ShowIcon className="mr-2 h-4 w-4" /> Show Content
                         </Button>
                     </div>
                 )}
-                
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 transition-opacity duration-300 opacity-100 group-hover:opacity-0">
-                    <h3 className="text-sm font-medium leading-none tracking-tight uppercase text-primary-foreground drop-shadow-lg">{post.title}</h3>
-                    <p className="text-xs text-muted-foreground/80 mt-1">by {post.authorName}</p>
-                    {post.description && <p className="text-xs text-primary-foreground/90 mt-2 line-clamp-2">{post.description}</p>}
-                </div>
-                
-                <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                     <Link href={`/character/${post.originalPresetId}`} passHref>
-                        <Button variant="outline">{t('viewDetails')}</Button>
-                    </Link>
-                </div>
-            </div>
+             </CharacterCard>
              {post.tags && (
                 <div className="flex flex-wrap gap-1 px-1">
                     {post.tags.slice(0, 5).map(tag => (

@@ -7,7 +7,7 @@ import { ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface CharacterCardProps extends React.HTMLAttributes<HTMLDivElement> {
-  preset: Partial<Preset> & { name: string; images: { url: string }[] };
+  preset: Partial<Preset> & { name: string; images?: { url: string }[] };
   authorName?: string;
   postDescription?: string;
   children?: React.ReactNode;

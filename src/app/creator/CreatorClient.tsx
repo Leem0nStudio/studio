@@ -205,7 +205,7 @@ const SaveStep = ({
           </div>
           <div className="space-y-2">
             <label className="text-xs uppercase text-muted-foreground">{t('characterImage')}</label>
-            <Card className="border-3">
+            <Card>
                 <CardContent className="p-4 flex items-center justify-center min-h-[150px] relative aspect-square">
                     {characterImage?.url ? (
                         <img src={characterImage.url} alt="Character" className="object-contain h-full w-full"/>
@@ -255,9 +255,9 @@ const SaveStep = ({
               </div>
               <Textarea 
                 value={editablePrompt} 
-                onChange={(e) => setEditablePrompt(e.target.value)}
+                readOnly
                 rows={4} 
-                className="!text-sm" 
+                className="!text-sm bg-muted/50" 
               />
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => handleCopy(editablePrompt)} className="flex-1">
