@@ -9,4 +9,6 @@ import './flows/improve-prompt';
 import './flows/translate-text-flow';
 import './flows/analyze-image-parameters-flow';
 import './flows/analyze-character-tags-flow';
+import './flows/civitai-data-flow';
+
 

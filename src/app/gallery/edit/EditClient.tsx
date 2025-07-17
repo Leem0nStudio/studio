@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader, Award, FileJson, Copy, MoreHorizontal } from 'lucide-react';
+import { ArrowLeft, Save, Upload, Trash2, Wand2, Loader, Award, FileJson, Copy, MoreHorizontal, Import } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,6 +18,7 @@ import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { analyzeImageParameters } from '@/ai/flows/analyze-image-parameters-flow';
+import { getCivitaiData } from '@/ai/flows/civitai-data-flow';
 import { Card, CardContent } from '@/components/ui/card';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Badge } from '@/components/ui/badge';
@@ -122,6 +123,14 @@ function GenerationParamsDisplay({ params, onCopy, onViewDetails }: { params: Ge
     );
 }
 
+interface PromptConflictInfo {
+    imageIndex: number;
+    currentPrompt: string;
+    importedPrompt: string;
+    importedParams: GenerationParameters;
+}
+
+
 export default function EditClient() {
     const { t } = useI18n();
     const { toast } = useToast();
@@ -142,7 +151,6 @@ export default function EditClient() {
     const [images, setImages] = useState<CharacterImage[]>([]);
     const [detailParams, setDetailParams] = useState<GenerationParameters | null>(null);
 
-
     // State for the prompt editing dialog
     const [isPromptDialogOpen, setIsPromptDialogOpen] = useState(false);
     const [editingImageIndex, setEditingImageIndex] = useState<number | null>(null);
@@ -150,9 +158,30 @@ export default function EditClient() {
     const [isImproving, setIsImproving] = useState(false);
 
     // State for the parameter import dialog
-    const [isParamDialogOpen, setIsParamDialogOpen] = useState(false);
+    const [isParamTextDialogOpen, setIsParamTextDialogOpen] = useState(false);
     const [paramImportText, setParamImportText] = useState('');
-    const [isImporting, setIsImporting] = useState(false);
+    const [isImportingText, setIsImportingText] = useState(false);
+
+    // State for Civitai URL import
+    const [isCivitaiDialogOpen, setIsCivitaiDialogOpen] = useState(false);
+    const [civitaiUrl, setCivitaiUrl] = useState('');
+    const [isImportingCivitai, setIsImportingCivitai] = useState(false);
+
+    // State for prompt conflict resolution
+    const [promptConflict, setPromptConflict] = useState<PromptConflictInfo | null>(null);
+
+    // Effect to clear conflict state if the dialog is closed
+    useEffect(() => {
+        if (!promptConflict) return;
+        const dialog = document.getElementById('prompt-conflict-dialog');
+        const observer = new MutationObserver(() => {
+            if (!dialog || dialog.getAttribute('data-state') === 'closed') {
+                setPromptConflict(null);
+            }
+        });
+        if (dialog) observer.observe(dialog, { attributes: true, attributeFilter: ['data-state'] });
+        return () => observer.disconnect();
+    }, [promptConflict]);
         
     useEffect(() => {
         const characterId = searchParams.get('character');
@@ -178,7 +207,6 @@ export default function EditClient() {
             return;
         }
 
-        // Analyze each image for NSFW content before saving
         const analyzedImages = await Promise.all(
             images.map(async (image) => {
                 const { isNsfw } = await analyzeCharacterTags({characterConfig: image.config, apiKey});
@@ -208,12 +236,10 @@ export default function EditClient() {
         const file = event.target.files?.[0];
         if (!file) return;
 
-        // Reset the input so the same file can be selected again
         event.target.value = '';
 
         if (!character) return;
         
-        // Step 1: Read the image file to get a data URL for display
         const reader = new FileReader();
         reader.readAsDataURL(file);
         reader.onerror = () => {
@@ -222,7 +248,6 @@ export default function EditClient() {
         reader.onload = async (e) => {
             const newUrl = e.target?.result as string;
             
-            // Step 2: Try to extract metadata from the PNG
             let generationParams: GenerationParameters = { prompt: resolvePrompt(character.baseConfig) };
             
             try {
@@ -234,18 +259,15 @@ export default function EditClient() {
                 }
             } catch (error) {
                 console.warn('Could not extract or parse PNG metadata:', error);
-                // We don't need to show a toast here, we can just proceed without the metadata
             }
 
-            // Step 3: Create the new image object
             const newImage: CharacterImage = {
                 url: newUrl,
-                config: character.baseConfig, // Default to base config
+                config: character.baseConfig,
                 seed: generationParams.seed || '',
                 generationParams: generationParams,
             };
 
-            // Step 4: Update the state
             const isPlaceholder = images.length === 1 && images[0].url.includes('placehold.co');
             if (isPlaceholder) {
                 setImages([newImage]);
@@ -263,7 +285,6 @@ export default function EditClient() {
     const openPromptEditor = (index: number) => {
         setEditingImageIndex(index);
         const image = images[index];
-        // Use the specific image prompt if it exists, otherwise fall back to resolved base prompt
         const promptToEdit = image?.generationParams?.prompt || resolvePrompt(image.config);
         setEditingPrompt(promptToEdit);
         setIsPromptDialogOpen(true);
@@ -297,21 +318,7 @@ export default function EditClient() {
 
     const handleSavePrompt = () => {
         if (editingImageIndex === null) return;
-
-        setImages(currentImages => {
-            const newImages = [...currentImages];
-            const imageToUpdate = { ...newImages[editingImageIndex] };
-            
-            if (!imageToUpdate.generationParams) {
-                imageToUpdate.generationParams = { prompt: '' };
-            }
-            
-            imageToUpdate.generationParams.prompt = editingPrompt;
-            newImages[editingImageIndex] = imageToUpdate;
-            
-            return newImages;
-        });
-
+        updateImageParams(editingImageIndex, { prompt: editingPrompt });
         toast({ title: "Prompt Updated", description: "The prompt for this image has been updated. Save changes to persist." });
         setIsPromptDialogOpen(false);
         setEditingImageIndex(null);
@@ -320,7 +327,7 @@ export default function EditClient() {
     const openParamImporter = (index: number) => {
         setEditingImageIndex(index);
         setParamImportText('');
-        setIsParamDialogOpen(true);
+        setIsParamTextDialogOpen(true);
     };
 
     const handleImportFromText = async () => {
@@ -329,33 +336,88 @@ export default function EditClient() {
             return;
         }
 
-        setIsImporting(true);
+        setIsImportingText(true);
         try {
             const params = await analyzeImageParameters({ text: paramImportText, apiKey });
-            
-            setImages(currentImages => {
-                const newImages = [...currentImages];
-                const imageToUpdate = {...newImages[editingImageIndex]};
-                
-                imageToUpdate.generationParams = { ...imageToUpdate.generationParams, ...params };
-                
-                if(params.seed) {
-                    imageToUpdate.seed = String(params.seed);
-                }
-
-                newImages[editingImageIndex] = imageToUpdate;
-                return newImages;
-            });
-            
-            toast({ title: 'Import Successful', description: 'Generation parameters have been imported.' });
-            setIsParamDialogOpen(false);
-
+            processImportedParams(editingImageIndex, params);
+            setIsParamTextDialogOpen(false);
         } catch (error) {
             console.error('Failed to import from text:', error);
             toast({ title: t('error'), description: (error as Error).message || 'Could not parse the provided text.', variant: 'destructive' });
         } finally {
-            setIsImporting(false);
+            setIsImportingText(false);
         }
+    };
+    
+    const openCivitaiImporter = (index: number) => {
+        setEditingImageIndex(index);
+        setCivitaiUrl('');
+        setIsCivitaiDialogOpen(true);
+    };
+
+    const handleImportFromCivitai = async () => {
+        if (editingImageIndex === null || !civitaiUrl.trim()) return;
+
+        setIsImportingCivitai(true);
+        try {
+            const params = await getCivitaiData({ url: civitaiUrl });
+            if (params) {
+                processImportedParams(editingImageIndex, params);
+                setIsCivitaiDialogOpen(false);
+            } else {
+                throw new Error("Could not retrieve data from Civitai URL.");
+            }
+        } catch (error) {
+            console.error('Failed to import from Civitai:', error);
+            toast({ title: t('error'), description: (error as Error).message, variant: 'destructive' });
+        } finally {
+            setIsImportingCivitai(false);
+        }
+    };
+
+    const processImportedParams = (imageIndex: number, importedParams: GenerationParameters) => {
+        const currentImage = images[imageIndex];
+        const currentPrompt = currentImage?.generationParams?.prompt || resolvePrompt(currentImage.config);
+
+        if (importedParams.prompt && importedParams.prompt.trim() !== currentPrompt.trim()) {
+            setPromptConflict({
+                imageIndex,
+                currentPrompt,
+                importedPrompt: importedParams.prompt,
+                importedParams,
+            });
+        } else {
+            // No conflict, just update
+            updateImageParams(imageIndex, importedParams);
+            toast({ title: 'Import Successful', description: 'Generation parameters have been imported.' });
+        }
+    };
+
+    const handleConflictResolution = (resolution: 'keep' | 'import') => {
+        if (!promptConflict) return;
+        
+        let paramsToUpdate = { ...promptConflict.importedParams };
+        if (resolution === 'keep') {
+            paramsToUpdate.prompt = promptConflict.currentPrompt;
+        }
+        
+        updateImageParams(promptConflict.imageIndex, paramsToUpdate);
+        toast({ title: 'Import Successful', description: `Generation parameters imported. Prompt has been ${resolution === 'keep' ? 'kept' : 'updated'}.` });
+        setPromptConflict(null);
+    };
+    
+    const updateImageParams = (index: number, params: Partial<GenerationParameters>) => {
+        setImages(currentImages => {
+            const newImages = [...currentImages];
+            const imageToUpdate = { ...newImages[index] };
+            imageToUpdate.generationParams = { ...imageToUpdate.generationParams, ...params };
+
+            if (params.seed) {
+                imageToUpdate.seed = String(params.seed);
+            }
+            newImages[index] = imageToUpdate;
+            return newImages;
+        });
     };
 
     const handleCopyText = (text: string) => {
@@ -488,6 +550,11 @@ export default function EditClient() {
                                         <Button size="sm" className="w-full text-xs" onClick={() => openPromptEditor(index)}>
                                             <Wand2 className="h-4 w-4 mr-1"/>{t('editImagePrompt')}
                                         </Button>
+                                         <DialogTrigger asChild>
+                                            <Button size="sm" className="w-full text-xs" onClick={() => openCivitaiImporter(index)}>
+                                                <Import className="h-4 w-4 mr-1"/>Civitai
+                                            </Button>
+                                        </DialogTrigger>
                                         <Button size="sm" className="w-full text-xs" onClick={() => openParamImporter(index)}>
                                             <FileJson className="h-4 w-4 mr-1"/>Import Params
                                         </Button>
@@ -547,11 +614,11 @@ export default function EditClient() {
                 </DialogContent>
             </Dialog>
 
-            {/* Parameter Importer Dialog */}
-             <Dialog open={isParamDialogOpen} onOpenChange={setIsParamDialogOpen}>
+            {/* Parameter Importer (from Text) Dialog */}
+             <Dialog open={isParamTextDialogOpen} onOpenChange={setIsParamTextDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Import Generation Parameters</DialogTitle>
+                        <DialogTitle>Import Generation Parameters from Text</DialogTitle>
                         <DialogDescription>Paste the full generation parameters text from any source.</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
@@ -562,9 +629,30 @@ export default function EditClient() {
                             className="!text-sm font-mono"
                             rows={8}
                         />
-                        <Button onClick={handleImportFromText} disabled={isImporting} className="w-full">
-                            {isImporting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <FileJson className="mr-2 h-4 w-4" />}
+                        <Button onClick={handleImportFromText} disabled={isImportingText} className="w-full">
+                            {isImportingText ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <FileJson className="mr-2 h-4 w-4" />}
                             Import from Text
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+             {/* Parameter Importer (from Civitai URL) Dialog */}
+             <Dialog open={isCivitaiDialogOpen} onOpenChange={setIsCivitaiDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Import Parameters from Civitai</DialogTitle>
+                        <DialogDescription>Paste the full Civitai image page URL.</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                        <Input
+                            value={civitaiUrl}
+                            onChange={(e) => setCivitaiUrl(e.target.value)}
+                            placeholder="https://civitai.com/images/..."
+                        />
+                        <Button onClick={handleImportFromCivitai} disabled={isImportingCivitai} className="w-full">
+                            {isImportingCivitai ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Import className="mr-2 h-4 w-4" />}
+                            Import from Civitai
                         </Button>
                     </div>
                 </DialogContent>
@@ -577,6 +665,33 @@ export default function EditClient() {
                 t={t}
                 onCopy={handleCopyText}
              />
+
+             {/* Prompt Conflict Dialog */}
+            <Dialog open={!!promptConflict} onOpenChange={(open) => !open && setPromptConflict(null)}>
+                <DialogContent id="prompt-conflict-dialog">
+                    <DialogHeader>
+                        <DialogTitle>Prompt Conflict Detected</DialogTitle>
+                        <DialogDescription>The imported prompt is different from the current prompt. Choose which one to use.</DialogDescription>
+                    </DialogHeader>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto">
+                        <div className="space-y-2">
+                            <h3 className="font-semibold text-sm">Current Prompt</h3>
+                            <p className="text-xs p-2 bg-muted rounded whitespace-pre-wrap">{promptConflict?.currentPrompt}</p>
+                        </div>
+                         <div className="space-y-2">
+                            <h3 className="font-semibold text-sm">Imported Prompt</h3>
+                            <p className="text-xs p-2 bg-muted rounded whitespace-pre-wrap">{promptConflict?.importedPrompt}</p>
+                        </div>
+                    </div>
+                    <DialogFooter className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <DialogClose asChild>
+                            <Button variant="outline" onClick={() => setPromptConflict(null)}>Cancel</Button>
+                        </DialogClose>
+                        <Button onClick={() => handleConflictResolution('keep')}>Keep Current</Button>
+                        <Button onClick={() => handleConflictResolution('import')}>Use Imported</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
