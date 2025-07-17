@@ -303,7 +303,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
             </div>
 
             <ScrollArea className="h-full pr-3 -mr-3">
-                 <Accordion type="multiple" collapsible className="w-full space-y-2">
+                 <Accordion type="multiple" className="w-full space-y-2">
                     {allCategories.map((category) => {
                         const Icon = getCategoryIcon(category);
                         return (
