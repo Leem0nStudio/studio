@@ -1,10 +1,9 @@
-
 'use client';
 
 import type { PublicPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Languages, LogIn, User, AlertTriangle, Eye as ShowIcon, Library, Home, PlusCircle } from 'lucide-react';
+import { Languages, LogIn, User, AlertTriangle, Eye as ShowIcon, Library, PlusCircle } from 'lucide-react';
 import { useI18n } from '@/app/i18n';
 import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -28,13 +27,13 @@ function FeedSkeleton() {
 }
 
 // --- Sub-component for the Error State ---
-function FeedError({ error, t }: { error: string; t: (key: string, options?: any) => string }) {
+function FeedError({ error, t }: { error: Error; t: (key: string, options?: any) => string }) {
   return (
     <Alert variant="destructive" className="mt-4 border-3">
       <AlertTriangle className="h-4 w-4" />
       <AlertTitle>{t('errorLoading', { entity: t('characters') })}</AlertTitle>
       <AlertDescription>
-        {error}
+        {error.message}
         <p className="text-sm mt-4">{t('errorLoading', { entity: t('characters') })}</p>
       </AlertDescription>
     </Alert>
@@ -107,13 +106,38 @@ function FeedContent({ posts, t }: { posts: PublicPost[]; t: (key: string, optio
 }
 
 // --- Main FeedClient Component ---
-export default function FeedClient({ initialPosts, error: initialError }: { initialPosts: PublicPost[], error: string | null }) {
+export default function FeedClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { user, loading: authLoading } = useAuth();
-  
+  const [posts, setPosts] = useState<PublicPost[]>([]);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    const fetchPosts = async () => {
+      setPostsLoading(true);
+      setError(null);
+      try {
+        const response = await fetch('/api/posts');
+        if (!response.ok) {
+          throw new Error('Failed to fetch posts');
+        }
+        const data: PublicPost[] = await response.json();
+        setPosts(data);
+      } catch (err: any) {
+        setError(err);
+      } finally {
+        setPostsLoading(false);
+      }
+    };
+    fetchPosts();
+  }, []);
+
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   };
+
+  const isLoading = (isFirebaseConfigured && authLoading) || postsLoading;
 
   return (
     <div className="container mx-auto max-w-7xl p-4 font-body">
@@ -152,10 +176,12 @@ export default function FeedClient({ initialPosts, error: initialError }: { init
       </header>
 
       <main>
-        {initialError ? (
-          <FeedError error={initialError} t={t} />
+        {isLoading ? (
+          <FeedSkeleton />
+        ) : error ? (
+          <FeedError error={error} t={t} />
         ) : (
-          <FeedContent posts={initialPosts || []} t={t} />
+          <FeedContent posts={posts || []} t={t} />
         )}
       </main>
     </div>

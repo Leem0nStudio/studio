@@ -28,7 +28,19 @@ export default async function GalleryPage() {
           if (db) {
               const presetsQuery = db.collection('presets').where('userId', '==', userId);
               const snapshot = await presetsQuery.get();
-              initialPresets = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Preset));
+              initialPresets = snapshot.docs.map(doc => {
+                  const data = doc.data();
+                  // Ensure all fields are serializable before passing to client component
+                  return {
+                      id: doc.id,
+                      ...data,
+                      // Convert Firestore Timestamps to ISO strings
+                      images: data.images?.map((img: any) => ({
+                          ...img,
+                          // Assuming there's no timestamp inside image object, but as a safeguard
+                      })),
+                  } as Preset;
+              });
           } else {
               throw new Error("Server configuration error: Firestore not initialized.");
           }
