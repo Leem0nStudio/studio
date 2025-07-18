@@ -28,6 +28,7 @@ import { useProStatus } from '@/hooks/useProStatus';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { cn } from '@/lib/utils';
 
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
@@ -674,3 +675,5 @@ export default function GalleryClient() {
     </div>
   );
 }
+
+    
