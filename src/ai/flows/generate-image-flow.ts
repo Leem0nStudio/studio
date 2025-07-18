@@ -2,6 +2,7 @@
 'use server';
 /**
  * @fileOverview A Genkit flow for generating images via Civitai.
+ * This flow does NOT use genkit, but instead calls the Civitai API directly.
  *
  * - generateImage - A function that handles the image generation request.
  * - GenerateImageInput - The input type for the generateImage function.
@@ -20,22 +21,19 @@ const GenerateImageInputSchema = z.object({
 });
 export type GenerateImageInput = z.infer<typeof GenerateImageInputSchema>;
 
+// The Civitai API returns a job token and a list of jobs.
 const GenerateImageOutputSchema = z.object({
   token: z.string().describe('The token representing the generation job.'),
   jobs: z.array(z.any()).describe('An array of jobs started.'),
 });
 export type GenerateImageOutput = z.infer<typeof GenerateImageOutputSchema>;
 
-// This is the main flow that will be called from the client
-export const generateImage = ai.defineFlow(
-  {
-    name: 'generateImageFlow',
-    inputSchema: GenerateImageInputSchema,
-    outputSchema: GenerateImageOutputSchema,
-  },
-  async (input) => {
+// This is an async function, not a flow, as it calls an external API directly.
+export async function generateImage(input: GenerateImageInput): Promise<GenerateImageOutput> {
     
     const webhookUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/webhook/civitai`;
+    
+    // Prioritize the user-provided key, fall back to the environment variable.
     const civitaiApiKey = input.apiKey || process.env.CIVITAI_API_KEY;
 
     if (!civitaiApiKey) {
@@ -88,5 +86,4 @@ export const generateImage = ai.defineFlow(
       console.error('Error calling Civitai API:', error);
       throw new Error('Failed to start image generation job with Civitai.');
     }
-  }
-);
+}

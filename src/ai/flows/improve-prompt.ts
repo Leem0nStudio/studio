@@ -2,6 +2,7 @@
 'use server';
 /**
  * @fileOverview AI flow to refine a user-provided prompt for generating character art.
+ * This flow creates a temporary AI client with the user-provided API key.
  *
  * - improvePrompt - The function to call to refine the prompt.
  * - ImprovePromptInput - The input type for the improvePrompt function.
@@ -9,9 +10,8 @@
  */
 
 import {z} from 'zod';
-import { generate } from 'genkit/ai';
-import { gemini15Flash } from 'genkitx-googleai';
-
+import { genkit } from 'genkit';
+import { googleAI } from '@genkit-ai/googleai';
 
 const ImprovePromptInputSchema = z.object({
   prompt: z
@@ -39,11 +39,17 @@ export async function improvePrompt(
     throw new Error('Google AI API key is required.');
   }
 
-  const result = await generate({
-    model: gemini15Flash,
-    config: {
-        apiKey: input.apiKey,
-    },
+  // Create a temporary Genkit instance with the user-provided key
+  const ai = genkit({
+    plugins: [
+      googleAI({ apiKey: input.apiKey }),
+    ],
+    logSinks: [],
+    traceSinks: [],
+  });
+
+  const result = await ai.generate({
+    model: 'googleai/gemini-1.5-flash-latest',
     prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
 
     Your goal is to take the user-provided prompt and enhance it to produce the best possible image.
@@ -57,7 +63,7 @@ export async function improvePrompt(
     }
   });
   
-  const output = result.output();
+  const output = result.output;
 
   if (output?.refinedPrompt) {
     return output;

@@ -2,15 +2,15 @@
 'use server';
 /**
  * @fileOverview A Genkit flow for translating text to a specified language.
+ * This flow creates a temporary AI client with the user-provided API key.
  *
  * - translateText - A function that handles the text translation process.
  * - TranslateTextInput - The input type for the translateText function.
  * - TranslateTextOutput - The return type for the translateText function.
  */
 import {z} from 'zod';
-import { generate } from 'genkit/ai';
-import { gemini15Flash } from 'genkitx-googleai';
-
+import { genkit } from 'genkit';
+import { googleAI } from '@genkit-ai/googleai';
 
 const TranslateTextInputSchema = z.object({
   text: z.string().describe('The text to be translated.'),
@@ -34,11 +34,17 @@ export async function translateText(
     throw new Error('Google AI API key is required.');
   }
 
-  const result = await generate({
-    model: gemini15Flash,
-    config: {
-        apiKey: input.apiKey,
-    },
+  // Create a temporary Genkit instance with the user-provided key
+  const ai = genkit({
+    plugins: [
+      googleAI({ apiKey: input.apiKey }),
+    ],
+    logSinks: [],
+    traceSinks: [],
+  });
+
+  const result = await ai.generate({
+    model: 'googleai/gemini-1.5-flash-latest',
     prompt: `Translate the following text into ${input.targetLanguage}.
 
     Text:
@@ -49,7 +55,7 @@ export async function translateText(
     }
   });
 
-  const output = result.output();
+  const output = result.output;
 
   if (!output) {
     throw new Error('Failed to translate text.');

@@ -1,17 +1,16 @@
 
 /**
- * @fileOverview Initializes the global Genkit instance.
- * This instance uses server-side environment variables for authentication.
+ * @fileOverview Initializes a global Genkit instance for general purpose use.
+ * This instance can be used for flows that do NOT require per-user API keys.
+ * Flows requiring user-specific keys should instantiate their own Genkit client.
  */
 import {genkit} from 'genkit';
 import {googleAI} from '@genkit-ai/googleai';
 
-// This file is intentionally left simple.
-// The per-request API key logic is now handled inside each flow
-// to support multi-user environments.
-
 export const ai = genkit({
   plugins: [
+    // The googleAI plugin is configured globally. For user-specific keys,
+    // a new genkit instance must be created in the flow itself.
     googleAI(),
   ],
   logSinks: [],
