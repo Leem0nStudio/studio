@@ -544,24 +544,21 @@ function GalleryCharacterActions({
 }
 
 
-export default function GalleryClient({ initialPresets, error: initialError }: { initialPresets: Preset[] | null, error: string | null }) {
+export default function GalleryClient() {
   const { toast } = useToast();
   const { t, setLanguage, currentLanguage } = useI18n();
-  const { presets, setPresets, loading, error, deletePreset, updatePreset } = useCharacterPresets();
+  const { presets, loading, error, deletePreset, updatePreset, fetchPresets } = useCharacterPresets();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('all');
   
   useEffect(() => {
-    if (initialPresets) {
-      setPresets(initialPresets);
-    }
-  }, [initialPresets, setPresets]);
-
-  useEffect(() => {
-    if (!authLoading && !user && isFirebaseConfigured) {
+    if (!authLoading && user) {
+      fetchPresets();
+    } else if (!authLoading && !user && isFirebaseConfigured) {
       router.replace('/login');
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading, router]);
   
   const collections = useMemo(() => {
@@ -618,14 +615,13 @@ export default function GalleryClient({ initialPresets, error: initialError }: {
       );
     }
     
-    const currentError = initialError || error?.message;
-    if (currentError) {
+    if (error) {
         return (
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
               <AlertTitle>{t('errorLoading', { entity: t('characters') })}</AlertTitle>
               <AlertDescription>
-                {currentError}
+                {error.message}
                  <p className="text-sm mt-4">
                     Please check your internet connection and try again. If the problem persists, the service may be temporarily unavailable.
                 </p>
