@@ -47,7 +47,9 @@ function FeedError({ error, t }: { error: Error; t: (key: string, options?: any)
 function PostCard({ post, t }: { post: PublicPost; t: (key: string, options?: any) => string }) {
     const [isRevealed, setIsRevealed] = useState(false);
 
-    const handleReveal = () => {
+    const handleReveal = (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
         setIsRevealed(true);
     };
 
@@ -66,7 +68,7 @@ function PostCard({ post, t }: { post: PublicPost; t: (key: string, options?: an
                 {post.isNsfw && !isRevealed && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-100 group-hover:opacity-0 transition-opacity">
                         <Button onClick={handleReveal}>
-                            <ShowIcon className="mr-2 h-4 w-4" /> Show Content
+                            <ShowIcon className="mr-2 h-4 w-4" /> {t('showContent', { _default: 'Show Content' })}
                         </Button>
                     </div>
                 )}

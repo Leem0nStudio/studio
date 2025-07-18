@@ -6,7 +6,7 @@ import type { Preset, PublicPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Globe, User, AlertTriangle, Store, ImageIcon } from 'lucide-react';
+import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Globe, User, AlertTriangle, Store, ImageIcon, Shield } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
@@ -27,6 +27,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useProStatus } from '@/hooks/useProStatus';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
@@ -273,6 +274,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
   const [title, setTitle] = useState(preset.name);
   const [description, setDescription] = useState('');
   const [selectedImageUrl, setSelectedImageUrl] = useState('');
+  const [isNsfw, setIsNsfw] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   
   const hasImages = preset.images && preset.images.length > 0 && !preset.images.some(img => img.url.includes('placehold.co'));
@@ -282,6 +284,8 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
     setDescription('');
     if (hasImages) {
       setSelectedImageUrl(preset.images[0].url);
+      // Automatically set NSFW if the selected image is marked as such
+      setIsNsfw(preset.images[0].isNsfw || false);
     } else {
       setSelectedImageUrl('');
     }
@@ -309,7 +313,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         characterData: preset,
         createdAt: serverTimestamp(),
         tags: [], // Tags will be added later
-        isNsfw: false, // isNsfw will be added later
+        isNsfw: isNsfw,
       };
 
       await addDoc(collection(firestore!, 'public-feed'), postData);
@@ -363,12 +367,22 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
                     'cursor-pointer aspect-square border-2 p-1 rounded',
                     selectedImageUrl === image.url ? 'border-primary' : 'border-transparent'
                   )}
-                  onClick={() => setSelectedImageUrl(image.url)}
+                  onClick={() => {
+                    setSelectedImageUrl(image.url);
+                    setIsNsfw(image.isNsfw || false); // Update NSFW state when image is selected
+                  }}
                 >
                   <img src={image.url} alt={`Image ${index + 1}`} className="object-cover w-full h-full rounded-sm" />
                 </div>
               ))}
             </div>
+          </div>
+          <div className="flex items-center space-x-2">
+            <Switch id="nsfw-switch" checked={isNsfw} onCheckedChange={setIsNsfw} />
+            <Label htmlFor="nsfw-switch" className="flex items-center gap-2">
+                <Shield className="h-4 w-4" />
+                {t('markAsNsfw', { _default: 'Mark as NSFW' })}
+            </Label>
           </div>
         </div>
       )}

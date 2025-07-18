@@ -15,6 +15,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 
 export default function CharacterDetailClient({ characterId }: { characterId: string }) {
   const { t, setLanguage, currentLanguage } = useI18n();
@@ -90,21 +96,42 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
                   
                   return (
                     <CarouselItem key={index}>
-                      <div className="p-1 flex items-center justify-center bg-black/10 aspect-square relative">
-                        <img
-                          src={img.url.includes('placehold.co') ? `${img.url}?text=Image+${index + 1}` : img.url}
-                          alt={`${character.name} - Image ${index + 1}`}
-                          className={cn(
-                            "object-contain w-full h-full",
-                            isNsfw && !isRevealed && "blur-lg"
+                      <div className="space-y-2">
+                        <div className="p-1 flex items-center justify-center bg-black/10 aspect-square relative rounded-md overflow-hidden">
+                          <img
+                            src={img.url.includes('placehold.co') ? `${img.url}?text=Image+${index + 1}` : img.url}
+                            alt={`${character.name} - Image ${index + 1}`}
+                            className={cn(
+                              "object-contain w-full h-full",
+                              isNsfw && !isRevealed && "blur-lg"
+                            )}
+                          />
+                          {isNsfw && !isRevealed && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-center text-primary-foreground p-4">
+                              <AlertTriangle className="h-10 w-10 mb-4" />
+                              <p className="text-sm mb-4">{t('nsfwContentWarning', { _default: "This content is marked as potentially sensitive."})}</p>
+                              <Button onClick={() => revealImage(index)}>{t('showContent', { _default: 'Show Content' })}</Button>
+                            </div>
                           )}
-                        />
-                        {isNsfw && !isRevealed && (
-                          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-center text-primary-foreground p-4">
-                            <AlertTriangle className="h-10 w-10 mb-4" />
-                            <p className="text-sm mb-4">This content is marked as potentially sensitive.</p>
-                            <Button onClick={() => revealImage(index)}>Show Content</Button>
-                          </div>
+                        </div>
+                        {img.generationParams && (
+                           <Accordion type="single" collapsible className="w-full">
+                            <AccordionItem value="item-1" className="border bg-card rounded-md px-4">
+                              <AccordionTrigger className="text-sm py-3">{t('generationDetails')}</AccordionTrigger>
+                              <AccordionContent>
+                                <div className="space-y-2 text-xs text-muted-foreground">
+                                    <p><strong>{t('prompt')}:</strong> {img.generationParams.prompt}</p>
+                                    {img.generationParams.negativePrompt && <p><strong>{t('negativePrompt')}:</strong> {img.generationParams.negativePrompt}</p>}
+                                    {img.generationParams.seed && <p><strong>Seed:</strong> {img.generationParams.seed}</p>}
+                                    {img.generationParams.sampler && <p><strong>Sampler:</strong> {img.generationParams.sampler}</p>}
+                                    {img.generationParams.cfgScale && <p><strong>CFG Scale:</strong> {img.generationParams.cfgScale}</p>}
+                                    {img.generationParams.steps && <p><strong>Steps:</strong> {img.generationParams.steps}</p>}
+                                    {img.generationParams.clipSkip && <p><strong>Clip Skip:</strong> {img.generationParams.clipSkip}</p>}
+                                    {img.generationParams.baseModel && <p><strong>Model:</strong> {img.generationParams.baseModel}</p>}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          </Accordion>
                         )}
                       </div>
                     </CarouselItem>
@@ -112,7 +139,7 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
                 })
               ) : (
                  <CarouselItem>
-                    <div className="flex items-center justify-center h-[500px] text-center text-muted-foreground bg-black/10">
+                    <div className="flex items-center justify-center h-[500px] text-center text-muted-foreground bg-black/10 rounded-md">
                       <ImageIcon className="mx-auto mb-2 h-10 w-10"/>
                     </div>
                  </CarouselItem>

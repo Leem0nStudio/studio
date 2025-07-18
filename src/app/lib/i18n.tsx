@@ -66,6 +66,9 @@ const translations = {
     'newCollectionPlaceholder': 'Enter new collection name...',
     'createCollection': '+ Create New Collection',
     'generate': 'Generate',
+    'showContent': 'Show Content',
+    'nsfwContentWarning': 'This content is marked as potentially sensitive.',
+    'markAsNsfw': 'Mark as NSFW',
     
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -279,6 +282,9 @@ const translations = {
     'newCollectionPlaceholder': 'Introduce el nombre de la nueva colección...',
     'createCollection': '+ Crear Nueva Colección',
     'generate': 'Generar',
+    'showContent': 'Mostrar Contenido',
+    'nsfwContentWarning': 'Este contenido está marcado como potencialmente sensible.',
+    'markAsNsfw': 'Marcar como NSFW',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
