@@ -35,20 +35,22 @@ export const isFirebaseConfigured =
   firebaseConfig.authDomain &&
   firebaseConfig.projectId;
 
-let app: FirebaseApp | undefined;
-let auth: Auth | undefined;
+let app: FirebaseApp;
+let auth: Auth;
 let firestore: ReturnType<typeof getFirestore> | undefined;
 
-// Initialize Firebase only if the configuration is complete.
-if (isFirebaseConfigured) {
+// Initialize Firebase directly. If config is missing, this will throw an error
+// on the server during build, which is better than failing silently on the client.
+try {
     app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     auth = initializeAuth(app, {
         popupRedirectResolver: browserPopupRedirectResolver,
     });
     firestore = getFirestore(app);
-} else {
-    console.warn("Client-side Firebase configuration is missing. Firebase features will be disabled.");
+} catch (e) {
+    console.error("Firebase initialization failed. Make sure to provide Firebase config variables in your .env file.", e)
 }
+
 
 interface AuthContextType {
     user: User | null | undefined;

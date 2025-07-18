@@ -19,14 +19,10 @@ export function useCharacterPresets() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<Error | null>(null);
 
-    const fetchPresets = useCallback(async () => {
-        if (!user || !firestore) {
-            setPresets([]);
-            setLoading(false);
-            return;
-        }
-        setLoading(true);
-        try {
+    // Use useEffect to manage the subscription
+    useEffect(() => {
+        if (user && !authLoading && firestore) {
+            setLoading(true);
             const q = query(collection(firestore, PRESETS_COLLECTION), where('userId', '==', user.uid));
             // Use onSnapshot for real-time updates
             const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -41,27 +37,14 @@ export function useCharacterPresets() {
             });
             
             // Return the unsubscribe function to be called on cleanup
-            return unsubscribe;
+            return () => unsubscribe();
 
-        } catch (e: any) {
-            setError(e);
-            setLoading(false);
-        }
-    }, [user]);
-
-    // Use useEffect to manage the subscription
-    useEffect(() => {
-        if (user && !authLoading) {
-            const unsubscribePromise = fetchPresets();
-            return () => {
-                unsubscribePromise?.then(unsub => unsub && unsub());
-            }
         } else if (!authLoading) {
-            // User is not logged in
+            // User is not logged in or firestore is not ready
             setPresets([]);
             setLoading(false);
         }
-    }, [user, authLoading, fetchPresets]);
+    }, [user, authLoading, firestore]);
 
 
     const addPreset = async (newPreset: Omit<Preset, 'id' | 'userId'>): Promise<Preset> => {
@@ -131,5 +114,5 @@ export function useCharacterPresets() {
     
     const combinedLoading = authLoading || loading;
 
-    return { presets, setPresets, loading: combinedLoading, error, addPreset, updatePreset, deletePreset, fetchPresets };
+    return { presets, setPresets, loading: combinedLoading, error, addPreset, updatePreset, deletePreset };
 }
