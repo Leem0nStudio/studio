@@ -57,7 +57,7 @@ export default function GenerateClient() {
     if (!selectedPreset || !user) {
       toast({
         title: t('error'),
-        description: t('toastCharacterSelectionError', { _default: 'Please select a character to generate an image.' }),
+        description: t('toastCharacterSelectionError'),
         variant: 'destructive',
       });
       return;
@@ -67,7 +67,7 @@ export default function GenerateClient() {
     if (!civitaiApiKey) {
       toast({
         title: t('error'),
-        description: t('toastCivitaiApiKeyMissing', { _default: 'Please set your Civitai API key in your profile.' }),
+        description: t('toastCivitaiApiKeyMissing'),
         variant: 'destructive',
       });
       return;
@@ -83,8 +83,8 @@ export default function GenerateClient() {
         apiKey: civitaiApiKey,
       });
       toast({
-        title: t('toastGenerationStarted', { _default: 'Generation Started!' }),
-        description: t('toastGenerationStartedDesc', { _default: 'Your image is being created. Check back here in a moment.' }),
+        title: t('toastGenerationStarted'),
+        description: t('toastGenerationStartedDesc'),
       });
     } catch (error) {
       console.error("Image generation failed:", error);
@@ -109,8 +109,8 @@ export default function GenerateClient() {
       await updatePreset(updatedPreset);
       setSelectedPreset(updatedPreset); // Update local state immediately
       toast({
-        title: t('toastImageDeleted', { _default: 'Image Deleted' }),
-        description: t('toastImageDeletedDesc', { _default: 'The image has been removed from this character.' }),
+        title: t('toastImageDeleted'),
+        description: t('toastImageDeletedDesc'),
       });
     } catch (error) {
        console.error("Failed to delete image:", error);
@@ -153,7 +153,7 @@ export default function GenerateClient() {
               ) : (
                 <Select onValueChange={handlePresetChange} value={selectedPreset?.id}>
                   <SelectTrigger>
-                    <SelectValue placeholder={t('characterSelectionPlaceholder', { _default: 'Select a character...' })} />
+                    <SelectValue placeholder={t('characterSelectionPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
                     {presets.map(p => (
@@ -173,14 +173,14 @@ export default function GenerateClient() {
               <Textarea
                 value={prompt}
                 onChange={e => setPrompt(e.target.value)}
-                placeholder={t('promptPlaceholder', { _default: 'A beautiful illustration of...' })}
+                placeholder={t('promptPlaceholder')}
                 rows={8}
                 disabled={!selectedPreset}
               />
               <Textarea
                 value={negativePrompt}
                 onChange={e => setNegativePrompt(e.target.value)}
-                placeholder={t('negativePromptPlaceholder', { _default: '(worst quality, low quality)...' })}
+                placeholder={t('negativePromptPlaceholder')}
                 rows={3}
                 disabled={!selectedPreset}
               />
@@ -198,13 +198,13 @@ export default function GenerateClient() {
           <Card className="min-h-[60vh]">
             <CardHeader>
               <CardTitle>{t('characterImages')}</CardTitle>
-              <CardDescription>{t('characterImagesDesc', { _default: 'Images generated for this character will appear here.' })}</CardDescription>
+              <CardDescription>{t('characterImagesDesc')}</CardDescription>
             </CardHeader>
             <CardContent>
               {!selectedPreset ? (
                 <div className="h-96 flex items-center justify-center bg-muted/50 border-2 border-dashed rounded-md">
                   <div className="text-center text-muted-foreground">
-                    <p>{t('selectCharacterToViewImages', { _default: 'Select a character to view their images' })}</p>
+                    <p>{t('selectCharacterToViewImages')}</p>
                   </div>
                 </div>
               ) : (

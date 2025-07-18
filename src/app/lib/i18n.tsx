@@ -151,6 +151,10 @@ const translations = {
 
     // Profile Page
     'apiKeyManagement': 'API Key Management',
+    'googleApiKeyManagement': 'Google AI API Key',
+    'civitaiApiKeyManagement': 'Civitai API Key',
+    'civitaiApiKeyManagementDesc': 'Provide your Civitai API key to generate images.',
+    'civitaiApiKeyPlaceholder': 'Enter your Civitai API key',
     'apiKeyManagementDesc': 'Provide your own Google AI API key to use the generative features. This key is stored securely in your user profile.',
     'apiKeyPlaceholder': 'Enter your Google AI API key',
     'saveKey': 'Save Key',
@@ -182,9 +186,12 @@ const translations = {
     // Toasts
     'passwordsDoNotMatch': "Passwords do not match.",
     'toastApiKeyMissing': 'API Key Missing. Please set your Google AI API key in your profile.',
+    'toastCivitaiApiKeyMissing': 'Civitai API Key Missing. Please set your Civitai API key in your profile.',
     'toastApiKeySaved': 'API Key Saved!',
+    'toastCivitaiApiKeySaved': 'Civitai API Key Saved!',
     'toastApiKeySavedDesc': 'Your key has been saved.',
     'toastApiKeyDeleted': 'API Key Deleted!',
+    'toastCivitaiApiKeyDeleted': 'Civitai API Key Deleted!',
     'toastApiKeyDeletedDesc': 'Your key has been removed.',
     'toastPromptImproved': 'Prompt improved!',
     'toastPromptImprovedDesc': 'The AI has refined your prompt.',
@@ -366,6 +373,10 @@ const translations = {
 
     // Profile Page
     'apiKeyManagement': 'Gestión de Clave de API',
+    'googleApiKeyManagement': 'Clave de API de Google AI',
+    'civitaiApiKeyManagement': 'Clave de API de Civitai',
+    'civitaiApiKeyManagementDesc': 'Proporciona tu clave de API de Civitai para generar imágenes.',
+    'civitaiApiKeyPlaceholder': 'Introduce tu clave de API de Civitai',
     'apiKeyManagementDesc': 'Proporciona tu propia clave de API de Google AI para usar las funciones generativas. Esta clave se almacena de forma segura en tu perfil de usuario.',
     'apiKeyPlaceholder': 'Introduce tu clave de API de Google AI',
     'saveKey': 'Guardar Clave',
@@ -397,9 +408,12 @@ const translations = {
     // Toasts
     'passwordsDoNotMatch': "Las contraseñas no coinciden.",
     'toastApiKeyMissing': 'Falta la Clave de API. Por favor, configura tu clave de API de Google AI en tu perfil.',
+    'toastCivitaiApiKeyMissing': 'Falta la clave de API de Civitai. Por favor, configura tu clave de API de Civitai en tu perfil.',
     'toastApiKeySaved': '¡Clave de API Guardada!',
+    'toastCivitaiApiKeySaved': '¡Clave de API de Civitai Guardada!',
     'toastApiKeySavedDesc': 'Tu clave ha sido guardada.',
     'toastApiKeyDeleted': '¡Clave de API Eliminada!',
+    'toastCivitaiApiKeyDeleted': '¡Clave de API de Civitai Eliminada!',
     'toastApiKeyDeletedDesc': 'Tu clave ha sido eliminada.',
     'toastPromptImproved': '¡Prompt mejorado!',
     'toastPromptImprovedDesc': 'La IA ha refinado tu prompt.',
