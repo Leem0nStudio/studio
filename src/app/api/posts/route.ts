@@ -6,23 +6,7 @@ import type { PublicPost } from '@/lib/types';
 
 const FEED_COLLECTION = 'public-feed';
 
-// Helper to authenticate and get user UID
-async function getUserId(req: NextRequest): Promise<string | null> {
-    const authorization = req.headers.get('Authorization');
-    if (authorization?.startsWith('Bearer ')) {
-        const idToken = authorization.split('Bearer ')[1];
-        try {
-            const decodedToken = await getAuth(admin.app()).verifyIdToken(idToken);
-            return decodedToken.uid;
-        } catch (error) {
-            console.error('Error verifying auth token:', error);
-            return null;
-        }
-    }
-    return null;
-}
-
-// GET: Fetch the public feed
+// GET: Fetch the public feed. This endpoint is public and does not require authentication.
 export async function GET(req: NextRequest) {
     try {
         const db = admin.firestore();
@@ -54,9 +38,22 @@ export async function GET(req: NextRequest) {
 }
 
 
-// POST: Add a new post to the public feed
+// POST: Add a new post to the public feed. This requires authentication.
 export async function POST(req: NextRequest) {
-    const userId = await getUserId(req);
+    const authorization = req.headers.get('Authorization');
+    let userId: string | null = null;
+
+    if (authorization?.startsWith('Bearer ')) {
+        const idToken = authorization.split('Bearer ')[1];
+        try {
+            const decodedToken = await getAuth(admin.app()).verifyIdToken(idToken);
+            userId = decodedToken.uid;
+        } catch (error) {
+            console.error('Error verifying auth token:', error);
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+    }
+    
     if (!userId) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

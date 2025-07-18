@@ -121,7 +121,9 @@ export default function FeedClient() {
       try {
         const response = await fetch('/api/posts');
         if (!response.ok) {
-          throw new Error('Failed to fetch posts');
+          // Try to get a more specific error message from the API response
+          const errorData = await response.json().catch(() => null); // Gracefully handle cases where body is not JSON
+          throw new Error(errorData?.error || 'Failed to fetch posts');
         }
         const data: PublicPost[] = await response.json();
         setPosts(data);
