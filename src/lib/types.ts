@@ -30,6 +30,11 @@ export interface LoRA {
   coverImage: string;
 }
 
+export interface CustomLora {
+  urn: string;
+  weight: number;
+}
+
 export interface Network {
   model: string; // LoRA URN
   type: 'LoRA';

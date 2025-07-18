@@ -10,7 +10,7 @@ import { useI18n } from '@/lib/i18n';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Preset, LoRA, Network, CivitaiModel } from '@/lib/types';
+import type { Preset, LoRA, Network, CivitaiModel, CustomLora } from '@/lib/types';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/firebase';
@@ -46,6 +46,7 @@ export default function GenerateClient() {
 
   const [selectedPreset, setSelectedPreset] = useState<Preset | null>(null);
   const [selectedModel, setSelectedModel] = useState<CivitaiModel>(civitaiModels[0]);
+  const [customModelUrn, setCustomModelUrn] = useState('');
   const [prompt, setPrompt] = useState('');
   const [negativePrompt, setNegativePrompt] = useState('(deformed, mutated hands, bad quality, low quality, worst quality)');
   
@@ -56,6 +57,7 @@ export default function GenerateClient() {
   const [quantity, setQuantity] = useState(defaultGenerationParams.quantity);
 
   const [activeLoras, setActiveLoras] = useState<Record<string, { weight: number }>>({});
+  const [customLora, setCustomLora] = useState<CustomLora>({ urn: '', weight: 0.8 });
   const [isGenerating, setIsGenerating] = useState(false);
   
 
@@ -87,6 +89,8 @@ export default function GenerateClient() {
     setSteps(defaultGenerationParams.steps);
     setQuantity(defaultGenerationParams.quantity);
     setActiveLoras({});
+    setCustomModelUrn('');
+    setCustomLora({ urn: '', weight: 0.8 });
     if(selectedPreset) {
       setPrompt(resolvePrompt(selectedPreset.baseConfig));
     }
@@ -137,8 +141,9 @@ export default function GenerateClient() {
       return;
     }
     
-    if (!selectedModel) {
-      toast({ title: t('error'), description: "Please select a generation model.", variant: 'destructive'});
+    const finalModelUrn = customModelUrn.trim() || selectedModel.urn;
+    if (!finalModelUrn) {
+      toast({ title: t('error'), description: "Please select or provide a generation model URN.", variant: 'destructive'});
       return;
     }
 
@@ -153,13 +158,22 @@ export default function GenerateClient() {
       type: 'LoRA',
       strength: weight,
     }));
+    
+    if (customLora.urn.trim()) {
+        additionalNetworks.push({
+            model: customLora.urn.trim(),
+            type: 'LoRA',
+            strength: customLora.weight
+        })
+    }
+
 
     setIsGenerating(true);
     try {
       await generateImage({
         prompt,
         negativePrompt,
-        model: selectedModel.urn,
+        model: finalModelUrn,
         userId: user.uid,
         presetId: selectedPreset.id!,
         apiKey: civitaiApiKey,
@@ -269,6 +283,49 @@ export default function GenerateClient() {
                     </AccordionContent>
                 </AccordionItem>
             </Card>
+
+            <Card>
+                <AccordionItem value="custom" className="border-none">
+                    <AccordionTrigger className="p-6">
+                        <CardTitle className="text-base">Custom Resources</CardTitle>
+                    </AccordionTrigger>
+                    <AccordionContent className="px-6 pb-6 space-y-6">
+                        <div className="space-y-3">
+                            <Label>Custom Model URN</Label>
+                            <Input 
+                                placeholder="urn:air:sdxl:..." 
+                                value={customModelUrn} 
+                                onChange={e => setCustomModelUrn(e.target.value)}
+                            />
+                        </div>
+                        <div className="space-y-3">
+                            <Label>Custom LoRA URN</Label>
+                            <Input 
+                                placeholder="urn:air:sd1:lora:..." 
+                                value={customLora.urn} 
+                                onChange={e => setCustomLora({...customLora, urn: e.target.value})}
+                            />
+                        </div>
+                        <div className="space-y-3">
+                            <div className="flex justify-between items-center">
+                                <Label>Custom LoRA Weight</Label>
+                                <Input 
+                                    className="w-20 h-8" 
+                                    type="number" 
+                                    value={customLora.weight} 
+                                    onChange={e => setCustomLora({...customLora, weight: parseFloat(e.target.value)})}
+                                />
+                            </div>
+                            <Slider 
+                                value={[customLora.weight]} 
+                                onValueChange={v => setCustomLora({...customLora, weight: v[0]})}
+                                min={-1} max={2} step={0.05} 
+                                disabled={!customLora.urn.trim()}
+                            />
+                        </div>
+                    </AccordionContent>
+                </AccordionItem>
+            </Card>
           </Accordion>
 
           <div className="flex items-center gap-2">
@@ -286,7 +343,7 @@ export default function GenerateClient() {
             <Card>
                 <CardHeader>
                     <CardTitle>Model</CardTitle>
-                    <CardDescription>Select a base model for generation.</CardDescription>
+                    <CardDescription>Select a base model for generation. This will be overridden by a custom model URN.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Carousel opts={{ align: "start", slidesToScroll: "auto" }} className="w-full">
