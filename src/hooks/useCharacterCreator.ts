@@ -258,7 +258,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
         await updatePreset(updatedPreset);
         toast({ title: t('toastCharacterUpdated'), description: t('toastCharacterUpdatedDesc', { name: trimmedName }) });
     } else {
-        const newPreset: Preset = {
+        const newPreset: Omit<Preset, 'id'> = {
             name: trimmedName,
             baseConfig: config,
             images: [imageToSave],

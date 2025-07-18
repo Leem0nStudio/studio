@@ -4,13 +4,11 @@
 import type { PublicPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Languages, LogIn, User, AlertTriangle, Eye as ShowIcon, Library, Home } from 'lucide-react';
+import { Languages, LogIn, User, AlertTriangle, Eye as ShowIcon, Library, Home, PlusCircle } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { useAuth, isFirebaseConfigured, firestore } from '@/lib/firebase';
+import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCollectionData } from 'react-firebase-hooks/firestore';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
-import { useMemo, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -94,6 +92,9 @@ function FeedContent({ posts, t }: { posts: PublicPost[]; t: (key: string, optio
       <div className="text-center py-16 border-3 border-dashed border-border">
         <h2 className="text-xl uppercase">{t('noPublicCharacters')}</h2>
         <p className="text-muted-foreground mt-2">{t('noPublicCharactersDesc')}</p>
+        <Link href="/creator">
+            <Button className="mt-4">{t('createACharacter')}</Button>
+        </Link>
       </div>
     );
   }
@@ -146,9 +147,9 @@ export default function FeedClient() {
       <header className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <h1 className="text-xl sm:text-2xl uppercase">{t('communityFeed')}</h1>
         <div className="flex items-center gap-2">
-           <Link href="/">
-              <Button variant="outline">
-                <Home className="mr-0 sm:mr-2 h-4 w-4" />
+           <Link href="/creator">
+              <Button>
+                <PlusCircle className="mr-0 sm:mr-2 h-4 w-4" />
                 <span className="hidden sm:inline">{t('creatorHome')}</span>
               </Button>
             </Link>

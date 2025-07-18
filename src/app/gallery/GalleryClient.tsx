@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useI18n } from '@/lib/i18n.tsx';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth, isFirebaseConfigured, firestore } from '@/lib/firebase';
+import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { CharacterCard } from '@/components/character/CharacterCard';
 import { useRouter } from 'next/navigation';
 import { FloatingActionMenu } from '@/components/character/FloatingActionMenu';
@@ -25,7 +25,6 @@ import { useProStatus } from '@/hooks/useProStatus';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
 
@@ -313,6 +312,11 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
       });
       return;
     }
+    if (!user) {
+        toast({ title: t('error'), description: t('mustBeLoggedIn'), variant: 'destructive'});
+        return;
+    }
+    
     setIsPublishing(true);
     try {
       const postData: Omit<PublicPost, 'id' | 'createdAt'> = {
@@ -327,11 +331,10 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         isNsfw: isNsfw,
       };
 
-      // We can't use serverTimestamp on the client, so we will send the data
-      // and let the server endpoint handle the timestamp.
+      const token = await (user as any).getIdToken();
       const response = await fetch('/api/posts', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify(postData)
       });
 
@@ -629,7 +632,7 @@ export default function GalleryClient() {
         <div className="text-center py-16 border-dashed border-border border-2">
             <h2 className="text-xl font-headline uppercase">{t('noCharactersFound')}</h2>
             <p className="text-muted-foreground mt-2">{t('noCharactersFoundDesc')}</p>
-            <Link href="/">
+            <Link href="/creator">
             <Button className="mt-4">{t('createACharacter')}</Button>
             </Link>
         </div>
@@ -671,7 +674,7 @@ export default function GalleryClient() {
     <div className="container mx-auto max-w-7xl p-4 font-body">
       <header className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <div className="flex items-center">
-            <Link href="/">
+            <Link href="/feed">
             <Button variant="ghost" size="icon" className="mr-2">
                 <ArrowLeft />
             </Button>
@@ -686,7 +689,7 @@ export default function GalleryClient() {
             <Link href="/store">
                 <Button variant="outline" size="sm"><Store className="mr-0 sm:mr-2 h-4 w-4" /> <span className="hidden sm:inline">{t('store')}</span></Button>
             </Link>
-            <Link href="/">
+            <Link href="/creator">
                 <Button size="sm">
                     <PlusCircle className="mr-0 sm:mr-2 h-4 w-4" />
                     <span className="hidden sm:inline">{t('newCharacter')}</span>

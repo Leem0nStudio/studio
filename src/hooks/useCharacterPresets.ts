@@ -41,8 +41,15 @@ export function useCharacterPresets() {
     }, [user, getIdToken]);
 
     useEffect(() => {
-        fetchPresets();
-    }, [fetchPresets]);
+        // Fetch presets only when auth state is resolved and user is present.
+        if (!authLoading && user) {
+            fetchPresets();
+        } else if (!authLoading && !user) {
+            // If auth is resolved and there's no user, stop loading.
+            setLoading(false);
+            setPresets([]);
+        }
+    }, [authLoading, user, fetchPresets]);
 
 
     const addPreset = async (newPreset: Omit<Preset, 'id' | 'userId'>) => {

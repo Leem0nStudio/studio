@@ -108,7 +108,7 @@ export default function EditClient() {
     }
     
     const handleLoadInCreator = (presetId: string, imageIndex: number) => {
-        router.push(`/?load=${encodeURIComponent(presetId)}&imageIndex=${imageIndex}`);
+        router.push(`/creator?load=${encodeURIComponent(presetId)}&imageIndex=${imageIndex}`);
     }
 
     if (loading) {
@@ -193,7 +193,7 @@ export default function EditClient() {
                 <div className="space-y-2">
                      <label className="text-xs uppercase text-muted-foreground">{t('baseCharacter')}</label>
                      <p className="text-xs text-muted-foreground pb-2">{t('baseCharacterDesc')}</p>
-                     <Link href={`/?load=${encodeURIComponent(character.id!)}`}>
+                     <Link href={`/creator?load=${encodeURIComponent(character.id!)}`}>
                         <Button variant="outline" className="w-full">
                             <Wand2 className="mr-2 h-4 w-4"/> {t('editBaseCharacter')}
                         </Button>
