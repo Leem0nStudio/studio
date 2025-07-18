@@ -116,5 +116,3 @@ export interface PublicPost {
   tags: string[];
   isNsfw: boolean;
 }
-
-    

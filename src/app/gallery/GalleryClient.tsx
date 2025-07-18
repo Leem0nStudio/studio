@@ -333,7 +333,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         throw new Error("Authentication token not available.");
       }
 
-      const response = await fetch('/api/posts', {
+      const response = await fetch('/api/presets', {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json', 
@@ -551,7 +551,7 @@ destructive: true,
 export default function GalleryClient() {
   const { toast } = useToast();
   const { t, setLanguage, currentLanguage } = useI18n();
-  const { presets, loading, error, deletePreset, updatePreset, fetchPresets } = useCharacterPresets();
+  const { presets, loading, error, deletePreset, updatePreset } = useCharacterPresets();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('all');
@@ -562,12 +562,6 @@ export default function GalleryClient() {
     }
   }, [user, authLoading, router]);
 
-  useEffect(() => {
-    if (user && !loading) {
-      fetchPresets();
-    }
-  }, [user, loading, fetchPresets]);
-  
   const collections = useMemo(() => {
     const colls = new Set(presets.map(p => p.collection).filter(Boolean));
     return ['all', ...Array.from(colls as Set<string>)];
