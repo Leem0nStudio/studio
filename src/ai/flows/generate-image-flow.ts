@@ -9,7 +9,6 @@
  * - GenerateImageOutput - The return type for the generateImage function.
  */
 import { z } from 'zod';
-import { ai } from '@/ai/genkit';
 
 const GenerateImageInputSchema = z.object({
   prompt: z.string().describe('The prompt for the image generation.'),
@@ -33,8 +32,8 @@ export async function generateImage(input: GenerateImageInput): Promise<Generate
     
     const webhookUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/webhook/civitai`;
     
-    // Prioritize the user-provided key, fall back to the environment variable.
-    const civitaiApiKey = input.apiKey || process.env.CIVITAI_API_KEY;
+    // The API key MUST come from the user input.
+    const civitaiApiKey = input.apiKey;
 
     if (!civitaiApiKey) {
       throw new Error('Civitai API key is not configured.');
