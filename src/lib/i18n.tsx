@@ -121,11 +121,17 @@ const translations = {
     'postDescription': 'Description (Optional)',
     'postDescriptionPlaceholder': 'Say something about your character...',
     'selectFeaturedImage': 'Select Featured Image',
+    
+    // Generate Page
     'generateImages': 'Generate Images',
     'generateImagesDesc': 'Use your characters and prompts to generate new images.',
     'characterSelection': 'Character Selection',
     'characterSelectionDesc': 'Choose one of your saved characters as a base.',
-    'imagePreviewHere': 'Image preview will appear here.',
+    'characterSelectionPlaceholder': 'Select a character...',
+    'promptPlaceholder': 'A beautiful illustration of...',
+    'negativePromptPlaceholder': '(worst quality, low quality)...',
+    'selectCharacterToViewImages': 'Select a character to view their images',
+    'characterImagesDesc': 'Images generated for this character will appear here.',
 
 
     // Edit Page
@@ -206,6 +212,12 @@ const translations = {
     'toastPublishSuccessDesc': '"{name}" is now live on the community feed.',
     'toastPublishError': 'Title and featured image are required to publish.',
     'toastPublishFailed': 'Publishing failed. Please try again.',
+    'toastCharacterSelectionError': 'Please select a character to generate an image.',
+    'toastGenerationStarted': 'Generation Started!',
+    'toastGenerationStartedDesc': 'Your image is being created. Check back here in a moment.',
+    'toastImageDeleted': 'Image Deleted',
+    'toastImageDeletedDesc': 'The image has been removed from this character.',
+
   },
   es: {
     // General
@@ -322,11 +334,17 @@ const translations = {
     'postDescription': 'Descripción (Opcional)',
     'postDescriptionPlaceholder': 'Escribe algo sobre tu personaje...',
     'selectFeaturedImage': 'Selecciona la Imagen Destacada',
+    
+    // Generate Page
     'generateImages': 'Generar Imágenes',
     'generateImagesDesc': 'Usa tus personajes y prompts para generar nuevas imágenes.',
     'characterSelection': 'Selección de Personaje',
     'characterSelectionDesc': 'Elige uno de tus personajes guardados como base.',
-    'imagePreviewHere': 'La previsualización de la imagen aparecerá aquí.',
+    'characterSelectionPlaceholder': 'Selecciona un personaje...',
+    'promptPlaceholder': 'Una bella ilustración de...',
+    'negativePromptPlaceholder': '(peor calidad, baja calidad)...',
+    'selectCharacterToViewImages': 'Selecciona un personaje para ver sus imágenes',
+    'characterImagesDesc': 'Las imágenes generadas para este personaje aparecerán aquí.',
 
     // Edit Page
     'editCharacter': 'Editar Personaje',
@@ -406,6 +424,11 @@ const translations = {
     'toastPublishSuccessDesc': '"{name}" ahora está disponible en el feed de la comunidad.',
     'toastPublishError': 'El título y la imagen destacada son obligatorios para publicar.',
     'toastPublishFailed': 'La publicación falló. Por favor, inténtalo de nuevo.',
+    'toastCharacterSelectionError': 'Por favor selecciona un personaje para generar una imagen.',
+    'toastGenerationStarted': '¡Generación Iniciada!',
+    'toastGenerationStartedDesc': 'Tu imagen está siendo creada. Vuelve a mirar aquí en un momento.',
+    'toastImageDeleted': 'Imagen Eliminada',
+    'toastImageDeletedDesc': 'La imagen ha sido eliminada de este personaje.',
   },
 };
 

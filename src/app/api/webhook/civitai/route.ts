@@ -16,22 +16,28 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
+    // Civitai may send different event types. We only care about "completed" jobs.
+    if (body.type !== 'completed') {
+       console.log(`Webhook received non-completed event: ${body.type}`);
+       return NextResponse.json({ message: 'Ignoring non-completed event' }, { status: 200 });
+    }
+
     // The 'result' object contains the generated image URL and metadata
-    const jobResult = body.result;
-    if (!jobResult || !jobResult.url) {
+    const job = body.job;
+    if (!job || !job.result || !job.result.url) {
       console.warn('Webhook received but no result URL found.', body);
       return NextResponse.json({ message: 'No result URL found' }, { status: 400 });
     }
 
     // The 'state' object contains the custom data we passed in the original request
-    const state = body.state;
+    const state = job.state;
     if (!state || !state.presetId || !state.userId) {
         console.error('Webhook received without required state (presetId, userId).', state);
         return NextResponse.json({ error: 'Missing required state data' }, { status: 400 });
     }
     
     const { presetId, userId } = state;
-    const imageUrl = jobResult.url;
+    const imageUrl = job.result.url;
 
     // 1. Download the image from Civitai's temporary URL
     const response = await fetch(imageUrl);
@@ -72,17 +78,17 @@ export async function POST(req: NextRequest) {
         // The config for this image is the base config of the preset
         config: presetData.baseConfig, 
         // We get the seed from the job result
-        seed: String(jobResult.seed) || '', 
+        seed: String(job.result.seed) || '', 
         // Extract generation parameters from the webhook payload for storage
         generationParams: {
-            prompt: jobResult.prompt || resolvePrompt(presetData.baseConfig),
-            negativePrompt: jobResult.negativePrompt,
-            seed: String(jobResult.seed),
-            sampler: jobResult.sampler,
-            cfgScale: jobResult.cfgScale,
-            steps: jobResult.steps,
-            clipSkip: jobResult.clipSkip,
-            baseModel: jobResult.model,
+            prompt: job.result.prompt || resolvePrompt(presetData.baseConfig),
+            negativePrompt: job.result.negativePrompt,
+            seed: String(job.result.seed),
+            sampler: job.result.sampler,
+            cfgScale: job.result.cfgScale,
+            steps: job.result.steps,
+            clipSkip: job.result.clipSkip,
+            baseModel: job.model,
         },
         // We can't determine NSFW status from the webhook, so we default to false.
         // This could be updated later with a moderation flow.

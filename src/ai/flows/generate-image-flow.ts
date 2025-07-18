@@ -38,12 +38,15 @@ export const generateImage = ai.defineFlow(
 
     const requestBody = {
         model: input.model,
-        webhookUrl: webhookUrl,
         // We pass the user and preset IDs in the state so the webhook can use them
         state: { 
             userId: input.userId,
             presetId: input.presetId
         }, 
+        webhook: {
+          url: webhookUrl,
+          "send-on": ["started", "completed", "error"]
+        },
         params: {
           prompt: input.prompt,
           negativePrompt: input.negativePrompt || '(deformed, mutated hands, bad quality, low quality, worst quality)',
@@ -57,7 +60,7 @@ export const generateImage = ai.defineFlow(
     };
 
     try {
-        const response = await fetch('https://civitai.com/api/v1/image/jobs', {
+        const response = await fetch('https://civitai.com/api/v1/image-jobs', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
