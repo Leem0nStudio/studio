@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/firebase.tsx';
 export function useCharacterPresets() {
     const { user, loading: authLoading, getIdToken } = useAuth();
     const [presets, setPresets] = useState<Preset[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState<Error | null>(null);
 
     const fetchPresets = useCallback(async () => {
@@ -102,6 +102,9 @@ export function useCharacterPresets() {
             setLoading(false);
         }
     };
+    
+    // The hook is considered loading if auth is loading or if we are actively fetching presets.
+    const combinedLoading = authLoading || loading;
 
-    return { presets, setPresets, loading, error, addPreset, updatePreset, deletePreset, fetchPresets };
+    return { presets, setPresets, loading: combinedLoading, error, addPreset, updatePreset, deletePreset, fetchPresets };
 }

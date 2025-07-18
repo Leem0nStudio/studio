@@ -143,6 +143,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   const { toast } = useToast();
 
   const handleSaveAndExit = async () => {
+    if (authLoading) return; // Prevent saving if auth state is not resolved
     if (!user) {
         toast({ title: t('error'), description: t('mustBeLoggedIn'), variant: 'destructive'});
         return;

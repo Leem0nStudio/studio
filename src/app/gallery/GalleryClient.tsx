@@ -558,8 +558,7 @@ export default function GalleryClient() {
     } else if (!authLoading && !user && isFirebaseConfigured) {
       router.replace('/login');
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, fetchPresets]);
   
   const collections = useMemo(() => {
     const colls = new Set(presets.map(p => p.collection).filter(Boolean));
