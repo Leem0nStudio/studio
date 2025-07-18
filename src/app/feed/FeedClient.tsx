@@ -38,7 +38,6 @@ function FeedError({ error, t }: { error: string; t: (key: string, options?: any
       <AlertTitle>{t('errorLoading', { entity: t('characters') })}</AlertTitle>
       <AlertDescription>
         {error}
-        <p className="text-sm mt-4">{t('errorLoading', { entity: t('characters') })}</p>
       </AlertDescription>
     </Alert>
   );
@@ -140,7 +139,8 @@ export default function FeedClient() {
         });
         setPosts(fetchedPosts);
       } catch (err: any) {
-        setError(err.message);
+        console.error("Error fetching feed:", err);
+        setError(err.message || 'An unknown error occurred while fetching posts.');
       } finally {
         setPostsLoading(false);
       }
@@ -152,7 +152,7 @@ export default function FeedClient() {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   };
 
-  const isLoading = (isFirebaseConfigured && authLoading) || postsLoading;
+  const isLoading = authLoading || postsLoading;
 
   return (
     <div className="container mx-auto max-w-7xl p-4 font-body">
@@ -162,7 +162,7 @@ export default function FeedClient() {
           <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}>
             <Languages />
           </Button>
-          {authLoading ? (
+          {isLoading ? (
             <Skeleton className="h-10 w-24" />
           ) : user ? (
             <>
@@ -191,7 +191,7 @@ export default function FeedClient() {
       </header>
 
       <main>
-        {isLoading ? (
+        {postsLoading ? (
           <FeedSkeleton />
         ) : error ? (
           <FeedError error={error} t={t} />

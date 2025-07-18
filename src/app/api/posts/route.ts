@@ -6,13 +6,10 @@ import type { PublicPost } from '@/lib/types';
 
 const FEED_COLLECTION = 'public-feed';
 
-// The GET endpoint is no longer needed as public feed data is now fetched
-// directly on the client using the client-side Firebase SDK.
-// This function is removed to align with the new architecture.
-
 /**
  * Handles POST requests to add a new post to the public feed.
  * This operation requires authentication and is handled securely on the server.
+ * The GET handler is no longer needed as data is fetched client-side.
  */
 export async function POST(req: NextRequest) {
     const authorization = req.headers.get('Authorization');
@@ -50,7 +47,14 @@ export async function POST(req: NextRequest) {
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
         });
         
-        return NextResponse.json({ id: docRef.id, ...postData }, { status: 201 });
+        const docSnap = await docRef.get();
+        const finalData = docSnap.data();
+
+        return NextResponse.json({ 
+            id: docRef.id, 
+            ...finalData,
+            createdAt: finalData?.createdAt?.toDate().toISOString(), // Ensure serializable date
+        }, { status: 201 });
 
     } catch (error) {
         console.error('Error adding post to feed:', error);

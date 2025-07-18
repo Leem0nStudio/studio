@@ -1,32 +1,29 @@
-
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Users can only read and write their own user document.
+    // Users can only read their own data.
     match /users/{userId} {
-      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null;
-    }
-    
-    // Users can only read and write their own presets.
-    match /presets/{presetId} {
-      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
-    }
-    
-    // Users can only read and write their own datapacks.
-    match /datapacks/{packId} {
-       allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
-       allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow read, update, delete: if request.auth.uid == userId;
+      allow create: if request.auth.uid != null;
     }
 
-    // Public feed is readable by anyone, but can only be created by authenticated users.
-    // No one can update or delete from the client.
+    // Users can only manage their own presets.
+    match /presets/{presetId} {
+        allow read, update, delete: if request.auth.uid == resource.data.userId;
+        allow create: if request.auth.uid != null;
+    }
+    
+    // Users can only manage their own datapacks.
+    match /datapacks/{dataPackId} {
+      allow read, update, delete: if request.auth.uid == resource.data.userId;
+      allow create: if request.auth.uid != null;
+    }
+    
+    // Public feed is readable by anyone, but only writable by authenticated users.
     match /public-feed/{postId} {
       allow read: if true;
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.authorId;
-      allow update, delete: if false; 
+      allow create, update, delete: if request.auth.uid != null;
     }
   }
 }
