@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useState, useContext, useEffect } from 'react';
@@ -184,12 +185,12 @@ const translations = {
 
     // Toasts
     'passwordsDoNotMatch': "Passwords do not match.",
-    'toastApiKeyMissing': 'Google AI API Key is missing. Please set it in your profile.',
+    'toastApiKeyMissing': 'API Key Missing. Please set your Google AI API key in your profile.',
     'toastCivitaiApiKeyMissing': 'Civitai API Key Missing. Please set your Civitai API key in your profile.',
-    'toastApiKeySaved': 'Google AI API Key Saved!',
+    'toastApiKeySaved': 'API Key Saved!',
     'toastCivitaiApiKeySaved': 'Civitai API Key Saved!',
     'toastApiKeySavedDesc': 'Your key has been saved.',
-    'toastApiKeyDeleted': 'Google AI API Key Deleted!',
+    'toastApiKeyDeleted': 'API Key Deleted!',
     'toastCivitaiApiKeyDeleted': 'Civitai API Key Deleted!',
     'toastApiKeyDeletedDesc': 'Your key has been removed.',
     'toastPromptImproved': 'Prompt improved!',
@@ -406,12 +407,12 @@ const translations = {
 
     // Toasts
     'passwordsDoNotMatch': "Las contraseñas no coinciden.",
-    'toastApiKeyMissing': 'Falta la clave de API de Google AI. Por favor, configúrala en tu perfil.',
+    'toastApiKeyMissing': 'Falta la Clave de API. Por favor, configura tu clave de API de Google AI en tu perfil.',
     'toastCivitaiApiKeyMissing': 'Falta la clave de API de Civitai. Por favor, configura tu clave de API de Civitai en tu perfil.',
-    'toastApiKeySaved': '¡Clave de API de Google AI Guardada!',
+    'toastApiKeySaved': '¡Clave de API Guardada!',
     'toastCivitaiApiKeySaved': '¡Clave de API de Civitai Guardada!',
     'toastApiKeySavedDesc': 'Tu clave ha sido guardada.',
-    'toastApiKeyDeleted': '¡Clave de API de Google AI Eliminada!',
+    'toastApiKeyDeleted': '¡Clave de API Eliminada!',
     'toastCivitaiApiKeyDeleted': '¡Clave de API de Civitai Eliminada!',
     'toastApiKeyDeletedDesc': 'Tu clave ha sido eliminada.',
     'toastPromptImproved': '¡Prompt mejorado!',

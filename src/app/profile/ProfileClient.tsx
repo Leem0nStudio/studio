@@ -20,7 +20,7 @@ import {
   DialogFooter,
   DialogDescription
 } from "@/components/ui/dialog"
-import { useI18n } from '@/lib/i18n.tsx';
+import { useI18n } from '@/app/i18n';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth, isFirebaseConfigured } from '@/lib/firebase';

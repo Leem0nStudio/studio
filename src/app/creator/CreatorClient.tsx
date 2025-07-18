@@ -23,7 +23,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
-import { useI18n } from '@/lib/i18n.tsx';
+import { useI18n } from '@/app/i18n';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { useApiKey } from '@/hooks/useApiKey';

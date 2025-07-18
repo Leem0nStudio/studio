@@ -41,13 +41,16 @@ let auth: Auth | undefined;
 let provider: GoogleAuthProvider | undefined;
 
 // This check ensures firebase auth is only initialized on the client
-if (typeof window !== 'undefined' && app && !auth) {
+if (typeof window !== 'undefined' && app && !getApps().find(a => a.name === 'authApp')) {
     auth = initializeAuth(app, {
-        persistence: browserLocalPersistence, // Use local persistence
+        persistence: browserLocalPersistence, // Use local persistence by default
         popupRedirectResolver: browserPopupRedirectResolver,
     });
     provider = new GoogleAuthProvider();
+} else if (getApps().length > 0) {
+    auth = getAuth(app);
 }
+
 
 // Define admin UIDs in a constant for easy management.
 // Replace 'YOUR_ADMIN_UID_HERE' with your actual Firebase User ID.

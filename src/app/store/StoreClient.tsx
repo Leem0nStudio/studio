@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, CheckCircle2, Languages, Loader, ShoppingCart, ImageIcon } from 'lucide-react';
-import { useI18n } from '@/lib/i18n';
+import { useI18n } from '@/app/i18n';
 import { useDataPacks } from '@/hooks/useDataPacks';
 import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { useProStatus } from '@/hooks/useProStatus';

@@ -5,7 +5,7 @@ import type { PublicPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Languages, LogIn, User, AlertTriangle, Eye as ShowIcon, Library, Home, PlusCircle } from 'lucide-react';
-import { useI18n } from '@/lib/i18n';
+import { useI18n } from '@/app/i18n';
 import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useState, useEffect } from 'react';
@@ -147,22 +147,24 @@ export default function FeedClient() {
       <header className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <h1 className="text-xl sm:text-2xl uppercase">{t('communityFeed')}</h1>
         <div className="flex items-center gap-2">
-           <Link href="/creator">
-              <Button>
-                <PlusCircle className="mr-0 sm:mr-2 h-4 w-4" />
-                <span className="hidden sm:inline">{t('creatorHome')}</span>
-              </Button>
-            </Link>
           <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}>
             <Languages />
           </Button>
           {user ? (
-            <Link href="/gallery">
-              <Button variant="outline">
-                <Library className="mr-0 sm:mr-2 h-4 w-4" />
-                <span className="hidden sm:inline">{t('characterGallery')}</span>
-              </Button>
-            </Link>
+            <>
+              <Link href="/creator">
+                <Button>
+                  <PlusCircle className="mr-0 sm:mr-2 h-4 w-4" />
+                  <span className="hidden sm:inline">{t('creatorHome')}</span>
+                </Button>
+              </Link>
+              <Link href="/gallery">
+                <Button variant="outline">
+                  <Library className="mr-0 sm:mr-2 h-4 w-4" />
+                  <span className="hidden sm:inline">{t('characterGallery')}</span>
+                </Button>
+              </Link>
+            </>
           ) : isFirebaseConfigured ? (
             <Link href="/login">
               <Button>
