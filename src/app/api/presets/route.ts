@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { admin } from '@/lib/firebase-admin';
+import { admin } from '@/lib/firebase/firebase-admin';
 import { getAuth } from 'firebase-admin/auth';
 import type { Preset } from '@/lib/types';
 

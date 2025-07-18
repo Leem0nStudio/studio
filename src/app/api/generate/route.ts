@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import type { GenerateImageInput } from '@/lib/types';
-import { admin, db } from '@/lib/firebase-admin';
+import { admin, db } from '@/lib/firebase/firebase-admin';
 import { getAuth } from 'firebase-admin/auth';
 
 /**

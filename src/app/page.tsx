@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation';
 import { getAuth } from 'firebase-admin/auth';
 import { cookies } from 'next/headers';
-import { admin } from '@/lib/firebase-admin';
+import { admin } from '@/lib/firebase/firebase-admin';
 
 // The main page now acts as a router, directing users based on their auth state.
 // This provides a more logical entry point into the application.

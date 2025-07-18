@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { admin } from '@/lib/firebase-admin';
+import { admin } from '@/lib/firebase/firebase-admin';
 
 // This is a simplified webhook endpoint meant to be triggered by an
 // "Auth user creation" event, potentially via a Firebase Extension or a similar mechanism.
