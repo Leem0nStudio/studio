@@ -17,9 +17,16 @@ export type CharacterConfiguration = {
   [category:string]: string | string[]; // Allow string or array of strings for multi-select
 };
 
+export interface CivitaiModel {
+    name: string;
+    urn: string;
+    coverImage: string;
+}
+
 export interface LoRA {
   name: string;
   urn: string;
+  coverImage: string;
 }
 
 export interface Network {

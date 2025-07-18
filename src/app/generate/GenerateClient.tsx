@@ -5,12 +5,12 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Wand2, Loader, ImageIcon, Trash2, RotateCcw, PlusCircle, X } from 'lucide-react';
+import { ArrowLeft, Wand2, Loader, RotateCcw, CheckCircle } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Preset, LoRA } from '@/lib/types';
+import type { Preset, LoRA, Network } from '@/lib/types';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/firebase';
@@ -19,12 +19,15 @@ import { generateImage } from '@/ai/flows/generate-image-flow';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useUserData } from '@/hooks/useUserData';
 import { civitaiModels } from '@/lib/civitai-models';
+import { availableLoras } from '@/lib/civitai-loras';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+
 
 const defaultGenerationParams = {
   cfgScale: 7,
@@ -32,16 +35,9 @@ const defaultGenerationParams = {
   quantity: 1,
 };
 
-// Example LoRA - In a future version, we could fetch these from Civitai
-const availableLoras: LoRA[] = [
-  { name: 'Detail Tweaker XL', urn: 'urn:air:sdxl:lora:civitai:122359@131140' },
-  { name: 'Ragnarok Online Sprites', urn: 'urn:air:sd1:lora:civitai:169164@202242' },
-  { name: 'Add More Details', urn: 'urn:air:sd1:lora:civitai:58390@62833' },
-];
-
 export default function GenerateClient() {
   const { t } = useI18n();
-  const { presets, loading: presetsLoading, updatePreset } = useCharacterPresets();
+  const { presets, loading: presetsLoading } = useCharacterPresets();
   const { user, loading: authLoading } = useAuth();
   const { userData } = useUserData();
   const { toast } = useToast();
@@ -49,19 +45,16 @@ export default function GenerateClient() {
   const searchParams = useSearchParams();
 
   const [selectedPreset, setSelectedPreset] = useState<Preset | null>(null);
-  const [selectedModel, setSelectedModel] = useState<string>(civitaiModels[0].urn);
+  const [selectedModelUrn, setSelectedModelUrn] = useState<string>(civitaiModels[0].urn);
   const [prompt, setPrompt] = useState('');
   const [negativePrompt, setNegativePrompt] = useState('(deformed, mutated hands, bad quality, low quality, worst quality)');
   
-  // Generation parameters state
   const [cfgScale, setCfgScale] = useState(defaultGenerationParams.cfgScale);
   const [steps, setSteps] = useState(defaultGenerationParams.steps);
   const [quantity, setQuantity] = useState(defaultGenerationParams.quantity);
 
   const [activeLoras, setActiveLoras] = useState<Record<string, { weight: number }>>({});
-
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isDeleting, setIsDeleting] = useState<string | null>(null);
   
 
   useEffect(() => {
@@ -69,7 +62,7 @@ export default function GenerateClient() {
     if (presetId && presets.length > 0) {
       const foundPreset = presets.find(p => p.id === presetId);
       if (foundPreset) {
-        handlePresetChange(presetId);
+        handlePresetChange(foundPreset.id!);
       }
     }
   }, [searchParams, presets]);
@@ -93,12 +86,12 @@ export default function GenerateClient() {
     }
   };
 
-  const handleToggleLora = (urn: string, checked: boolean) => {
+  const handleToggleLora = (urn: string) => {
     const newLoras = { ...activeLoras };
-    if (checked) {
-      newLoras[urn] = { weight: 0.8 };
-    } else {
+    if (newLoras[urn]) {
       delete newLoras[urn];
+    } else {
+      newLoras[urn] = { weight: 0.8 };
     }
     setActiveLoras(newLoras);
   };
@@ -118,7 +111,7 @@ export default function GenerateClient() {
       return;
     }
     
-    if (!selectedModel) {
+    if (!selectedModelUrn) {
       toast({ title: t('error'), description: "Please select a generation model.", variant: 'destructive'});
       return;
     }
@@ -129,7 +122,7 @@ export default function GenerateClient() {
       return;
     }
 
-    const additionalNetworks = Object.entries(activeLoras).map(([urn, { weight }]) => ({
+    const additionalNetworks: Network[] = Object.entries(activeLoras).map(([urn, { weight }]) => ({
       model: urn,
       type: 'LoRA',
       strength: weight,
@@ -140,7 +133,7 @@ export default function GenerateClient() {
       await generateImage({
         prompt,
         negativePrompt,
-        model: selectedModel,
+        model: selectedModelUrn,
         userId: user.uid,
         presetId: selectedPreset.id!,
         apiKey: civitaiApiKey,
@@ -155,25 +148,6 @@ export default function GenerateClient() {
       toast({ title: t('error'), description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsGenerating(false);
-    }
-  };
-
-  const handleDeleteImage = async (imageUrl: string) => {
-    if (!selectedPreset) return;
-    
-    setIsDeleting(imageUrl);
-    const updatedImages = selectedPreset.images.filter(img => img.url !== imageUrl);
-    const updatedPreset = { ...selectedPreset, images: updatedImages };
-    
-    try {
-      await updatePreset(updatedPreset);
-      setSelectedPreset(updatedPreset); // Update local state immediately
-      toast({ title: t('toastImageDeleted'), description: t('toastImageDeletedDesc') });
-    } catch (error) {
-       console.error("Failed to delete image:", error);
-       toast({ title: t('error'), description: (error as Error).message, variant: 'destructive' });
-    } finally {
-      setIsDeleting(null);
     }
   };
 
@@ -231,71 +205,6 @@ export default function GenerateClient() {
             </Card>
             
             <Card>
-                <AccordionItem value="model" className="border-none">
-                    <AccordionTrigger className="p-6">
-                        <CardTitle className="text-base">Model</CardTitle>
-                    </AccordionTrigger>
-                    <AccordionContent className="px-6 pb-6">
-                        <Select onValueChange={setSelectedModel} value={selectedModel}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a generation model" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {civitaiModels.map(model => (
-                                <SelectItem key={model.urn} value={model.urn}>{model.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </AccordionContent>
-                </AccordionItem>
-            </Card>
-
-            <Card>
-                <AccordionItem value="loras" className="border-none">
-                    <AccordionTrigger className="p-6">
-                        <div className="flex items-center gap-2">
-                            <CardTitle className="text-base">Additional Resources</CardTitle>
-                            {Object.keys(activeLoras).length > 0 && <Badge>{Object.keys(activeLoras).length}</Badge>}
-                        </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="px-6 pb-6 space-y-4">
-                        {availableLoras.map(lora => (
-                            <div key={lora.urn} className="space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <Label htmlFor={`lora-switch-${lora.urn}`} className="text-sm truncate pr-2">{lora.name}</Label>
-                                    <Switch
-                                        id={`lora-switch-${lora.urn}`}
-                                        checked={!!activeLoras[lora.urn]}
-                                        onCheckedChange={(checked) => handleToggleLora(lora.urn, checked)}
-                                    />
-                                </div>
-                                {activeLoras[lora.urn] && (
-                                    <div className="flex items-center gap-4">
-                                         <Slider
-                                            value={[activeLoras[lora.urn].weight]}
-                                            onValueChange={(val) => handleLoraWeightChange(lora.urn, val)}
-                                            min={-1}
-                                            max={2}
-                                            step={0.05}
-                                        />
-                                        <Input
-                                            type="number"
-                                            className="w-20 h-8"
-                                            value={activeLoras[lora.urn].weight}
-                                            onChange={(e) => handleLoraWeightChange(lora.urn, [parseFloat(e.target.value)])}
-                                            min={-1}
-                                            max={2}
-                                            step={0.05}
-                                        />
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-                    </AccordionContent>
-                </AccordionItem>
-            </Card>
-            
-            <Card>
                 <AccordionItem value="params" className="border-none">
                     <AccordionTrigger className="p-6">
                         <CardTitle className="text-base">Generation Parameters</CardTitle>
@@ -335,47 +244,96 @@ export default function GenerateClient() {
           </div>
         </div>
 
-        <div className="lg:col-span-2 space-y-4">
-          <Card className="min-h-[60vh]">
-            <CardHeader>
-              <CardTitle>{t('characterImages')}</CardTitle>
-              <CardDescription>{t('characterImagesDesc')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {!selectedPreset ? (
-                <div className="h-96 flex items-center justify-center bg-muted/50 border-2 border-dashed rounded-md">
-                  <div className="text-center text-muted-foreground">
-                    <p>{t('selectCharacterToViewImages')}</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-                  {selectedPreset.images?.map((image, index) => (
-                    <div key={index} className="relative group aspect-square border border-input p-1 rounded-md">
-                       <img src={image.url} alt={`Image ${index + 1}`} className="object-cover w-full h-full" />
-                       <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                         <Button
-                           size="icon"
-                           variant="destructive"
-                           onClick={() => handleDeleteImage(image.url)}
-                           disabled={isDeleting === image.url}
-                         >
-                           {isDeleting === image.url ? <Loader className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4"/>}
-                         </Button>
-                       </div>
+        <div className="lg:col-span-2 space-y-8">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Model</CardTitle>
+                    <CardDescription>Select a base model for generation.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Carousel opts={{ align: "start", slidesToScroll: "auto" }} className="w-full">
+                        <CarouselContent className="-ml-2">
+                        {civitaiModels.map((model) => (
+                            <CarouselItem key={model.urn} className="pl-2 basis-1/3 md:basis-1/4 lg:basis-1/5">
+                                <div className="relative cursor-pointer group" onClick={() => setSelectedModelUrn(model.urn)}>
+                                    <img src={model.coverImage} alt={model.name} className={cn("aspect-[3/4] w-full object-cover rounded-md transition-all", selectedModelUrn === model.urn && "ring-2 ring-primary ring-offset-2 ring-offset-background")} data-ai-hint="art style" />
+                                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                        {selectedModelUrn === model.urn && <CheckCircle className="h-8 w-8 text-primary-foreground" />}
+                                    </div>
+                                    <p className="text-xs mt-1 truncate">{model.name}</p>
+                                </div>
+                            </CarouselItem>
+                        ))}
+                        </CarouselContent>
+                        <CarouselPrevious />
+                        <CarouselNext />
+                    </Carousel>
+                </CardContent>
+            </Card>
+            
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">Additional Resources {Object.keys(activeLoras).length > 0 && <Badge>{Object.keys(activeLoras).length}</Badge>}</CardTitle>
+                    <CardDescription>Select LoRAs to apply to your generation.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <Carousel opts={{ align: "start", slidesToScroll: "auto" }} className="w-full">
+                        <CarouselContent className="-ml-2">
+                        {availableLoras.map((lora) => (
+                            <CarouselItem key={lora.urn} className="pl-2 basis-1/3 md:basis-1/4 lg:basis-1/5">
+                                <div className="space-y-2">
+                                    <div className="relative cursor-pointer group" onClick={() => handleToggleLora(lora.urn)}>
+                                        <img src={lora.coverImage} alt={lora.name} className={cn("aspect-[3/4] w-full object-cover rounded-md transition-all", activeLoras[lora.urn] && "ring-2 ring-primary ring-offset-2 ring-offset-background")} data-ai-hint="art style" />
+                                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                            {activeLoras[lora.urn] && <CheckCircle className="h-8 w-8 text-primary-foreground" />}
+                                        </div>
+                                         <p className="text-xs mt-1 truncate">{lora.name}</p>
+                                    </div>
+                                    {activeLoras[lora.urn] && (
+                                        <div className="space-y-1">
+                                            <div className="flex justify-between items-center text-xs">
+                                                <Label>Weight</Label>
+                                                <span>{activeLoras[lora.urn].weight.toFixed(2)}</span>
+                                            </div>
+                                            <Slider
+                                                value={[activeLoras[lora.urn].weight]}
+                                                onValueChange={(val) => handleLoraWeightChange(lora.urn, val)}
+                                                min={-1} max={2} step={0.05}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                            </CarouselItem>
+                        ))}
+                        </CarouselContent>
+                        <CarouselPrevious />
+                        <CarouselNext />
+                    </Carousel>
+                </CardContent>
+            </Card>
+
+            <Card className="min-h-[40vh]">
+                <CardHeader>
+                <CardTitle>{t('characterImages')}</CardTitle>
+                <CardDescription>{!selectedPreset ? t('selectCharacterToViewImages') : t('characterImagesDesc')}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+                        {selectedPreset?.images?.map((image, index) => (
+                            <div key={index} className="relative group aspect-square border border-input p-1 rounded-md">
+                            <img src={image.url} alt={`Image ${index + 1}`} className="object-cover w-full h-full" />
+                            </div>
+                        ))}
+                        {isGenerating && (
+                            [...Array(quantity)].map((_, i) => (
+                                <div key={`loading-${i}`} className="aspect-square flex items-center justify-center bg-muted/50 border-2 border-dashed rounded-md">
+                                    <Loader className="h-8 w-8 animate-spin text-primary"/>
+                                </div>
+                            ))
+                        )}
                     </div>
-                  ))}
-                  {isGenerating && (
-                    [...Array(quantity)].map((_, i) => (
-                        <div key={`loading-${i}`} className="aspect-square flex items-center justify-center bg-muted/50 border-2 border-dashed rounded-md">
-                        <Loader className="h-8 w-8 animate-spin text-primary"/>
-                        </div>
-                    ))
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                </CardContent>
+            </Card>
         </div>
       </div>
     </div>
