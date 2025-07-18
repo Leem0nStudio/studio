@@ -55,7 +55,7 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
       <div className="text-center py-16">
         <h2 className="text-xl uppercase">{t('characterNotFound')}</h2>
         <p className="text-muted-foreground mt-2">{t('characterNotFoundDesc')}</p>
-        <Link href="/">
+        <Link href="/feed">
           <Button className="mt-4">{t('backToFeed')}</Button>
         </Link>
       </div>
@@ -68,7 +68,7 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
   return (
     <div className="container mx-auto max-w-4xl p-4 font-body">
       <div className="flex items-center justify-between mb-4">
-        <Link href="/">
+        <Link href="/feed">
           <Button variant="outline">
             <ArrowLeft className="mr-2 h-4 w-4" />
             {t('backToFeed', {_default: 'Back to Feed'})}
