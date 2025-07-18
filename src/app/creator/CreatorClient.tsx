@@ -19,14 +19,13 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { useCharacterCreator } from '@/hooks/useCharacterCreator';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
 import { useI18n } from '@/app/i18n';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { useDataPacks } from '@/hooks/useDataPacks';
-import { useApiKey } from '@/hooks/useApiKey';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
@@ -118,16 +117,20 @@ const CategorySelection = ({
 
 export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions: GenderCharacterOptions, nsfwOptions: GenderCharacterOptions }) {
   const { t, setLanguage, currentLanguage } = useI18n();
-  const { presets, addPreset, updatePreset } = useCharacterPresets();
-  const { dataPacks } = useDataPacks();
-  const { isPro } = useProStatus();
+  const { presets, addPreset, updatePreset, loading: presetsLoading } = useCharacterPresets();
+  const { dataPacks, loading: dataPacksLoading } = useDataPacks();
+  const { isPro, loading: proStatusLoading } = useProStatus();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  
+  const [openAccordion, setOpenAccordion] = useState<string[]>(['Gender']);
+  const accordionRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
   const {
     config,
     presetName,
     setPresetName,
-    handleOptionSelect,
+    handleOptionSelect: originalHandleOptionSelect,
     generatedPrompt,
     handleRandomize,
     getOptionsForCategory,
@@ -142,8 +145,34 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
 
   const { toast } = useToast();
 
+  const allCategories = useMemo(() => {
+    const categories = new Set<string>();
+    ['Common', 'Male', 'Female'].forEach(gender => {
+        Object.keys(sfwOptions[gender as keyof GenderCharacterOptions]).forEach(cat => categories.add(cat));
+        Object.keys(nsfwOptions[gender as keyof GenderCharacterOptions]).forEach(cat => categories.add(cat));
+    });
+    return ['Gender', ...Array.from(categories)];
+  }, [sfwOptions, nsfwOptions]);
+
+  const handleOptionSelect = (category: string, value: string) => {
+    originalHandleOptionSelect(category, value);
+
+    if (!isCategoryMultiSelect(category)) {
+      const currentIndex = allCategories.indexOf(category);
+      if (currentIndex !== -1 && currentIndex < allCategories.length - 1) {
+        const nextCategory = allCategories[currentIndex + 1];
+        setOpenAccordion([nextCategory]);
+        setTimeout(() => {
+          accordionRefs.current[nextCategory]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      } else {
+        setOpenAccordion([]); // Close the last accordion
+      }
+    }
+  };
+
   const handleSaveAndExit = async () => {
-    if (authLoading) return; // Prevent saving if auth state is not resolved
+    if (authLoading) return;
     if (!user) {
         toast({ title: t('error'), description: t('mustBeLoggedIn'), variant: 'destructive'});
         return;
@@ -181,15 +210,6 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
         loadPresetForEditing(preset);
       }
   }
-
-  const allCategories = useMemo(() => {
-    const categories = new Set<string>();
-    ['Common', 'Male', 'Female'].forEach(gender => {
-        Object.keys(sfwOptions[gender as keyof GenderCharacterOptions]).forEach(cat => categories.add(cat));
-        Object.keys(nsfwOptions[gender as keyof GenderCharacterOptions]).forEach(cat => categories.add(cat));
-    });
-    return ['Gender', ...Array.from(categories)];
-  }, [sfwOptions, nsfwOptions]);
 
   return (
     <main className="bg-background text-foreground min-h-screen font-body">
@@ -308,11 +328,21 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
             </div>
 
             <ScrollArea className="h-full pr-3 -mr-3">
-                 <Accordion type="multiple" className="w-full space-y-2">
+                 <Accordion 
+                    type="multiple" 
+                    className="w-full space-y-2"
+                    value={openAccordion}
+                    onValueChange={setOpenAccordion}
+                >
                     {allCategories.map((category) => {
                         const Icon = getCategoryIcon(category);
                         return (
-                        <AccordionItem value={category} key={category} className="border-b-0 rounded-md bg-card">
+                        <AccordionItem 
+                            value={category} 
+                            key={category} 
+                            className="border-b-0 rounded-md bg-card"
+                            ref={(el) => (accordionRefs.current[category] = el)}
+                        >
                             <AccordionTrigger>
                                 <CardHeader className="p-3 w-full text-left flex flex-row items-center gap-2">
                                 <Icon className="h-4 w-4 text-primary" />
