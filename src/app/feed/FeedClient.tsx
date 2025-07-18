@@ -10,7 +10,7 @@ import { useAuth, isFirebaseConfigured, firestore } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollectionData } from 'react-firebase-hooks/firestore';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -110,20 +110,36 @@ export default function FeedClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { user, loading: authLoading } = useAuth();
   
-  const postsQuery = useMemo(() => {
-    if (!firestore) return undefined;
-    return query(collection(firestore, 'public-feed'), orderBy('createdAt', 'desc'), limit(20));
+  const [posts, setPosts] = useState<PublicPost[]>([]);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    const fetchPosts = async () => {
+        setPostsLoading(true);
+        setError(null);
+        try {
+            const response = await fetch('/api/posts');
+            if (!response.ok) {
+                throw new Error('Failed to fetch posts');
+            }
+            const data: PublicPost[] = await response.json();
+            setPosts(data);
+        } catch (err: any) {
+            setError(err);
+        } finally {
+            setPostsLoading(false);
+        }
+    };
+    fetchPosts();
   }, []);
 
-  const [posts, postsLoading, error] = useCollectionData(postsQuery, {
-    idField: 'id',
-  });
 
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   };
 
-  const isLoading = (isFirebaseConfigured && authLoading) || postsLoading;
+  const isLoading = authLoading || postsLoading;
 
   return (
     <div className="container mx-auto max-w-7xl p-4 font-body">
@@ -163,7 +179,7 @@ export default function FeedClient() {
         ) : error ? (
           <FeedError error={error} t={t} />
         ) : (
-          <FeedContent posts={(posts as PublicPost[]) || []} t={t} />
+          <FeedContent posts={posts || []} t={t} />
         )}
       </main>
     </div>

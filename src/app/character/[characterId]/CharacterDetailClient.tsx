@@ -13,7 +13,7 @@ import { useI18n } from '@/lib/i18n';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import {
   Accordion,
@@ -26,11 +26,35 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
   const { t, setLanguage, currentLanguage } = useI18n();
   const [revealedImages, setRevealedImages] = useState<Record<number, boolean>>({});
 
-  const [value, loading, error] = useDocument(
-    doc(firestore!, 'presets', characterId)
-  );
-  
-  const character = value?.data() as Preset | undefined;
+  const [character, setCharacter] = useState<Preset | null | undefined>(undefined);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+      const fetchCharacter = async () => {
+          if (!firestore) {
+              setError(new Error("Firestore not initialized"));
+              setLoading(false);
+              return;
+          }
+          setLoading(true);
+          try {
+              const charDoc = doc(firestore, 'presets', characterId);
+              const docSnap = await getDoc(charDoc);
+              if (docSnap.exists()) {
+                  setCharacter({ id: docSnap.id, ...docSnap.data() } as Preset);
+              } else {
+                  setCharacter(null); // Not found
+              }
+          } catch (err: any) {
+              setError(err);
+          } finally {
+              setLoading(false);
+          }
+      };
+      fetchCharacter();
+  }, [characterId]);
+
 
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');

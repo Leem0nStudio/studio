@@ -315,7 +315,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
     }
     setIsPublishing(true);
     try {
-      const postData: Omit<PublicPost, 'id'> = {
+      const postData: Omit<PublicPost, 'id' | 'createdAt'> = {
         title,
         description,
         imageUrl: selectedImageUrl,
@@ -323,12 +323,22 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         authorId: user.uid,
         authorName: user.displayName || 'Anonymous',
         characterData: preset,
-        createdAt: serverTimestamp(),
         tags: [], // Tags will be added later
         isNsfw: isNsfw,
       };
 
-      await addDoc(collection(firestore!, 'public-feed'), postData);
+      // We can't use serverTimestamp on the client, so we will send the data
+      // and let the server endpoint handle the timestamp.
+      const response = await fetch('/api/posts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(postData)
+      });
+
+      if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Failed to publish');
+      }
 
       toast({
         title: t('success'),

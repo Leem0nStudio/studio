@@ -112,7 +112,7 @@ export interface PublicPost {
   authorId: string;
   authorName: string;
   characterData: Preset; // Embed a snapshot of the character data
-  createdAt: any; // Firestore Server Timestamp
+  createdAt?: any; // Firestore Server Timestamp
   tags: string[];
   isNsfw: boolean;
 }

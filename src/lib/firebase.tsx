@@ -18,7 +18,7 @@ import {
     setPersistence
 } from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 
 const firebaseConfig: FirebaseOptions = {
     apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -61,6 +61,7 @@ interface AuthContextType {
     signInWithEmail: (email: string, pass: string) => Promise<void>;
     createUser: (email: string, pass: string) => Promise<void>;
     signOut: () => Promise<void>;
+    getIdToken: () => Promise<string>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -69,7 +70,8 @@ const AuthContext = createContext<AuthContextType>({
     signInWithGoogle: async () => {},
     signInWithEmail: async () => {},
     createUser: async () => {},
-    signOut: async () => {}
+    signOut: async () => {},
+    getIdToken: async () => '',
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -156,6 +158,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         await firebaseSignOut(auth);
     }
     
+    const getIdToken = useCallback(async () => {
+        if (!auth?.currentUser) {
+            throw new Error("User not authenticated.");
+        }
+        return auth.currentUser.getIdToken();
+    }, []);
+
     const value = {
       user,
       loading,
@@ -163,7 +172,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       signInWithGoogle,
       signInWithEmail,
       createUser,
-      signOut
+      signOut,
+      getIdToken
     };
 
     return (

@@ -1,59 +1,96 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { Preset } from '@/lib/types';
-import { useCollection } from 'react-firebase-hooks/firestore';
-import { collection, addDoc, updateDoc, deleteDoc, doc, query, where } from 'firebase/firestore';
-import { useAuth, firestore } from '@/lib/firebase.tsx';
-
-const PRESETS_COLLECTION = 'presets';
+import { useAuth } from '@/lib/firebase.tsx';
 
 /**
- * Manages character presets exclusively from Firestore. This hook is designed for an
- * online-only application architecture, ensuring all data is centralized.
+ * Manages character presets by fetching from and manipulating data via a dedicated API route.
+ * This hook replaces the direct Firestore interaction on the client.
  */
 export function useCharacterPresets() {
-    const { user, loading: authLoading } = useAuth();
+    const { user, loading: authLoading, getIdToken } = useAuth();
+    const [presets, setPresets] = useState<Preset[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<Error | null>(null);
 
-    const presetsQuery = useMemo(() => {
-        if (!user || !firestore) return undefined;
-        return query(collection(firestore, PRESETS_COLLECTION), where('userId', '==', user.uid));
-    }, [user]);
+    const fetchPresets = useCallback(async () => {
+        if (!user) {
+            setPresets([]);
+            setLoading(false);
+            return;
+        }
+        setLoading(true);
+        try {
+            const token = await getIdToken();
+            const response = await fetch('/api/presets', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to fetch presets');
+            }
+            const data: Preset[] = await response.json();
+            setPresets(data);
+        } catch (e: any) {
+            setError(e);
+        } finally {
+            setLoading(false);
+        }
+    }, [user, getIdToken]);
 
-    const [value, collectionLoading, error] = useCollection(presetsQuery);
-    
-    const presets = useMemo(() => {
-        if (!value) return [];
-        return value.docs.map(doc => ({ id: doc.id, ...doc.data() } as Preset));
-    }, [value]);
+    useEffect(() => {
+        fetchPresets();
+    }, [fetchPresets]);
+
 
     const addPreset = async (newPreset: Omit<Preset, 'id' | 'userId'>) => {
-        if (!firestore) throw new Error("Firestore is not configured.");
         if (!user) throw new Error("User not authenticated");
-        return addDoc(collection(firestore, PRESETS_COLLECTION), {
-            ...newPreset,
-            userId: user.uid,
+        const token = await getIdToken();
+        const response = await fetch('/api/presets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(newPreset)
         });
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to add preset');
+        }
+        await fetchPresets(); // Re-fetch to update the list
+        return await response.json();
     };
 
     const updatePreset = async (updatedPreset: Preset) => {
-        if (!firestore) throw new Error("Firestore is not configured.");
         if (!user) throw new Error("User not authenticated");
         if (!updatedPreset.id) throw new Error("Preset ID is missing");
-        const docRef = doc(firestore, PRESETS_COLLECTION, updatedPreset.id);
-        const { id, ...dataToUpdate } = updatedPreset;
-        return updateDoc(docRef, dataToUpdate);
+        const token = await getIdToken();
+        const response = await fetch('/api/presets', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(updatedPreset)
+        });
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update preset');
+        }
+        await fetchPresets(); // Re-fetch to update the list
     };
 
     const deletePreset = async (id: string) => {
-        if (!firestore) throw new Error("Firestore is not configured.");
         if (!user) throw new Error("User not authenticated");
-        const docRef = doc(firestore, PRESETS_COLLECTION, id);
-        return deleteDoc(docRef);
+        const token = await getIdToken();
+        const response = await fetch('/api/presets', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ id })
+        });
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to delete preset');
+        }
+        await fetchPresets(); // Re-fetch to update the list
     };
 
-    const loading = authLoading || (!!user && collectionLoading);
-
-    return { presets, loading, error, addPreset, updatePreset, deletePreset };
+    return { presets, loading: authLoading || loading, error, addPreset, updatePreset, deletePreset };
 }
