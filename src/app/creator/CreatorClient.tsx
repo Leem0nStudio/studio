@@ -122,7 +122,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   const { dataPacks } = useDataPacks();
   const { isPro } = useProStatus();
   const router = useRouter();
-  const { loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const {
     config,
     presetName,
@@ -143,6 +143,10 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   const { toast } = useToast();
 
   const handleSaveAndExit = async () => {
+    if (!user) {
+        toast({ title: t('error'), description: t('mustBeLoggedIn'), variant: 'destructive'});
+        return;
+    }
     if (!presetName) {
         toast({ title: t('error'), description: t('toastNameCharacterError'), variant: 'destructive'});
         return;
@@ -280,7 +284,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                 </Card>
                  <Dialog>
                     <DialogTrigger asChild>
-                        <Button className="w-full" disabled={!presetName || authLoading}>
+                        <Button className="w-full" disabled={authLoading}>
                           <Save className="h-4 w-4 mr-2"/>
                           {t('saveCharacter')}
                         </Button>
