@@ -31,11 +31,11 @@ const improvePromptFlow = ai.defineFlow(
         inputSchema: ImprovePromptInputSchema,
         outputSchema: ImprovePromptOutputSchema,
     },
-    async (input) => {
+    async (input, context) => {
         if (!input.prompt?.trim()) {
             return { refinedPrompt: '' };
         }
-        const result = await ai.generate({
+        const result = await context.ai.generate({
             model: 'googleai/gemini-1.5-flash-latest',
             prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
 

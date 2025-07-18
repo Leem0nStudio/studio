@@ -31,8 +31,8 @@ const translateTextFlow = ai.defineFlow(
         inputSchema: TranslateTextInputSchema,
         outputSchema: TranslateTextOutputSchema,
     },
-    async (input) => {
-        const result = await ai.generate({
+    async (input, context) => {
+        const result = await context.ai.generate({
             model: 'googleai/gemini-1.5-flash-latest',
             prompt: `Translate the following text into ${input.targetLanguage}.
 

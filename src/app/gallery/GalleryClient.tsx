@@ -28,10 +28,13 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 
 
-async function performAiAction(action: string, payload: any) {
+async function performAiAction(action: string, payload: any, token: string) {
     const response = await fetch('/api/ai', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
       body: JSON.stringify({ action, payload }),
     });
 
@@ -45,17 +48,13 @@ async function performAiAction(action: string, payload: any) {
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
     const { toast } = useToast();
-    const { apiKey, isLoaded } = useApiKey();
+    const { getIdToken } = useAuth();
     const [isImproving, setIsImproving] = useState(false);
     const [improvedPrompt, setImprovedPrompt] = useState('');
     const originalPrompt = resolvePrompt(preset.baseConfig);
-    const { isPro } = useProStatus();
+    const { isPro, loading: proLoading } = useProStatus();
 
     const handleImprovePrompt = async () => {
-        if (!apiKey) {
-            toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
-            return;
-        }
         if (!isPro) {
             toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
             return;
@@ -64,15 +63,16 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
         setIsImproving(true);
         setImprovedPrompt('');
         try {
-            const { refinedPrompt } = await performAiAction('improvePrompt', { prompt: originalPrompt, apiKey });
+            const token = await getIdToken();
+            const { refinedPrompt } = await performAiAction('improvePrompt', { prompt: originalPrompt }, token);
             if (refinedPrompt?.trim()) {
                 setImprovedPrompt(refinedPrompt);
             } else {
                  toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive'});
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error('Failed to improve prompt:', error);
-            toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive'});
+            toast({ title: t('error'), description: error.message || t('toastPromptImproveError'), variant: 'destructive'});
         } finally {
             setIsImproving(false);
         }
@@ -101,7 +101,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
                     </div>
                 </div>
 
-                <Button onClick={handleImprovePrompt} disabled={isImproving || !isLoaded || !apiKey || !isPro} className="w-full">
+                <Button onClick={handleImprovePrompt} disabled={isImproving || proLoading || !isPro} className="w-full">
                     {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
                     {isImproving ? t('improving') : t('improveWithAi')}
                 </Button>
@@ -140,9 +140,9 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
   const { toast } = useToast();
-  const { apiKey, isLoaded } = useApiKey();
+  const { getIdToken } = useAuth();
   const generatedPrompt = resolvePrompt(preset.baseConfig);
-  const { isPro } = useProStatus();
+  const { isPro, loading: proLoading } = useProStatus();
 
   useState(() => {
     setStory(preset.story || '');
@@ -157,10 +157,6 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   ];
 
   const handleGenerateStory = async () => {
-    if (!apiKey) {
-        toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
-        return;
-    }
     if (!isPro) {
         toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
         return;
@@ -170,20 +166,20 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
     setStory('');
     setTranslatedStory('');
     try {
-      const { story } = await performAiAction('generateStory', { prompt: generatedPrompt, characterName: preset.name, apiKey });
+      const token = await getIdToken();
+      const { story } = await performAiAction('generateStory', { prompt: generatedPrompt, characterName: preset.name }, token);
       setStory(story);
       onStoryUpdate(preset.id!, story);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to generate story:', error);
-      toast({ title: t('error'), description: t('toastStoryError'), variant: 'destructive'});
+      toast({ title: t('error'), description: error.message || t('toastStoryError'), variant: 'destructive'});
     } finally {
       setIsGeneratingStory(false);
     }
   };
   
   const handleTranslateStory = async () => {
-    if (!story || !apiKey) {
-        if (!apiKey) toast({ title: t('error'), description: t('toastApiKeyMissing'), variant: 'destructive'});
+    if (!story) {
         return;
     }
      if (!isPro) {
@@ -194,11 +190,12 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
     setIsTranslating(true);
     setTranslatedStory('');
     try {
-      const { translatedText } = await performAiAction('translateText', { text: story, targetLanguage, apiKey });
+      const token = await getIdToken();
+      const { translatedText } = await performAiAction('translateText', { text: story, targetLanguage }, token);
       setTranslatedStory(translatedText);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to translate story:', error);
-      toast({ title: t('error'), description: t('toastTranslateError'), variant: 'destructive'});
+      toast({ title: t('error'), description: error.message || t('toastTranslateError'), variant: 'destructive'});
     } finally {
       setIsTranslating(false);
     }
@@ -218,7 +215,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
       </DialogHeader>
       
       <div className="flex-1 overflow-y-auto space-y-4 p-1">
-        <Button onClick={handleGenerateStory} disabled={isGeneratingStory || !isLoaded || !apiKey || !isPro} className="w-full shrink-0">
+        <Button onClick={handleGenerateStory} disabled={isGeneratingStory || proLoading || !isPro} className="w-full shrink-0">
           {isGeneratingStory ? <Loader className="animate-spin mr-2" /> : <Bot className="mr-2 h-4 w-4" />}
           {isGeneratingStory ? t('generating') : (story ? t('regenerateStory') : t('generateStory'))}
         </Button>
@@ -265,7 +262,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
               ))}
             </SelectContent>
           </Select>
-          <Button onClick={handleTranslateStory} disabled={isTranslating || !isLoaded || !apiKey || !isPro} size="sm" variant="outline" className="flex-1 h-9">
+          <Button onClick={handleTranslateStory} disabled={isTranslating || proLoading || !isPro} size="sm" variant="outline" className="flex-1 h-9">
             {isTranslating ? <Loader className="h-4 w-4" /> : t('translate')}
           </Button>
         </div>
@@ -518,7 +515,7 @@ function GalleryCharacterActions({
             icon: Trash2,
             title: t('delete'),
             dialog: true,
-            destructive: true,
+destructive: true,
             content: (
                 <DialogContent>
                     <DialogHeader>
@@ -554,7 +551,7 @@ function GalleryCharacterActions({
 export default function GalleryClient() {
   const { toast } = useToast();
   const { t, setLanguage, currentLanguage } = useI18n();
-  const { presets, loading, error, deletePreset, updatePreset } = useCharacterPresets();
+  const { presets, loading, error, deletePreset, updatePreset, fetchPresets } = useCharacterPresets();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('all');
@@ -564,6 +561,12 @@ export default function GalleryClient() {
       router.replace('/login');
     }
   }, [user, authLoading, router]);
+
+  useEffect(() => {
+    if (user && !loading) {
+      fetchPresets();
+    }
+  }, [user, loading, fetchPresets]);
   
   const collections = useMemo(() => {
     const colls = new Set(presets.map(p => p.collection).filter(Boolean));

@@ -32,8 +32,8 @@ const generateStoryFlow = ai.defineFlow(
     inputSchema: GenerateStoryInputSchema,
     outputSchema: GenerateStoryOutputSchema,
   },
-  async (input) => {
-    const result = await ai.generate({
+  async (input, context) => {
+    const result = await context.ai.generate({
       prompt: `You are a creative writer and storyteller. Based on the following character description, write a compelling and imaginative biography for them.
 
       The character's name is ${input.characterName}. Use this name in the story. Give them a rich backstory and a distinct personality. The story should be a few paragraphs long.
