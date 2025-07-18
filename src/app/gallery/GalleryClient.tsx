@@ -6,7 +6,7 @@ import type { Preset, PublicPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Globe, User, AlertTriangle, Store } from 'lucide-react';
+import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Globe, User, AlertTriangle, Store, ImageIcon } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { generateStory } from '@/ai/flows/generate-story-flow';
 import { translateText } from '@/ai/flows/translate-text-flow';
@@ -393,7 +393,7 @@ function GalleryCharacterActions({
     user,
     onDelete,
     onEdit,
-    onLoadInCreator,
+    onGenerate,
     onStoryUpdate,
     t
   }: {
@@ -401,7 +401,7 @@ function GalleryCharacterActions({
     user: any;
     onDelete: (id: string) => void;
     onEdit: (id: string) => void;
-    onLoadInCreator: (id: string) => void;
+    onGenerate: (id: string) => void;
     onStoryUpdate: (id: string, story: string) => void;
     t: (key: string, options?: any) => string;
   }) {
@@ -432,6 +432,13 @@ function GalleryCharacterActions({
 
     const actionButtons = [
         {
+            id: 'generate',
+            icon: Wand2,
+            title: t('generate'),
+            dialog: false,
+            action: () => onGenerate(preset.id!),
+        },
+        {
             id: 'edit',
             icon: Pencil,
             title: t('editCharacter'),
@@ -451,13 +458,6 @@ function GalleryCharacterActions({
             title: t('prompt'),
             dialog: true,
             content: <PromptDialog preset={preset} t={t} />,
-        },
-        {
-            id: 'loadInCreator',
-            icon: Wand2,
-            title: t('editImagePrompt'),
-            dialog: false,
-            action: () => onLoadInCreator(preset.id!),
         },
         {
             id: 'publish',
@@ -545,9 +545,9 @@ export default function GalleryClient() {
     router.push(`/gallery/edit?character=${encodeURIComponent(id)}`);
   };
 
-  const handleLoadInCreator = useCallback((id: string) => {
-    router.push(`/?load=${encodeURIComponent(id)}`);
-  }, [router]);
+  const handleGenerateImage = (id: string) => {
+    router.push(`/generate?preset=${encodeURIComponent(id)}`);
+  };
 
   const handleStoryUpdate = (id: string, newStory: string) => {
     const preset = presets.find(p => p.id === id);
@@ -613,7 +613,7 @@ export default function GalleryClient() {
                     user={user}
                     onDelete={handleDeletePreset}
                     onEdit={handleEditCharacter}
-                    onLoadInCreator={handleLoadInCreator}
+                    onGenerate={handleGenerateImage}
                     onStoryUpdate={handleStoryUpdate}
                     t={t}
                 />

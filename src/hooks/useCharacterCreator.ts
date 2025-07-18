@@ -207,7 +207,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
     reader.onload = (e) => {
       const newUrl = e.target?.result as string;
       setCharacterImage({ url: newUrl, config: config, seed: seed });
-      toast({ title: t('toastImageUploaded') });
+      toast({ title: t('toastImageUploaded', { _default: 'Image Uploaded!'}) });
     };
     reader.onerror = () => {
       toast({ title: t('error'), description: t('toastFileReadError'), variant: 'destructive' });

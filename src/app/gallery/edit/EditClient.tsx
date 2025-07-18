@@ -106,6 +106,10 @@ export default function EditClient() {
     const handleDeleteImage = (url: string) => {
         setImages(prev => prev.filter(img => img.url !== url));
     }
+    
+    const handleLoadInCreator = (presetId: string, imageIndex: number) => {
+        router.push(`/?load=${encodeURIComponent(presetId)}&imageIndex=${imageIndex}`);
+    }
 
     if (loading) {
         return (
@@ -204,6 +208,9 @@ export default function EditClient() {
                                 <div className="relative group aspect-square border border-input p-1 rounded-md">
                                     <img src={image.url} alt={`Image ${index + 1}`} className="object-contain w-full h-full" />
                                     <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 p-1">
+                                        <Button size="sm" className="w-full text-xs" onClick={() => handleLoadInCreator(character.id!, index)}>
+                                            <Wand2 className="h-4 w-4 mr-1" /> {t('editImagePrompt')}
+                                        </Button>
                                         <Button size="sm" variant="destructive" className="w-full text-xs" onClick={() => handleDeleteImage(image.url)}>
                                             <Trash2 className="h-4 w-4 mr-1"/>{t('delete')}
                                         </Button>
