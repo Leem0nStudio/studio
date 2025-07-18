@@ -31,24 +31,27 @@ const firebaseConfig: FirebaseOptions = {
 
 // Check if all necessary client-side Firebase config keys are present.
 export const isFirebaseConfigured =
-  firebaseConfig.apiKey &&
-  firebaseConfig.authDomain &&
-  firebaseConfig.projectId;
+  !!firebaseConfig.apiKey &&
+  !!firebaseConfig.authDomain &&
+  !!firebaseConfig.projectId;
 
-let app: FirebaseApp;
-let auth: Auth;
+let app: FirebaseApp | undefined;
+let auth: Auth | undefined;
 let firestore: ReturnType<typeof getFirestore> | undefined;
 
-// Initialize Firebase directly. If config is missing, this will throw an error
-// on the server during build, which is better than failing silently on the client.
-try {
-    app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-    auth = initializeAuth(app, {
-        popupRedirectResolver: browserPopupRedirectResolver,
-    });
-    firestore = getFirestore(app);
-} catch (e) {
-    console.error("Firebase initialization failed. Make sure to provide Firebase config variables in your .env file.", e)
+// Only initialize Firebase if the configuration is provided
+if (isFirebaseConfigured) {
+    try {
+        app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+        auth = initializeAuth(app, {
+            popupRedirectResolver: browserPopupRedirectResolver,
+        });
+        firestore = getFirestore(app);
+    } catch (e) {
+        console.error("Firebase initialization failed. Make sure to provide Firebase config variables in your .env file.", e)
+    }
+} else {
+    console.warn("Firebase configuration is missing. Client-side Firebase features will be disabled.");
 }
 
 
@@ -79,6 +82,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [error, setError] = useState<Error | undefined>(undefined);
 
     useEffect(() => {
+        // If firebase is not configured, don't attempt to listen for auth state
         if (!auth) {
             setLoading(false);
             return;
