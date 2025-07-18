@@ -26,6 +26,11 @@ async function getUserId(req: NextRequest): Promise<string | null> {
 export async function GET(req: NextRequest) {
     try {
         const db = admin.firestore();
+        if (!db) {
+            console.error('Firestore not initialized. Check firebase-admin.ts');
+            return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
+        }
+        
         const feedQuery = db.collection(FEED_COLLECTION).orderBy('createdAt', 'desc').limit(20);
         const snapshot = await feedQuery.get();
         const posts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -45,6 +50,12 @@ export async function POST(req: NextRequest) {
     }
 
     try {
+        const db = admin.firestore();
+        if (!db) {
+            console.error('Firestore not initialized. Check firebase-admin.ts');
+            return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
+        }
+
         const postData: Omit<PublicPost, 'id' | 'createdAt'> = await req.json();
         
         // Security check: Ensure the authorId in the payload matches the authenticated user
@@ -52,7 +63,6 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Forbidden: authorId mismatch' }, { status: 403 });
         }
 
-        const db = admin.firestore();
         const docRef = await db.collection(FEED_COLLECTION).add({
             ...postData,
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
