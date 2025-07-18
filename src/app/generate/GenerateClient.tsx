@@ -10,12 +10,11 @@ import { useI18n } from '@/lib/i18n';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Preset, LoRA, Network, CivitaiModel, CustomResource } from '@/lib/types';
+import type { Preset, LoRA, Network, CivitaiModel, CustomResource, GenerateImageInput } from '@/lib/types';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { generateImage } from '@/ai/flows/generate-image-flow';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useUserData } from '@/hooks/useUserData';
 import { civitaiModels } from '@/lib/civitai-models';
@@ -184,7 +183,7 @@ export default function GenerateClient() {
 
     setIsGenerating(true);
     try {
-      await generateImage({
+      const generationInput: GenerateImageInput = {
         prompt,
         negativePrompt,
         model: finalModelUrn,
@@ -197,7 +196,21 @@ export default function GenerateClient() {
         steps,
         quantity,
         additionalNetworks,
+      };
+
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(generationInput),
       });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to start image generation job.');
+      }
+
       toast({ title: t('toastGenerationStarted'), description: t('toastGenerationStartedDesc') });
     } catch (error) {
       console.error("Image generation failed:", error);
