@@ -8,9 +8,6 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Globe, User, AlertTriangle, Store, ImageIcon, Shield } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
-import { generateStory } from '@/ai/flows/generate-story-flow';
-import { translateText } from '@/ai/flows/translate-text-flow';
-import { improvePrompt } from '@/ai/flows/improve-prompt';
 import { useApiKey } from '@/hooks/useApiKey';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -30,6 +27,21 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+
+
+async function performAiAction(action: string, payload: any) {
+    const response = await fetch('/api/ai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, payload }),
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+        throw new Error(result.details || 'AI action failed');
+    }
+    return result;
+}
 
 
 function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
@@ -53,7 +65,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
         setIsImproving(true);
         setImprovedPrompt('');
         try {
-            const { refinedPrompt } = await improvePrompt({ prompt: originalPrompt, apiKey });
+            const { refinedPrompt } = await performAiAction('improvePrompt', { prompt: originalPrompt, apiKey });
             if (refinedPrompt?.trim()) {
                 setImprovedPrompt(refinedPrompt);
             } else {
@@ -159,7 +171,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
     setStory('');
     setTranslatedStory('');
     try {
-      const { story } = await generateStory({ prompt: generatedPrompt, characterName: preset.name, apiKey });
+      const { story } = await performAiAction('generateStory', { prompt: generatedPrompt, characterName: preset.name, apiKey });
       setStory(story);
       onStoryUpdate(preset.id!, story);
     } catch (error) {
@@ -183,7 +195,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
     setIsTranslating(true);
     setTranslatedStory('');
     try {
-      const { translatedText } = await translateText({ text: story, targetLanguage, apiKey });
+      const { translatedText } = await performAiAction('translateText', { text: story, targetLanguage, apiKey });
       setTranslatedStory(translatedText);
     } catch (error) {
       console.error('Failed to translate story:', error);
