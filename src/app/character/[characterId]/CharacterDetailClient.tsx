@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,6 @@ import { useI18n } from '@/app/i18n';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
-import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import {
   Accordion,
@@ -18,11 +18,87 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { firestore } from '@/lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
 
-export default function CharacterDetailClient({ character, error }: { character: Preset | null; error: string | null; }) {
+function CharacterDetailSkeleton() {
+  return (
+    <div className="container mx-auto max-w-4xl p-4">
+      <div className="flex items-center justify-between mb-4">
+        <Skeleton className="h-10 w-32" />
+        <Skeleton className="h-10 w-10" />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="relative">
+          <Skeleton className="w-full aspect-square" />
+        </div>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-8 w-3/4" />
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-8 w-1/4" />
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+export default function CharacterDetailClient({ characterId }: { characterId: string; }) {
   const { t, setLanguage, currentLanguage } = useI18n();
+  const [character, setCharacter] = useState<Preset | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [revealedImages, setRevealedImages] = useState<Record<number, boolean>>({});
 
+  useEffect(() => {
+    if (!characterId || !firestore) {
+      setError(t('characterNotFound'));
+      setLoading(false);
+      return;
+    }
+
+    const fetchCharacter = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const charDocRef = doc(firestore, 'presets', characterId);
+        const charDoc = await getDoc(charDocRef);
+        
+        if (charDoc.exists()) {
+            const data = charDoc.data();
+            if (data?.createdAt?.toDate) {
+                data.createdAt = data.createdAt.toDate().toISOString();
+            }
+            setCharacter({ id: charDoc.id, ...data } as Preset);
+        } else {
+            setError(t('characterNotFound'));
+        }
+      } catch (e: any) {
+        console.error("Failed to fetch character details:", e);
+        setError(e.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCharacter();
+  }, [characterId, t]);
 
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
@@ -31,6 +107,10 @@ export default function CharacterDetailClient({ character, error }: { character:
   const revealImage = (index: number) => {
     setRevealedImages(prev => ({ ...prev, [index]: true }));
   };
+
+  if (loading) {
+    return <CharacterDetailSkeleton />;
+  }
 
   if (error || !character) {
     return (
