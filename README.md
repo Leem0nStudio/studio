@@ -16,7 +16,7 @@ You will need to provide credentials for both the client-side Firebase SDK (for 
 cp .env.example .env
 ```
 
-Now, fill in the values in your new `.env` file.
+Now, fill in the values in your new `.env` file by following the steps below.
 
 #### Client-Side Credentials (NEXT_PUBLIC_...)
 
@@ -24,7 +24,7 @@ These keys allow the Next.js frontend to connect to your Firebase project.
 
 1.  Go to your [Firebase Console](https://console.firebase.google.com/).
 2.  Select your project.
-3.  Click the gear icon next to "Project Overview" and select **Project settings**.
+3.  Click the gear icon (⚙️) next to "Project Overview" and select **Project settings**.
 4.  In the "Your apps" card, select the web app you have registered. If you haven't registered one, click the `</>` (Web) icon to create one.
 5.  In the "Firebase SDK snippet" section, choose **Config**.
 6.  You will see a configuration object. Copy the corresponding values into your `.env` file for all variables starting with `NEXT_PUBLIC_FIREBASE_`.
