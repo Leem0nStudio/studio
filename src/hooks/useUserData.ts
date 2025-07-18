@@ -16,8 +16,9 @@ export interface UserData {
     createdAt: Date;
     language: 'en' | 'es';
     contentMode: 'sfw' | 'nsfw';
-    apiKey?: string;
-    role?: 'user'; // Simplified role system
+    apiKey?: string; // Google AI API Key
+    civitaiApiKey?: string; // Civitai API Key
+    role?: 'user' | 'admin';
 }
 
 export function useUserData() {

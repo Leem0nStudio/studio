@@ -119,21 +119,34 @@ export default function ProfileClient() {
   const { toast } = useToast();
   const { dataPacks, loading: dataPacksLoading, error, deleteDataPack } = useDataPacks();
   const { user, signOut } = useAuth();
-  const { userData, updateUserData } = useUserData();
+  const { userData, updateUserData, loading: userDataLoading } = useUserData();
   const { apiKey, setApiKey, deleteApiKey, isLoaded: isApiKeyLoaded } = useApiKey();
   const { isPro, loading: proStatusLoading } = useProStatus();
   const { presets, updatePreset, loading: presetsLoading } = useCharacterPresets();
   
-  const [showApiKey, setShowApiKey] = useState(false);
-  const [tempApiKey, setTempApiKey] = useState('');
+  const [showGoogleApiKey, setShowGoogleApiKey] = useState(false);
+  const [tempGoogleApiKey, setTempGoogleApiKey] = useState('');
+  
+  const [showCivitaiApiKey, setShowCivitaiApiKey] = useState(false);
+  const [tempCivitaiApiKey, setTempCivitaiApiKey] = useState('');
+
   
   useEffect(() => {
     if (apiKey) {
-      setTempApiKey(apiKey);
+      setTempGoogleApiKey(apiKey);
     } else {
-      setTempApiKey('');
+      setTempGoogleApiKey('');
     }
   }, [apiKey]);
+  
+  useEffect(() => {
+    if (userData?.civitaiApiKey) {
+      setTempCivitaiApiKey(userData.civitaiApiKey);
+    } else {
+      setTempCivitaiApiKey('');
+    }
+  }, [userData?.civitaiApiKey]);
+
 
   const characterCollections = useMemo(() => {
     const colls = new Set(presets.map(p => p.collection).filter(Boolean));
@@ -159,15 +172,26 @@ export default function ProfileClient() {
     }
   }
 
-  const handleSaveApiKey = () => {
-    setApiKey(tempApiKey);
+  const handleSaveGoogleApiKey = () => {
+    setApiKey(tempGoogleApiKey);
     toast({ title: t('toastApiKeySaved', { _default: 'API Key Saved!' }), description: t('toastApiKeySavedDesc', { _default: 'Your key has been saved.' }) });
   };
 
-  const handleDeleteApiKey = () => {
+  const handleDeleteGoogleApiKey = () => {
     deleteApiKey();
-    setTempApiKey('');
+    setTempGoogleApiKey('');
     toast({ title: t('toastApiKeyDeleted', { _default: 'API Key Deleted!' }), description: t('toastApiKeyDeletedDesc', { _default: 'Your key has been removed.' }) });
+  };
+  
+  const handleSaveCivitaiApiKey = () => {
+    updateUserData({ civitaiApiKey: tempCivitaiApiKey });
+    toast({ title: t('toastCivitaiApiKeySaved', { _default: 'Civitai API Key Saved!' }), description: t('toastApiKeySavedDesc', { _default: 'Your key has been saved.' }) });
+  };
+
+  const handleDeleteCivitaiApiKey = () => {
+    updateUserData({ civitaiApiKey: '' });
+    setTempCivitaiApiKey('');
+    toast({ title: t('toastCivitaiApiKeyDeleted', { _default: 'Civitai API Key Deleted!' }), description: t('toastApiKeyDeletedDesc', { _default: 'Your key has been removed.' }) });
   };
   
   const handleLanguageChange = () => {
@@ -219,7 +243,7 @@ export default function ProfileClient() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <Card className="border-3">
             <CardHeader>
-              <CardTitle>{t('apiKeyManagement')}</CardTitle>
+              <CardTitle>{t('googleApiKeyManagement', { _default: 'Google AI API Key' })}</CardTitle>
               <CardDescription>
                 {t('apiKeyManagementDesc')}
               </CardDescription>
@@ -228,9 +252,9 @@ export default function ProfileClient() {
               <div className="flex items-center gap-2">
                 <div className="relative flex-grow">
                     <Input
-                      type={showApiKey ? 'text' : 'password'}
-                      value={tempApiKey}
-                      onChange={(e) => setTempApiKey(e.target.value)}
+                      type={showGoogleApiKey ? 'text' : 'password'}
+                      value={tempGoogleApiKey}
+                      onChange={(e) => setTempGoogleApiKey(e.target.value)}
                       placeholder={t('apiKeyPlaceholder')}
                       className="pr-10"
                       disabled={!isApiKeyLoaded}
@@ -239,27 +263,69 @@ export default function ProfileClient() {
                       variant="ghost"
                       size="icon"
                       className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
-                      onClick={() => setShowApiKey(!showApiKey)}
+                      onClick={() => setShowGoogleApiKey(!showGoogleApiKey)}
                       disabled={!isApiKeyLoaded}
                     >
-                      {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showGoogleApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </Button>
                 </div>
               </div>
             </CardContent>
             <CardFooter className="flex flex-col sm:flex-row gap-2">
-              <Button onClick={handleSaveApiKey} className="w-full sm:flex-1" disabled={!isApiKeyLoaded}>
+              <Button onClick={handleSaveGoogleApiKey} className="w-full sm:flex-1" disabled={!isApiKeyLoaded}>
                 <Save className="mr-2 h-4 w-4"/>
                 {t('saveKey')}
               </Button>
-              <Button onClick={handleDeleteApiKey} variant="destructive" className="w-full sm:flex-1" disabled={!isApiKeyLoaded || !tempApiKey}>
+              <Button onClick={handleDeleteGoogleApiKey} variant="destructive" className="w-full sm:flex-1" disabled={!isApiKeyLoaded || !tempGoogleApiKey}>
                 <Trash2 className="mr-2 h-4 w-4"/>
                 {t('deleteKey')}
               </Button>
             </CardFooter>
           </Card>
           
-          <Card className="border-3 flex flex-col">
+          <Card className="border-3">
+            <CardHeader>
+              <CardTitle>{t('civitaiApiKeyManagement', { _default: 'Civitai API Key' })}</CardTitle>
+              <CardDescription>
+                {t('civitaiApiKeyManagementDesc', { _default: 'Provide your Civitai API key to generate images.' })}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-grow">
+                    <Input
+                      type={showCivitaiApiKey ? 'text' : 'password'}
+                      value={tempCivitaiApiKey}
+                      onChange={(e) => setTempCivitaiApiKey(e.target.value)}
+                      placeholder={t('civitaiApiKeyPlaceholder', { _default: 'Enter your Civitai API key' })}
+                      className="pr-10"
+                      disabled={userDataLoading}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+                      onClick={() => setShowCivitaiApiKey(!showCivitaiApiKey)}
+                      disabled={userDataLoading}
+                    >
+                      {showCivitaiApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
+                </div>
+              </div>
+            </CardContent>
+            <CardFooter className="flex flex-col sm:flex-row gap-2">
+              <Button onClick={handleSaveCivitaiApiKey} className="w-full sm:flex-1" disabled={userDataLoading}>
+                <Save className="mr-2 h-4 w-4"/>
+                {t('saveKey')}
+              </Button>
+              <Button onClick={handleDeleteCivitaiApiKey} variant="destructive" className="w-full sm:flex-1" disabled={userDataLoading || !tempCivitaiApiKey}>
+                <Trash2 className="mr-2 h-4 w-4"/>
+                {t('deleteKey')}
+              </Button>
+            </CardFooter>
+          </Card>
+
+          <Card className="md:col-span-2 border-3 flex flex-col">
             <CardHeader>
               <CardTitle>{t('collectionManagement', { _default: 'Collection Management' })}</CardTitle>
               <CardDescription>{t('collectionManagementDesc', { _default: 'View and manage your character collections.' })}</CardDescription>

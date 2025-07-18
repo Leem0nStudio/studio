@@ -17,12 +17,13 @@ import { useAuth } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { generateImage } from '@/ai/flows/generate-image-flow';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { cn } from '@/lib/utils';
+import { useUserData } from '@/hooks/useUserData';
 
 export default function GenerateClient() {
   const { t } = useI18n();
   const { presets, loading: presetsLoading, updatePreset } = useCharacterPresets();
   const { user, loading: authLoading } = useAuth();
+  const { userData } = useUserData();
   const { toast } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -61,6 +62,17 @@ export default function GenerateClient() {
       });
       return;
     }
+
+    const civitaiApiKey = userData?.civitaiApiKey;
+    if (!civitaiApiKey) {
+      toast({
+        title: t('error'),
+        description: t('toastCivitaiApiKeyMissing', { _default: 'Please set your Civitai API key in your profile.' }),
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsGenerating(true);
     try {
       await generateImage({
@@ -68,6 +80,7 @@ export default function GenerateClient() {
         negativePrompt,
         userId: user.uid,
         presetId: selectedPreset.id!,
+        apiKey: civitaiApiKey,
       });
       toast({
         title: t('toastGenerationStarted', { _default: 'Generation Started!' }),

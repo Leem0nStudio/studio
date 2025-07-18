@@ -16,6 +16,7 @@ const GenerateImageInputSchema = z.object({
   model: z.string().default('urn:air:sd1:checkpoint:civitai:4201@130072').describe('The model to use for generation.'),
   userId: z.string().describe('The ID of the user requesting the generation.'),
   presetId: z.string().describe('The ID of the character preset.'),
+  apiKey: z.string().optional().describe('Optional Civitai API key if provided by the user.'),
 });
 export type GenerateImageInput = z.infer<typeof GenerateImageInputSchema>;
 
@@ -35,6 +36,11 @@ export const generateImage = ai.defineFlow(
   async (input) => {
     
     const webhookUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/webhook/civitai`;
+    const civitaiApiKey = input.apiKey || process.env.CIVITAI_API_KEY;
+
+    if (!civitaiApiKey) {
+      throw new Error('Civitai API key is not configured.');
+    }
 
     const requestBody = {
         model: input.model,
@@ -64,7 +70,7 @@ export const generateImage = ai.defineFlow(
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${process.env.CIVITAI_API_KEY!}`,
+                'Authorization': `Bearer ${civitaiApiKey}`,
             },
             body: JSON.stringify(requestBody),
         });
