@@ -8,33 +8,11 @@ import { firestore } from '@/lib/firebase'; // Use client-side firestore for pub
 
 const FEED_COLLECTION = 'public-feed';
 
-// GET: Fetch the latest posts for the public community feed.
-// This function is now public and does not require authentication.
+// This route is no longer used for fetching the public feed.
+// That logic has been moved to the client for simplicity and robustness.
+// This function can be removed or left as a placeholder for future server-side fetching needs.
 export async function GET(req: NextRequest) {
-    try {
-        if (!firestore) {
-             return NextResponse.json({ error: 'Server configuration error: Firestore not available' }, { status: 503 });
-        }
-        
-        const feedQuery = query(collection(firestore, FEED_COLLECTION), orderBy('createdAt', 'desc'), limit(20));
-        const snapshot = await getDocs(feedQuery);
-        
-        const posts: PublicPost[] = snapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                // Ensure timestamp is serializable
-                createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString(),
-            } as PublicPost;
-        });
-
-        return NextResponse.json(posts);
-
-    } catch (error) {
-        console.error('Error fetching public feed:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-    }
+    return NextResponse.json({ error: 'This endpoint is not used for GET requests.' }, { status: 404 });
 }
 
 

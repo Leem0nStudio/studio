@@ -6,13 +6,16 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Languages, LogIn, User, AlertTriangle, Eye as ShowIcon, Library, PlusCircle } from 'lucide-react';
 import { useI18n } from '@/app/i18n';
-import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
+import { useAuth, isFirebaseConfigured, firestore } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useState, useEffect } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { CharacterCard, ViewDetailsButton } from '@/components/character/CharacterCard';
+import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
+
+const FEED_COLLECTION = 'public-feed';
 
 // --- Sub-component for the Loading State ---
 function FeedSkeleton() {
@@ -116,16 +119,26 @@ export default function FeedClient() {
 
   useEffect(() => {
     const fetchPosts = async () => {
+      if (!firestore) {
+        setError("Firestore is not configured.");
+        setPostsLoading(false);
+        return;
+      }
       setPostsLoading(true);
       setError(null);
       try {
-        const response = await fetch('/api/posts');
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
-        }
-        const data: PublicPost[] = await response.json();
-        setPosts(data);
+        const feedQuery = query(collection(firestore, FEED_COLLECTION), orderBy('createdAt', 'desc'), limit(20));
+        const snapshot = await getDocs(feedQuery);
+        
+        const fetchedPosts: PublicPost[] = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString(),
+            } as PublicPost;
+        });
+        setPosts(fetchedPosts);
       } catch (err: any) {
         setError(err.message);
       } finally {
