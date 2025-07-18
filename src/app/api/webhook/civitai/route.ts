@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { admin, db } from '@/lib/server/firebase-admin';
+import { admin } from '@/lib/server/firebase-admin';
 import type { Preset, CharacterImage } from '@/lib/types';
 
 /**
@@ -28,9 +28,10 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ message: 'Webhook received, no image URL.' });
         }
         
-        if (!db) {
-            throw new Error("Firestore not initialized for webhook.");
+        if (!admin.apps.length) {
+            throw new Error("Firebase Admin not initialized for webhook.");
         }
+        const db = admin.firestore();
 
         const presetRef = db.collection('presets').doc(presetId);
         

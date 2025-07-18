@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import type { GenerateImageInput } from '@/lib/types';
-import { admin, db } from '@/lib/server/firebase-admin';
+import { admin } from '@/lib/server/firebase-admin';
 import { getAuth } from 'firebase-admin/auth';
 
 /**
@@ -10,6 +10,7 @@ import { getAuth } from 'firebase-admin/auth';
  * @returns The user's UID or null if unauthorized.
  */
 async function getUserId(req: NextRequest): Promise<string | null> {
+    if (!admin.apps.length) return null;
     const authorization = req.headers.get('Authorization');
     if (authorization?.startsWith('Bearer ')) {
         const idToken = authorization.split('Bearer ')[1];
@@ -30,9 +31,10 @@ async function getUserId(req: NextRequest): Promise<string | null> {
  * @returns The API key or null if not found.
  */
 async function getUserCivitaiKey(uid: string): Promise<string | null> {
-    if (!db) {
-        throw new Error('Firestore not initialized');
+    if (!admin.apps.length) {
+        throw new Error('Firebase Admin not initialized');
     }
+    const db = admin.firestore();
     const userDoc = await db.collection('users').doc(uid).get();
     return userDoc.data()?.civitaiApiKey || null;
 }

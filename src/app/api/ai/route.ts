@@ -5,13 +5,14 @@ import { improvePrompt, ImprovePromptInput } from '@/ai/flows/improve-prompt';
 import { translateText, TranslateTextInput } from '@/ai/flows/translate-text-flow';
 import { getAuth } from 'firebase-admin/auth';
 import { genkit, googleAI } from 'genkit';
-import { admin, db } from '@/lib/server/firebase-admin';
+import { admin } from '@/lib/server/firebase-admin';
 
 // Helper to get user's API key securely
 async function getUserApiKey(uid: string): Promise<string | null> {
-    if (!db) {
-        throw new Error('Firestore not initialized');
+    if (!admin.apps.length) {
+        throw new Error('Firebase Admin not initialized');
     }
+    const db = admin.firestore();
     const userDoc = await db.collection('users').doc(uid).get();
     if (!userDoc.exists) {
         return null;
@@ -30,6 +31,11 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Unauthorized: Missing Authorization header.' }, { status: 401 });
     }
     const idToken = authorization.split('Bearer ')[1];
+    
+    if (!admin.apps.length) {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
+    }
+
     let decodedToken;
     try {
         decodedToken = await getAuth(admin.app()).verifyIdToken(idToken);

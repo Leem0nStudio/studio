@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { admin, db } from '@/lib/server/firebase-admin';
+import { admin } from '@/lib/server/firebase-admin';
 import { getAuth } from 'firebase-admin/auth';
 import type { PublicPost } from '@/lib/types';
 
@@ -8,6 +8,8 @@ const FEED_COLLECTION = 'public-feed';
 
 // Helper to authenticate and get user UID
 async function getUserId(req: NextRequest): Promise<string | null> {
+    if (!admin.apps.length) return null;
+
     const authorization = req.headers.get('Authorization');
     if (authorization?.startsWith('Bearer ')) {
         const idToken = authorization.split('Bearer ')[1];
@@ -31,8 +33,11 @@ export async function POST(req: NextRequest) {
 
     try {
         const postData: Omit<PublicPost, 'id' | 'createdAt'> = await req.json();
+        
+        if (!admin.apps.length) {
+            return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
+        }
         const db = admin.firestore();
-        if (!db) return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
 
         // Ensure the authorId matches the authenticated user
         if (postData.authorId !== userId) {

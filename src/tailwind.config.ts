@@ -1,3 +1,4 @@
+
 import type {Config} from 'tailwindcss';
 
 export default {
@@ -18,7 +19,7 @@ export default {
     extend: {
       fontFamily: {
         body: ['Inter', 'sans-serif'],
-        headline: ['Inter', 'sans-serif'], // Use the same clean font for a modern look
+        headline: ['Inter', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {
@@ -72,7 +73,7 @@ export default {
         glow: '0 0 10px 2px hsl(var(--primary) / 0.4)',
       },
       borderWidth: {
-        '3': '1px', // A more refined border for the 16-bit look
+        '3': '1px',
       },
       keyframes: {
         'accordion-down': {

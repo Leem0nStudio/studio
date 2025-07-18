@@ -4,6 +4,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { I18nProvider } from '@/app/i18n';
 import { AuthProvider } from '@/lib/firebase.tsx';
+import Navbar from '@/components/layout/Navbar';
 
 export const metadata: Metadata = {
   title: 'Character Engine',
@@ -28,6 +29,7 @@ export default function RootLayout({
       <body className="font-body antialiased">
         <AuthProvider>
             <I18nProvider>
+                <Navbar />
                 {children}
                 <Toaster />
             </I18nProvider>

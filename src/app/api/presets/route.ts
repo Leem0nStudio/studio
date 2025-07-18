@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { admin, db } from '@/lib/server/firebase-admin';
+import { admin } from '@/lib/server/firebase-admin';
 import { getAuth } from 'firebase-admin/auth';
 import type { Preset } from '@/lib/types';
 
@@ -8,6 +8,7 @@ const PRESETS_COLLECTION = 'presets';
 
 // Helper to authenticate and get user UID
 async function getUserId(req: NextRequest): Promise<string | null> {
+    if (!admin.apps.length) return null;
     const authorization = req.headers.get('Authorization');
     if (authorization?.startsWith('Bearer ')) {
         const idToken = authorization.split('Bearer ')[1];
@@ -31,8 +32,11 @@ export async function POST(req: NextRequest) {
 
     try {
         const newPreset: Omit<Preset, 'id' | 'userId'> = await req.json();
+        
+        if (!admin.apps.length) {
+            return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
+        }
         const db = admin.firestore();
-        if (!db) return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
 
         const docRef = await db.collection(PRESETS_COLLECTION).add({
             ...newPreset,
@@ -67,8 +71,10 @@ export async function PUT(req: NextRequest) {
             return NextResponse.json({ error: 'Preset ID is required' }, { status: 400 });
         }
 
+        if (!admin.apps.length) {
+            return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
+        }
         const db = admin.firestore();
-        if (!db) return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
         
         const docRef = db.collection(PRESETS_COLLECTION).doc(id);
         const docSnap = await docRef.get();
@@ -98,8 +104,10 @@ export async function DELETE(req: NextRequest) {
             return NextResponse.json({ error: 'Preset ID is required' }, { status: 400 });
         }
 
+        if (!admin.apps.length) {
+            return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
+        }
         const db = admin.firestore();
-        if (!db) return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
 
         const docRef = db.collection(PRESETS_COLLECTION).doc(id);
         const docSnap = await docRef.get();

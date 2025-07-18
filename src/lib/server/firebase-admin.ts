@@ -1,14 +1,9 @@
 
 import admin from 'firebase-admin';
-import type { App } from 'firebase-admin/app';
-import type { Firestore } from 'firebase-admin/firestore';
 
 // This file initializes the Firebase Admin SDK, which is necessary for server-side
 // operations like Server Actions and API routes that interact with Firebase services
 // with elevated privileges.
-
-let app: App | undefined;
-let db: Firestore | undefined;
 
 const hasCredentials =
   process.env.FIREBASE_PROJECT_ID &&
@@ -23,25 +18,19 @@ if (hasCredentials && !admin.apps.length) {
       credential: admin.credential.cert({
         projectId: process.env.FIREBASE_PROJECT_ID,
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+        privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
       }),
-      storageBucket: process.env.FIREBASE_STORAGE_BUCKET,
+      storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
     });
     console.log('Firebase Admin SDK initialized successfully.');
   } catch (error: any) {
     console.error('Firebase Admin initialization error:', error.stack);
   }
-} else if (!hasCredentials) {
+} else if (!admin.apps.length) {
     console.warn('Firebase Admin credentials not found in environment. Server-side Firebase features will be disabled.');
 }
 
-if (admin.apps.length > 0) {
-    app = admin.apps[0]!;
-    db = admin.firestore(app);
-}
 
-const adminInstance = admin;
-
-// Export the initialized admin instance and references to services
-// These might be undefined if initialization fails, so check for their existence before use.
-export { adminInstance as admin, db };
+// Export only the initialized admin instance.
+// Other parts of the app will get the firestore instance from this.
+export { admin };
