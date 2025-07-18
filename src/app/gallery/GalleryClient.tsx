@@ -554,18 +554,16 @@ function GalleryCharacterActions({
 export default function GalleryClient() {
   const { toast } = useToast();
   const { t, setLanguage, currentLanguage } = useI18n();
-  const { presets, loading, error, deletePreset, updatePreset, fetchPresets } = useCharacterPresets();
+  const { presets, loading, error, deletePreset, updatePreset } = useCharacterPresets();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('all');
   
   useEffect(() => {
-    if (!authLoading && user) {
-      fetchPresets();
-    } else if (!authLoading && !user && isFirebaseConfigured) {
+    if (!authLoading && !user && isFirebaseConfigured) {
       router.replace('/login');
     }
-  }, [user, authLoading, router, fetchPresets]);
+  }, [user, authLoading, router]);
   
   const collections = useMemo(() => {
     const colls = new Set(presets.map(p => p.collection).filter(Boolean));

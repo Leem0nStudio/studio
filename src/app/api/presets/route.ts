@@ -22,8 +22,6 @@ async function getUserId(req: NextRequest): Promise<string | null> {
     return null;
 }
 
-// GET is no longer needed as presets are fetched client-side directly from Firestore.
-
 // POST: Add a new preset for the authenticated user
 export async function POST(req: NextRequest) {
     const userId = await getUserId(req);
@@ -39,9 +37,15 @@ export async function POST(req: NextRequest) {
         const docRef = await db.collection(PRESETS_COLLECTION).add({
             ...newPreset,
             userId: userId,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
         });
         const docSnap = await docRef.get();
-        return NextResponse.json({ id: docSnap.id, ...docSnap.data() }, { status: 201 });
+        const data = docSnap.data();
+        return NextResponse.json({ 
+            id: docSnap.id, 
+            ...data,
+            createdAt: data?.createdAt?.toDate().toISOString(),
+        }, { status: 201 });
     } catch (error) {
         console.error('Error adding preset:', error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
@@ -67,8 +71,8 @@ export async function PUT(req: NextRequest) {
         if (!db) return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
         
         const docRef = db.collection(PRESETS_COLLECTION).doc(id);
-
         const docSnap = await docRef.get();
+
         if (!docSnap.exists() || docSnap.data()?.userId !== userId) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
@@ -98,7 +102,6 @@ export async function DELETE(req: NextRequest) {
         if (!db) return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
 
         const docRef = db.collection(PRESETS_COLLECTION).doc(id);
-
         const docSnap = await docRef.get();
         if (!docSnap.exists() || docSnap.data()?.userId !== userId) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
