@@ -547,16 +547,16 @@ function GalleryCharacterActions({
 export default function GalleryClient({ initialPresets, error: initialError }: { initialPresets: Preset[], error: string | null }) {
   const { toast } = useToast();
   const { t, setLanguage, currentLanguage } = useI18n();
-  const { presets, loading, error, deletePreset, updatePreset, setPresets } = useCharacterPresets();
+  const { presets, loading, error, deletePreset, updatePreset, fetchPresets } = useCharacterPresets();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('all');
 
   useEffect(() => {
-    if (initialPresets) {
-        setPresets(initialPresets);
+    if (user) {
+        fetchPresets();
     }
-  }, [initialPresets, setPresets]);
+  }, [user, fetchPresets]);
   
   useEffect(() => {
     if (!authLoading && !user && isFirebaseConfigured) {

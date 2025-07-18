@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/firebase.tsx';
 export function useCharacterPresets() {
     const { user, loading: authLoading, getIdToken } = useAuth();
     const [presets, setPresets] = useState<Preset[]>([]);
-    const [loading, setLoading] = useState(false); // Initial loading is handled by server component
+    const [loading, setLoading] = useState(false);
     const [error, setError] = useState<Error | null>(null);
 
     const fetchPresets = useCallback(async () => {
@@ -103,5 +103,5 @@ export function useCharacterPresets() {
         }
     };
 
-    return { presets, setPresets, loading, error, addPreset, updatePreset, deletePreset };
+    return { presets, setPresets, loading, error, addPreset, updatePreset, deletePreset, fetchPresets };
 }
