@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
       plugins: [googleAI({ apiKey })],
       logSinks: [],
       traceSinks: [],
+      defaultModel: 'googleai/gemini-1.5-flash-latest',
     });
 
     const { action, payload } = await req.json();

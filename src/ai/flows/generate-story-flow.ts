@@ -9,6 +9,7 @@
  */
 import {z} from 'zod';
 import {ai} from '@/ai/genkit';
+import { FlowContext } from 'genkit/flow';
 
 const GenerateStoryInputSchema = z.object({
   prompt: z.string().describe('The character prompt to generate a story from.'),
@@ -33,7 +34,9 @@ const generateStoryFlow = ai.defineFlow(
     outputSchema: GenerateStoryOutputSchema,
   },
   async (input, context) => {
-    const result = await context.ai.generate({
+    const activeAI = context.ai || ai; // Use context-provided AI instance if available
+    
+    const result = await activeAI.generate({
       prompt: `You are a creative writer and storyteller. Based on the following character description, write a compelling and imaginative biography for them.
 
       The character's name is ${input.characterName}. Use this name in the story. Give them a rich backstory and a distinct personality. The story should be a few paragraphs long.
@@ -55,7 +58,8 @@ const generateStoryFlow = ai.defineFlow(
 
 
 export async function generateStory(
-  input: GenerateStoryInput
+  input: GenerateStoryInput,
+  context?: FlowContext // Allow optional context to be passed
 ): Promise<GenerateStoryOutput> {
-  return generateStoryFlow(input);
+  return generateStoryFlow(input, context);
 }

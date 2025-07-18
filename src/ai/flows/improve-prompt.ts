@@ -10,6 +10,7 @@
 
 import {z} from 'zod';
 import {ai} from '@/ai/genkit';
+import { FlowContext } from 'genkit/flow';
 
 const ImprovePromptInputSchema = z.object({
   prompt: z
@@ -32,10 +33,11 @@ const improvePromptFlow = ai.defineFlow(
         outputSchema: ImprovePromptOutputSchema,
     },
     async (input, context) => {
+        const activeAI = context.ai || ai;
         if (!input.prompt?.trim()) {
             return { refinedPrompt: '' };
         }
-        const result = await context.ai.generate({
+        const result = await activeAI.generate({
             model: 'googleai/gemini-1.5-flash-latest',
             prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
 
@@ -61,7 +63,8 @@ const improvePromptFlow = ai.defineFlow(
 
 
 export async function improvePrompt(
-  input: ImprovePromptInput
+  input: ImprovePromptInput,
+  context?: FlowContext
 ): Promise<ImprovePromptOutput> {
-    return improvePromptFlow(input);
+    return improvePromptFlow(input, context);
 }

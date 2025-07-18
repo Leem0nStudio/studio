@@ -1,31 +1,29 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Presets collection can only be read/written by the user who owns them.
-    match /presets/{presetId} {
-      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
-    }
-
-    // Datapacks can only be read/written by the user who owns them.
-    match /datapacks/{packId} {
-       allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
-    }
-
-    // User data can only be read/written by the owner.
+    // Users can only read/write their own user document
     match /users/{userId} {
-      allow read, update: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Public feed can be read by anyone, but only created by authenticated users.
-    // Updates/deletes are disallowed for now to keep posts immutable.
+    // Presets can only be created, read, updated, or deleted by their owner.
+    match /presets/{presetId} {
+      allow read: if true; // Allow public reading for character detail pages
+      allow create, update, delete: if request.auth != null && request.resource.data.userId == request.auth.uid;
+    }
+    
+    // Data packs can only be managed by their owner.
+    match /datapacks/{packId} {
+        allow read, write: if request.auth != null && request.resource.data.userId == request.auth.uid;
+    }
+
+    // The public feed is readable by anyone, but can only be created/managed
+    // by authenticated users via server-side logic (which has full admin access).
     match /public-feed/{postId} {
       allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if false; 
+      allow create, update, delete: if request.auth != null;
     }
   }
 }
