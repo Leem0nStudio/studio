@@ -4,7 +4,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
-import { useI18n } from '@/lib/i18n';
+import { useI18n } from '@/app/i18n';
 import { LogIn, AlertTriangle, Loader, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
