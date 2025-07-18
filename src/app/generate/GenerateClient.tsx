@@ -6,11 +6,11 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, Wand2, Loader, RotateCcw, CheckCircle } from 'lucide-react';
-import { useI18n } from '@/lib/i18n';
+import { useI18n } from '@/app/i18n';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Preset, LoRA, Network, CivitaiModel, CustomResource, GenerateImageInput } from '@/lib/types';
+import type { Preset, LoRA, CivitaiModel, CustomResource, GenerateImageInput, Network } from '@/lib/types';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/firebase';
@@ -38,7 +38,7 @@ const defaultGenerationParams = {
 export default function GenerateClient() {
   const { t } = useI18n();
   const { presets, loading: presetsLoading } = useCharacterPresets();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, getIdToken } = useAuth();
   const { userData } = useUserData();
   const { toast } = useToast();
   const router = useRouter();
@@ -183,13 +183,13 @@ export default function GenerateClient() {
 
     setIsGenerating(true);
     try {
+      const idToken = await getIdToken();
       const generationInput: GenerateImageInput = {
         prompt,
         negativePrompt,
         model: finalModelUrn,
         userId: user.uid,
         presetId: selectedPreset.id!,
-        apiKey: civitaiApiKey,
         width,
         height,
         cfgScale,
@@ -202,6 +202,7 @@ export default function GenerateClient() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
         },
         body: JSON.stringify(generationInput),
       });
