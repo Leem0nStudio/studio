@@ -67,13 +67,20 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
   const [revealedImages, setRevealedImages] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
-    if (!characterId || !firestore) {
-      setError(t('characterNotFound'));
-      setLoading(false);
-      return;
-    }
-
     const fetchCharacter = async () => {
+      // This is the critical fix: Ensure firestore object is available before using it.
+      if (!firestore) {
+        setError(t('characterNotFound')); // Or a more specific "db not ready" message
+        setLoading(false);
+        return;
+      }
+      
+      if (!characterId) {
+        setError(t('characterNotFound'));
+        setLoading(false);
+        return;
+      }
+
       setLoading(true);
       setError(null);
       try {
@@ -97,8 +104,10 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
       }
     };
 
+    // The dependency array now includes `firestore` itself.
+    // The effect will re-run if `firestore` changes from undefined to a value.
     fetchCharacter();
-  }, [characterId, t]);
+  }, [characterId, t, firestore]);
 
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');

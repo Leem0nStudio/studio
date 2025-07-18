@@ -1,16 +1,13 @@
 
 import admin from 'firebase-admin';
 import type { App } from 'firebase-admin/app';
-import type { Storage, Bucket } from 'firebase-admin/storage';
 import type { Firestore } from 'firebase-admin/firestore';
 
 // This file initializes the Firebase Admin SDK, which is necessary for server-side
-// operations like handling webhooks and interacting with Firebase services (e.g., Storage, Firestore)
+// operations like Server Actions and API routes that interact with Firebase services
 // with elevated privileges.
 
 let app: App | undefined;
-let storage: Storage | undefined;
-let bucket: Bucket | undefined;
 let db: Firestore | undefined;
 
 const hasCredentials =
@@ -35,15 +32,11 @@ if (hasCredentials && !admin.apps.length) {
     console.error('Firebase Admin initialization error:', error.stack);
   }
 } else if (!hasCredentials) {
-    console.warn('Firebase Admin credentials not found in environment. Skipping initialization.');
+    console.warn('Firebase Admin credentials not found in environment. Server-side Firebase features will be disabled.');
 }
 
 if (admin.apps.length > 0) {
     app = admin.apps[0]!;
-    storage = admin.storage(app);
-    if(process.env.FIREBASE_STORAGE_BUCKET) {
-        bucket = storage.bucket();
-    }
     db = admin.firestore(app);
 }
 
@@ -51,4 +44,4 @@ const adminInstance = admin;
 
 // Export the initialized admin instance and references to services
 // These might be undefined if initialization fails, so check for their existence before use.
-export { adminInstance as admin, bucket, db };
+export { adminInstance as admin, db };

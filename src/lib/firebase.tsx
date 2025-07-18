@@ -13,12 +13,11 @@ import {
     initializeAuth, 
     browserPopupRedirectResolver,
     createUserWithEmailAndPassword,
-    signInWithEmailAndPassword,
-    browserLocalPersistence, // Import local persistence
-    setPersistence
+    signInWithEmailAndPassword
 } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
+import { createUserProfile } from '@/lib/server/actions';
 
 const firebaseConfig: FirebaseOptions = {
     apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -30,26 +29,25 @@ const firebaseConfig: FirebaseOptions = {
     measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-export const isFirebaseConfigured = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
+// Check if all necessary client-side Firebase config keys are present.
+export const isFirebaseConfigured =
+  firebaseConfig.apiKey &&
+  firebaseConfig.authDomain &&
+  firebaseConfig.projectId;
 
-// Initialize Firebase App, which is safe on both server and client
-// SIMPLIFIED INITIALIZATION:
-const app: FirebaseApp | undefined = isFirebaseConfigured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : undefined;
-
-const firestore = app ? getFirestore(app) : undefined;
-
-// Auth and Provider are initialized client-side only
+let app: FirebaseApp | undefined;
 let auth: Auth | undefined;
-let provider: GoogleAuthProvider | undefined;
+let firestore: ReturnType<typeof getFirestore> | undefined;
 
-// This check ensures firebase auth is only initialized on the client
-if (typeof window !== 'undefined' && app) {
-    // initializeAuth is idempotent, so we can call it to get the instance
+// Initialize Firebase only if the configuration is complete.
+if (isFirebaseConfigured) {
+    app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     auth = initializeAuth(app, {
-        persistence: browserLocalPersistence, // Use local persistence by default
         popupRedirectResolver: browserPopupRedirectResolver,
     });
-    provider = new GoogleAuthProvider();
+    firestore = getFirestore(app);
+} else {
+    console.warn("Client-side Firebase configuration is missing. Firebase features will be disabled.");
 }
 
 interface AuthContextType {
@@ -79,52 +77,44 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [error, setError] = useState<Error | undefined>(undefined);
 
     useEffect(() => {
-        if (!isFirebaseConfigured || !auth) {
+        if (!auth) {
             setLoading(false);
             return;
         }
-
-        const unsubscribe = onAuthStateChanged(auth, async (user) => {
-            setUser(user); // Simply set the user object. Profile creation is handled server-side.
+        const unsubscribe = onAuthStateChanged(auth, user => {
+            setUser(user);
             setLoading(false);
-        }, (error) => {
-            console.error("Auth state change error:", error);
-            setError(error);
+        }, err => {
+            setError(err);
             setLoading(false);
         });
-
         return () => unsubscribe();
     }, []);
 
     const signInWithGoogle = async () => {
-      if (!isFirebaseConfigured || !auth || !provider) {
-          throw new Error("Firebase is not configured or auth is not initialized.");
-      };
+      if (!auth) throw new Error("Firebase not configured.");
+      const provider = new GoogleAuthProvider();
       setLoading(true);
-      try {
-        await setPersistence(auth, browserLocalPersistence);
-        await signInWithRedirect(auth, provider);
-      } catch (error) {
-        console.error("Error signing in with Google: ", error);
-        setLoading(false);
-        throw error;
-      }
+      await signInWithRedirect(auth, provider);
     };
     
     const signInWithEmail = async (email: string, pass: string) => {
-        if (!auth) throw new Error("Auth not initialized");
+        if (!auth) throw new Error("Firebase not configured.");
         setLoading(true);
-        await setPersistence(auth, browserLocalPersistence);
         await signInWithEmailAndPassword(auth, email, pass);
     }
     
     const createUser = async (email: string, pass: string) => {
-        if (!auth) throw new Error("Auth not initialized");
+        if (!auth) throw new Error("Firebase not configured.");
         setLoading(true);
-        await setPersistence(auth, browserLocalPersistence);
-        // This just creates the user in Firebase Auth.
-        // The server-side trigger will handle creating the Firestore document.
-        await createUserWithEmailAndPassword(auth, email, pass);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+        
+        // After successful creation in Auth, call the Server Action
+        // to create the Firestore user document.
+        if (userCredential.user) {
+            const { uid, displayName, photoURL } = userCredential.user;
+            await createUserProfile({ uid, email, displayName, photoURL });
+        }
     }
 
     const signOut = async () => {

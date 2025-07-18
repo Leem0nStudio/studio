@@ -333,7 +333,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         throw new Error("Authentication token not available.");
       }
 
-      const response = await fetch('/api/presets', {
+      const response = await fetch('/api/feed', {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json', 

@@ -5,7 +5,7 @@ import { improvePrompt, ImprovePromptInput } from '@/ai/flows/improve-prompt';
 import { translateText, TranslateTextInput } from '@/ai/flows/translate-text-flow';
 import { getAuth } from 'firebase-admin/auth';
 import { genkit, googleAI } from 'genkit';
-import { admin, db } from '@/lib/firebase/firebase-admin';
+import { admin, db } from '@/lib/server/firebase-admin';
 
 // Helper to get user's API key securely
 async function getUserApiKey(uid: string): Promise<string | null> {

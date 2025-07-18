@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { PublicPost } from '@/lib/types';
@@ -118,6 +117,7 @@ export default function FeedClient() {
 
   useEffect(() => {
     const fetchPosts = async () => {
+      // This is the critical fix: Ensure firestore object is available before using it.
       if (!firestore) {
         setError("Firestore is not configured.");
         setPostsLoading(false);
@@ -145,8 +145,10 @@ export default function FeedClient() {
         setPostsLoading(false);
       }
     };
+    // The dependency array now includes `firestore` itself.
+    // The effect will re-run if `firestore` changes from undefined to a value.
     fetchPosts();
-  }, []);
+  }, [firestore]);
 
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');

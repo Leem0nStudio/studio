@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import type { GenerateImageInput } from '@/lib/types';
-import { admin, db } from '@/lib/firebase/firebase-admin';
+import { admin, db } from '@/lib/server/firebase-admin';
 import { getAuth } from 'firebase-admin/auth';
 
 /**
@@ -104,5 +104,3 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }
-
-    
