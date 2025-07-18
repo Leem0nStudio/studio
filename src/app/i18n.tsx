@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useState, useContext, useEffect } from 'react';
@@ -65,6 +64,10 @@ const translations = {
     'noImagesFoundDesc': 'This character has no images. Please add an image in the editor before publishing.',
     'newCollectionPlaceholder': 'Enter new collection name...',
     'createCollection': '+ Create New Collection',
+    'generate': 'Generate',
+    'showContent': 'Show Content',
+    'nsfwContentWarning': 'This content is marked as potentially sensitive.',
+    'markAsNsfw': 'Mark as NSFW',
     
     // Toggle Language
     'toggleLanguage': 'Change language',
@@ -120,6 +123,17 @@ const translations = {
     'postDescription': 'Description (Optional)',
     'postDescriptionPlaceholder': 'Say something about your character...',
     'selectFeaturedImage': 'Select Featured Image',
+    
+    // Generate Page
+    'generateImages': 'Generate Images',
+    'generateImagesDesc': 'Use your characters and prompts to generate new images.',
+    'characterSelection': 'Character Selection',
+    'characterSelectionDesc': 'Choose one of your saved characters as a base.',
+    'characterSelectionPlaceholder': 'Select a character...',
+    'promptPlaceholder': 'A beautiful illustration of...',
+    'negativePromptPlaceholder': '(worst quality, low quality)...',
+    'selectCharacterToViewImages': 'Select a character to view their images',
+    'characterImagesDesc': 'Images generated for this character will appear here.',
 
 
     // Edit Page
@@ -136,6 +150,10 @@ const translations = {
 
     // Profile Page
     'apiKeyManagement': 'API Key Management',
+    'googleApiKeyManagement': 'Google AI API Key',
+    'civitaiApiKeyManagement': 'Civitai API Key',
+    'civitaiApiKeyManagementDesc': 'Provide your Civitai API key to generate images.',
+    'civitaiApiKeyPlaceholder': 'Enter your Civitai API key',
     'apiKeyManagementDesc': 'Provide your own Google AI API key to use the generative features. This key is stored securely in your user profile.',
     'apiKeyPlaceholder': 'Enter your Google AI API key',
     'saveKey': 'Save Key',
@@ -147,6 +165,7 @@ const translations = {
     'collectionManagement': 'Collection Management',
     'collectionManagementDesc': 'View and manage your character collections.',
     'noCollections': 'No collections created yet.',
+    'createNewDataPack': 'Create New Data Pack',
     
     // Store Page
     'store': 'Store',
@@ -165,10 +184,13 @@ const translations = {
 
     // Toasts
     'passwordsDoNotMatch': "Passwords do not match.",
-    'toastApiKeyMissing': 'API Key Missing. Please set your Google AI API key in your profile.',
-    'toastApiKeySaved': 'API Key Saved!',
+    'toastApiKeyMissing': 'Google AI API Key is missing. Please set it in your profile.',
+    'toastCivitaiApiKeyMissing': 'Civitai API Key Missing. Please set your Civitai API key in your profile.',
+    'toastApiKeySaved': 'Google AI API Key Saved!',
+    'toastCivitaiApiKeySaved': 'Civitai API Key Saved!',
     'toastApiKeySavedDesc': 'Your key has been saved.',
-    'toastApiKeyDeleted': 'API Key Deleted!',
+    'toastApiKeyDeleted': 'Google AI API Key Deleted!',
+    'toastCivitaiApiKeyDeleted': 'Civitai API Key Deleted!',
     'toastApiKeyDeletedDesc': 'Your key has been removed.',
     'toastPromptImproved': 'Prompt improved!',
     'toastPromptImprovedDesc': 'The AI has refined your prompt.',
@@ -199,6 +221,12 @@ const translations = {
     'toastPublishSuccessDesc': '"{name}" is now live on the community feed.',
     'toastPublishError': 'Title and featured image are required to publish.',
     'toastPublishFailed': 'Publishing failed. Please try again.',
+    'toastCharacterSelectionError': 'Please select a character to generate an image.',
+    'toastGenerationStarted': 'Generation Started!',
+    'toastGenerationStartedDesc': 'Your image is being created. Check back here in a moment.',
+    'toastImageDeleted': 'Image Deleted',
+    'toastImageDeletedDesc': 'The image has been removed from this character.',
+
   },
   es: {
     // General
@@ -259,6 +287,10 @@ const translations = {
     'noImagesFoundDesc': 'Este personaje no tiene imágenes. Por favor, añade una imagen en el editor antes de publicar.',
     'newCollectionPlaceholder': 'Introduce el nombre de la nueva colección...',
     'createCollection': '+ Crear Nueva Colección',
+    'generate': 'Generar',
+    'showContent': 'Mostrar Contenido',
+    'nsfwContentWarning': 'Este contenido está marcado como potencialmente sensible.',
+    'markAsNsfw': 'Marcar como NSFW',
 
     // Toggle Language
     'toggleLanguage': 'Cambiar idioma',
@@ -314,6 +346,17 @@ const translations = {
     'postDescription': 'Descripción (Opcional)',
     'postDescriptionPlaceholder': 'Escribe algo sobre tu personaje...',
     'selectFeaturedImage': 'Selecciona la Imagen Destacada',
+    
+    // Generate Page
+    'generateImages': 'Generar Imágenes',
+    'generateImagesDesc': 'Usa tus personajes y prompts para generar nuevas imágenes.',
+    'characterSelection': 'Selección de Personaje',
+    'characterSelectionDesc': 'Elige uno de tus personajes guardados como base.',
+    'characterSelectionPlaceholder': 'Selecciona un personaje...',
+    'promptPlaceholder': 'Una bella ilustración de...',
+    'negativePromptPlaceholder': '(peor calidad, baja calidad)...',
+    'selectCharacterToViewImages': 'Selecciona un personaje para ver sus imágenes',
+    'characterImagesDesc': 'Las imágenes generadas para este personaje aparecerán aquí.',
 
     // Edit Page
     'editCharacter': 'Editar Personaje',
@@ -329,6 +372,10 @@ const translations = {
 
     // Profile Page
     'apiKeyManagement': 'Gestión de Clave de API',
+    'googleApiKeyManagement': 'Clave de API de Google AI',
+    'civitaiApiKeyManagement': 'Clave de API de Civitai',
+    'civitaiApiKeyManagementDesc': 'Proporciona tu clave de API de Civitai para generar imágenes.',
+    'civitaiApiKeyPlaceholder': 'Introduce tu clave de API de Civitai',
     'apiKeyManagementDesc': 'Proporciona tu propia clave de API de Google AI para usar las funciones generativas. Esta clave se almacena de forma segura en tu perfil de usuario.',
     'apiKeyPlaceholder': 'Introduce tu clave de API de Google AI',
     'saveKey': 'Guardar Clave',
@@ -340,6 +387,7 @@ const translations = {
     'collectionManagement': 'Gestión de Colecciones',
     'collectionManagementDesc': 'Visualiza y gestiona tus colecciones de personajes.',
     'noCollections': 'Aún no se han creado colecciones.',
+    'createNewDataPack': 'Crear Nuevo Paquete de Datos',
 
     // Store Page
     'store': 'Tienda',
@@ -358,10 +406,13 @@ const translations = {
 
     // Toasts
     'passwordsDoNotMatch': "Las contraseñas no coinciden.",
-    'toastApiKeyMissing': 'Falta la Clave de API. Por favor, configura tu clave de API de Google AI en tu perfil.',
-    'toastApiKeySaved': '¡Clave de API Guardada!',
+    'toastApiKeyMissing': 'Falta la clave de API de Google AI. Por favor, configúrala en tu perfil.',
+    'toastCivitaiApiKeyMissing': 'Falta la clave de API de Civitai. Por favor, configura tu clave de API de Civitai en tu perfil.',
+    'toastApiKeySaved': '¡Clave de API de Google AI Guardada!',
+    'toastCivitaiApiKeySaved': '¡Clave de API de Civitai Guardada!',
     'toastApiKeySavedDesc': 'Tu clave ha sido guardada.',
-    'toastApiKeyDeleted': '¡Clave de API Eliminada!',
+    'toastApiKeyDeleted': '¡Clave de API de Google AI Eliminada!',
+    'toastCivitaiApiKeyDeleted': '¡Clave de API de Civitai Eliminada!',
     'toastApiKeyDeletedDesc': 'Tu clave ha sido eliminada.',
     'toastPromptImproved': '¡Prompt mejorado!',
     'toastPromptImprovedDesc': 'La IA ha refinado tu prompt.',
@@ -392,6 +443,11 @@ const translations = {
     'toastPublishSuccessDesc': '"{name}" ahora está disponible en el feed de la comunidad.',
     'toastPublishError': 'El título y la imagen destacada son obligatorios para publicar.',
     'toastPublishFailed': 'La publicación falló. Por favor, inténtalo de nuevo.',
+    'toastCharacterSelectionError': 'Por favor selecciona un personaje para generar una imagen.',
+    'toastGenerationStarted': '¡Generación Iniciada!',
+    'toastGenerationStartedDesc': 'Tu imagen está siendo creada. Vuelve a mirar aquí en un momento.',
+    'toastImageDeleted': 'Imagen Eliminada',
+    'toastImageDeletedDesc': 'La imagen ha sido eliminada de este personaje.',
   },
 };
 

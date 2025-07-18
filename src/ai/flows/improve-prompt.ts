@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview AI flow to refine a user-provided prompt for generating character art.
@@ -15,7 +14,6 @@ const ImprovePromptInputSchema = z.object({
   prompt: z
     .string()
     .describe('The prompt to be improved for generating character art.'),
-  apiKey: z.string(),
 });
 export type ImprovePromptInput = z.infer<typeof ImprovePromptInputSchema>;
 
@@ -26,18 +24,10 @@ const ImprovePromptOutputSchema = z.object({
 });
 export type ImprovePromptOutput = z.infer<typeof ImprovePromptOutputSchema>;
 
-const promptSchema = z.object({
-    prompt: z
-    .string()
-    .describe('The prompt to be improved for generating character art.'),
-});
-
-
 const improvePromptPrompt = ai.definePrompt({
   name: 'improvePromptPrompt',
-  input: { schema: promptSchema },
+  input: { schema: ImprovePromptInputSchema },
   output: { schema: ImprovePromptOutputSchema },
-  model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert prompt engineer specializing in refining prompts for character art generation.
 
     Your goal is to take the user-provided prompt and enhance it to produce the best possible image.
@@ -48,33 +38,27 @@ const improvePromptPrompt = ai.definePrompt({
     Refined Prompt:`,
 });
 
+
+const improvePromptFlow = ai.defineFlow(
+  {
+    name: 'improvePromptFlow',
+    inputSchema: ImprovePromptInputSchema,
+    outputSchema: ImprovePromptOutputSchema,
+  },
+  async (input) => {
+    const { output } = await improvePromptPrompt(input);
+    if (output?.refinedPrompt) {
+      return output;
+    }
+    return { refinedPrompt: '' };
+  }
+);
+
 export async function improvePrompt(
   input: ImprovePromptInput
 ): Promise<ImprovePromptOutput> {
   if (!input.prompt?.trim()) {
     return { refinedPrompt: '' };
   }
-  
-  const { apiKey, ...promptInput } = input;
-  
-  const { output } = await ai.generate(
-    {
-      prompt: improvePromptPrompt,
-      input: promptInput,
-      config: {
-        model: 'googleai/gemini-1.5-flash-latest',
-      },
-    },
-    {
-      auth: apiKey,
-    }
-  );
-  
-  // Handle cases where the model might return a null or empty response.
-  // This ensures we always adhere to the output schema.
-  if (output?.refinedPrompt) {
-    return output;
-  }
-  
-  return { refinedPrompt: '' };
+  return improvePromptFlow(input);
 }

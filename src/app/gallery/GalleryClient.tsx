@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
@@ -53,7 +52,7 @@ function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => strin
         setIsImproving(true);
         setImprovedPrompt('');
         try {
-            const { refinedPrompt } = await improvePrompt({ prompt: originalPrompt, apiKey });
+            const { refinedPrompt } = await improvePrompt({ prompt: originalPrompt });
             if (refinedPrompt?.trim()) {
                 setImprovedPrompt(refinedPrompt);
             } else {
@@ -159,7 +158,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
     setStory('');
     setTranslatedStory('');
     try {
-      const { story } = await generateStory({ prompt: generatedPrompt, characterName: preset.name, apiKey });
+      const { story } = await generateStory({ prompt: generatedPrompt, characterName: preset.name });
       setStory(story);
       onStoryUpdate(preset.id!, story);
     } catch (error) {
@@ -183,7 +182,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
     setIsTranslating(true);
     setTranslatedStory('');
     try {
-      const { translatedText } = await translateText({ text: story, targetLanguage, apiKey });
+      const { translatedText } = await translateText({ text: story, targetLanguage });
       setTranslatedStory(translatedText);
     } catch (error) {
       console.error('Failed to translate story:', error);
