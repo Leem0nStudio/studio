@@ -33,7 +33,9 @@ const firebaseConfig: FirebaseOptions = {
 export const isFirebaseConfigured = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
 
 // Initialize Firebase App, which is safe on both server and client
-const app: FirebaseApp | undefined = isFirebaseConfigured ? (!getApps().length ? initializeApp(firebaseConfig) : getApp()) : undefined;
+// SIMPLIFIED INITIALIZATION:
+const app: FirebaseApp | undefined = isFirebaseConfigured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : undefined;
+
 const firestore = app ? getFirestore(app) : undefined;
 
 // Auth and Provider are initialized client-side only
@@ -41,14 +43,13 @@ let auth: Auth | undefined;
 let provider: GoogleAuthProvider | undefined;
 
 // This check ensures firebase auth is only initialized on the client
-if (typeof window !== 'undefined' && app && !getApps().find(a => a.name === 'authApp')) {
+if (typeof window !== 'undefined' && app) {
+    // initializeAuth is idempotent, so we can call it to get the instance
     auth = initializeAuth(app, {
         persistence: browserLocalPersistence, // Use local persistence by default
         popupRedirectResolver: browserPopupRedirectResolver,
     });
     provider = new GoogleAuthProvider();
-} else if (getApps().length > 0) {
-    auth = getAuth(app);
 }
 
 interface AuthContextType {
