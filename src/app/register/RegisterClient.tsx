@@ -32,6 +32,8 @@ export default function RegisterClient() {
   
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     if (password !== confirmPassword) {
         toast({
             title: t('error'),
@@ -40,12 +42,12 @@ export default function RegisterClient() {
         });
         return;
     }
-    if (isSubmitting) return;
-
+    
     setIsSubmitting(true);
     try {
         await createUser(email, password);
-        // On success, useEffect will redirect
+        // On success, the AuthProvider's onAuthStateChanged will trigger the user
+        // state update, and the useEffect above will handle the redirect.
     } catch (e: any) {
         toast({
             title: t('error'),

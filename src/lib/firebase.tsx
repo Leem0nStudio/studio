@@ -17,7 +17,7 @@ import {
     browserLocalPersistence, // Import local persistence
     setPersistence
 } from 'firebase/auth';
-import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
+import { getFirestore } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 
 const firebaseConfig: FirebaseOptions = {
@@ -50,11 +50,6 @@ if (typeof window !== 'undefined' && app && !getApps().find(a => a.name === 'aut
 } else if (getApps().length > 0) {
     auth = getAuth(app);
 }
-
-
-// Define admin UIDs in a constant for easy management.
-// Replace 'YOUR_ADMIN_UID_HERE' with your actual Firebase User ID.
-const ADMIN_UIDS = ['YOUR_ADMIN_UID_HERE']; 
 
 interface AuthContextType {
     user: User | null | undefined;
@@ -89,34 +84,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
 
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
-            if (user) {
-                const userRef = doc(firestore!, 'users', user.uid);
-                const docSnap = await getDoc(userRef);
-
-                if (!docSnap.exists()) {
-                    try {
-                        // Determine role based on UID
-                        const role = ADMIN_UIDS.includes(user.uid) ? 'admin' : 'user';
-
-                        await setDoc(userRef, {
-                            uid: user.uid,
-                            email: user.email,
-                            displayName: user.displayName || user.email?.split('@')[0], // Provide a default display name
-                            photoURL: user.photoURL,
-                            createdAt: new Date(),
-                            language: 'en',
-                            contentMode: 'sfw',
-                            role: role, // Set the role on creation
-                        });
-                    } catch (e) {
-                         console.error("Error creating user document:", e);
-                         setError(e as Error);
-                    }
-                }
-                setUser(user);
-            } else {
-                setUser(null);
-            }
+            setUser(user); // Simply set the user object. Profile creation is handled server-side.
             setLoading(false);
         }, (error) => {
             console.error("Auth state change error:", error);
@@ -153,6 +121,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (!auth) throw new Error("Auth not initialized");
         setLoading(true);
         await setPersistence(auth, browserLocalPersistence);
+        // This just creates the user in Firebase Auth.
+        // The server-side trigger will handle creating the Firestore document.
         await createUserWithEmailAndPassword(auth, email, pass);
     }
 
