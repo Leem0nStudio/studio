@@ -2,44 +2,11 @@
 import FeedClient from './FeedClient';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { admin } from '@/lib/firebase-admin';
-import type { PublicPost } from '@/lib/types';
-
-const FEED_COLLECTION = 'public-feed';
 
 // This is the page component (Server Component).
-// Its sole responsibility is to receive the route parameters,
-// fetch the character data from the server, and pass it
-// to the client component for rendering.
+// Its sole responsibility is to provide a Suspense boundary for the FeedClient,
+// which will handle its own data fetching on the client side.
 export default async function FeedPage() {
-
-  let posts: PublicPost[] = [];
-  let error: string | null = null;
-
-  try {
-      const db = admin.firestore();
-      if (!db) {
-          throw new Error("Server configuration error: Firestore not initialized.");
-      }
-      
-      const feedQuery = db.collection(FEED_COLLECTION).orderBy('createdAt', 'desc').limit(20);
-      const snapshot = await feedQuery.get();
-      
-      posts = snapshot.docs.map(doc => {
-          const data = doc.data();
-          // Convert Firestore Timestamp to a serializable format (ISO string)
-          const post: PublicPost = { 
-              id: doc.id, 
-              ...data,
-              createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString()
-          } as PublicPost;
-          return post;
-      });
-
-  } catch (e: any) {
-      console.error("Server: Error fetching public feed:", e);
-      error = e.message;
-  }
 
   const LoadingSkeleton = () => (
     <div className="container mx-auto max-w-7xl p-4">
@@ -63,7 +30,7 @@ export default async function FeedPage() {
   return (
     <main className="bg-background text-foreground min-h-screen">
        <Suspense fallback={<LoadingSkeleton />}>
-        <FeedClient initialPosts={posts} error={error} />
+        <FeedClient />
       </Suspense>
     </main>
   );

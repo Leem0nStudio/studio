@@ -3,13 +3,38 @@ import { NextRequest, NextResponse } from 'next/server';
 import { admin } from '@/lib/firebase-admin';
 import { getAuth } from 'firebase-admin/auth';
 import type { PublicPost } from '@/lib/types';
+import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import { firestore } from '@/lib/firebase'; // Use client-side firestore for public reads
 
 const FEED_COLLECTION = 'public-feed';
 
-// This endpoint is not used for GET anymore. Data is fetched on the server page.
-// We keep it for POST requests to add new posts.
+// GET: Fetch the latest posts for the public community feed.
+// This function is now public and does not require authentication.
 export async function GET(req: NextRequest) {
-    return NextResponse.json({ error: 'This endpoint is not used for fetching posts.' }, { status: 404 });
+    try {
+        if (!firestore) {
+             return NextResponse.json({ error: 'Server configuration error: Firestore not available' }, { status: 503 });
+        }
+        
+        const feedQuery = query(collection(firestore, FEED_COLLECTION), orderBy('createdAt', 'desc'), limit(20));
+        const snapshot = await getDocs(feedQuery);
+        
+        const posts: PublicPost[] = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                // Ensure timestamp is serializable
+                createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString(),
+            } as PublicPost;
+        });
+
+        return NextResponse.json(posts);
+
+    } catch (error) {
+        console.error('Error fetching public feed:', error);
+        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    }
 }
 
 

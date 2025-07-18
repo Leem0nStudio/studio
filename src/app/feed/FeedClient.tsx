@@ -107,13 +107,39 @@ function FeedContent({ posts, t }: { posts: PublicPost[]; t: (key: string, optio
 }
 
 // --- Main FeedClient Component ---
-export default function FeedClient({ initialPosts, error }: { initialPosts: PublicPost[]; error: string | null }) {
+export default function FeedClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { user, loading: authLoading } = useAuth();
-  
+  const [posts, setPosts] = useState<PublicPost[]>([]);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchPosts = async () => {
+      setPostsLoading(true);
+      setError(null);
+      try {
+        const response = await fetch('/api/posts');
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+        }
+        const data: PublicPost[] = await response.json();
+        setPosts(data);
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setPostsLoading(false);
+      }
+    };
+    fetchPosts();
+  }, []);
+
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   };
+
+  const isLoading = (isFirebaseConfigured && authLoading) || postsLoading;
 
   return (
     <div className="container mx-auto max-w-7xl p-4 font-body">
@@ -152,10 +178,12 @@ export default function FeedClient({ initialPosts, error }: { initialPosts: Publ
       </header>
 
       <main>
-        {error ? (
+        {isLoading ? (
+          <FeedSkeleton />
+        ) : error ? (
           <FeedError error={error} t={t} />
         ) : (
-          <FeedContent posts={initialPosts || []} t={t} />
+          <FeedContent posts={posts || []} t={t} />
         )}
       </main>
     </div>
