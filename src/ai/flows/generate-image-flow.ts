@@ -29,6 +29,7 @@ export async function generateImage(input: GenerateImageInput): Promise<Generate
 
     const requestBody = {
         model: input.model,
+        quantity: input.quantity,
         state: { 
             userId: input.userId,
             presetId: input.presetId
@@ -41,12 +42,13 @@ export async function generateImage(input: GenerateImageInput): Promise<Generate
           prompt: input.prompt,
           negativePrompt: input.negativePrompt || '(deformed, mutated hands, bad quality, low quality, worst quality)',
           scheduler: 'EulerA',
-          steps: 20,
-          cfgScale: 7,
+          steps: input.steps,
+          cfgScale: input.cfgScale,
           width: 512,
           height: 768,
           clipSkip: 2,
         },
+        additionalNetworks: input.additionalNetworks,
     };
 
     try {

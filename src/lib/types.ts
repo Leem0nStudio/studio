@@ -17,6 +17,17 @@ export type CharacterConfiguration = {
   [category:string]: string | string[]; // Allow string or array of strings for multi-select
 };
 
+export interface LoRA {
+  name: string;
+  urn: string;
+}
+
+export interface Network {
+  model: string; // LoRA URN
+  type: 'LoRA';
+  strength: number;
+}
+
 export interface GenerateImageInput {
   prompt: string;
   negativePrompt?: string;
@@ -24,6 +35,10 @@ export interface GenerateImageInput {
   userId: string;
   presetId: string;
   apiKey?: string;
+  cfgScale: number;
+  steps: number;
+  quantity: number;
+  additionalNetworks?: Network[];
 }
 
 export interface GenerateImageOutput {
