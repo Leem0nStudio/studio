@@ -22,26 +22,7 @@ async function getUserId(req: NextRequest): Promise<string | null> {
     return null;
 }
 
-// GET: Fetch all presets for the authenticated user
-export async function GET(req: NextRequest) {
-    const userId = await getUserId(req);
-    if (!userId) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    try {
-        const db = admin.firestore();
-        if (!db) return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
-        
-        const presetsQuery = db.collection(PRESETS_COLLECTION).where('userId', '==', userId);
-        const snapshot = await presetsQuery.get();
-        const presets: Preset[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Preset));
-        return NextResponse.json(presets);
-    } catch (error) {
-        console.error('Error fetching presets:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-    }
-}
+// GET is no longer needed as presets are fetched client-side directly from Firestore.
 
 // POST: Add a new preset for the authenticated user
 export async function POST(req: NextRequest) {

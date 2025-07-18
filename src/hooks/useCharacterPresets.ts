@@ -30,13 +30,13 @@ export function useCharacterPresets() {
             const querySnapshot = await getDocs(q);
             const data: Preset[] = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Preset));
             setPresets(data);
+            setError(null);
         } catch (e: any) {
             setError(e);
         } finally {
             setLoading(false);
         }
     }, [user]);
-
 
     const addPreset = async (newPreset: Omit<Preset, 'id' | 'userId'>) => {
         if (!user || !firestore) throw new Error("User not authenticated");
@@ -53,8 +53,6 @@ export function useCharacterPresets() {
         
         const { id, ...dataToUpdate } = updatedPreset;
         const docRef = doc(firestore, PRESETS_COLLECTION, id);
-
-        // Optional: Add a security check here if needed, though Firestore rules should handle it.
         
         await updateDoc(docRef, dataToUpdate);
         await fetchPresets(); 
