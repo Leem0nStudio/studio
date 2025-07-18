@@ -326,21 +326,28 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         originalPresetId: preset.id!,
         authorId: user.uid,
         authorName: user.displayName || 'Anonymous',
-        characterData: preset,
-        tags: [], 
+        characterData: preset, // Embedding the character data snapshot
+        tags: [], // Tags can be derived from preset or added by user later
         isNsfw: isNsfw,
       };
 
       const token = await getIdToken();
+      if (!token) {
+        throw new Error("Authentication token not available.");
+      }
+
       const response = await fetch('/api/posts', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          headers: { 
+            'Content-Type': 'application/json', 
+            'Authorization': `Bearer ${token}` 
+          },
           body: JSON.stringify(postData)
       });
 
       if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to publish');
+          throw new Error(errorData.error || 'Failed to publish character.');
       }
 
       toast({
@@ -348,11 +355,11 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         description: t('toastPublishSuccessDesc', { name: title }),
       });
       
-    } catch (error) {
+    } catch (error: any) {
       console.error("Publishing failed:", error);
       toast({
         title: t('error'),
-        description: t('toastPublishFailed'),
+        description: error.message || t('toastPublishFailed'),
         variant: 'destructive',
       });
     } finally {
