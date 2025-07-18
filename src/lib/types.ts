@@ -26,7 +26,6 @@ export interface GenerationParameters {
   steps?: number;
   clipSkip?: number;
   baseModel?: string;
-  loras?: string[];
 }
 
 export interface CharacterImage {
