@@ -10,7 +10,7 @@ import { useI18n } from '@/lib/i18n';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Preset, LoRA, Network, CivitaiModel, CustomLora } from '@/lib/types';
+import type { Preset, LoRA, Network, CivitaiModel, CustomResource } from '@/lib/types';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/firebase';
@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/input';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { extractIdsFromCivitaiUrl } from '@/lib/civitai-helper';
 
 
 const defaultGenerationParams = {
@@ -46,7 +47,7 @@ export default function GenerateClient() {
 
   const [selectedPreset, setSelectedPreset] = useState<Preset | null>(null);
   const [selectedModel, setSelectedModel] = useState<CivitaiModel>(civitaiModels[0]);
-  const [customModelUrn, setCustomModelUrn] = useState('');
+  
   const [prompt, setPrompt] = useState('');
   const [negativePrompt, setNegativePrompt] = useState('(deformed, mutated hands, bad quality, low quality, worst quality)');
   
@@ -57,7 +58,9 @@ export default function GenerateClient() {
   const [quantity, setQuantity] = useState(defaultGenerationParams.quantity);
 
   const [activeLoras, setActiveLoras] = useState<Record<string, { weight: number }>>({});
-  const [customLora, setCustomLora] = useState<CustomLora>({ urn: '', weight: 0.8 });
+  
+  const [customResource, setCustomResource] = useState<CustomResource>({ url: '', type: 'checkpoint', baseModel: 'SDXL', weight: 0.8 });
+  
   const [isGenerating, setIsGenerating] = useState(false);
   
 
@@ -89,8 +92,7 @@ export default function GenerateClient() {
     setSteps(defaultGenerationParams.steps);
     setQuantity(defaultGenerationParams.quantity);
     setActiveLoras({});
-    setCustomModelUrn('');
-    setCustomLora({ urn: '', weight: 0.8 });
+    setCustomResource({ url: '', type: 'checkpoint', baseModel: 'SDXL', weight: 0.8 });
     if(selectedPreset) {
       setPrompt(resolvePrompt(selectedPreset.baseConfig));
     }
@@ -140,31 +142,43 @@ export default function GenerateClient() {
       toast({ title: t('error'), description: t('toastCharacterSelectionError'), variant: 'destructive'});
       return;
     }
-    
-    const finalModelUrn = customModelUrn.trim() || selectedModel.urn;
-    if (!finalModelUrn) {
-      toast({ title: t('error'), description: "Please select or provide a generation model URN.", variant: 'destructive'});
-      return;
-    }
 
     const civitaiApiKey = userData?.civitaiApiKey;
     if (!civitaiApiKey) {
       toast({ title: t('error'), description: t('toastCivitaiApiKeyMissing'), variant: 'destructive' });
       return;
     }
-
+    
+    let finalModelUrn = selectedModel.urn;
     const additionalNetworks: Network[] = Object.entries(activeLoras).map(([urn, { weight }]) => ({
       model: urn,
       type: 'LoRA',
       strength: weight,
     }));
     
-    if (customLora.urn.trim()) {
-        additionalNetworks.push({
-            model: customLora.urn.trim(),
-            type: 'LoRA',
-            strength: customLora.weight
-        })
+    if (customResource.url.trim()) {
+        const ids = extractIdsFromCivitaiUrl(customResource.url);
+        if (!ids) {
+            toast({ title: t('error'), description: "Invalid Civitai URL provided.", variant: 'destructive'});
+            return;
+        }
+
+        const urn = `urn:air:${customResource.baseModel.toLowerCase()}:${customResource.type}:civitai:${ids.modelId}@${ids.modelVersionId}`;
+        
+        if (customResource.type === 'checkpoint') {
+            finalModelUrn = urn;
+        } else { // LoRA
+            additionalNetworks.push({
+                model: urn,
+                type: 'LoRA',
+                strength: customResource.weight
+            });
+        }
+    }
+    
+    if (!finalModelUrn) {
+      toast({ title: t('error'), description: "Please select or provide a generation model.", variant: 'destructive'});
+      return;
     }
 
 
@@ -291,36 +305,50 @@ export default function GenerateClient() {
                     </AccordionTrigger>
                     <AccordionContent className="px-6 pb-6 space-y-6">
                         <div className="space-y-3">
-                            <Label>Custom Model URN</Label>
+                            <Label>Civitai URL</Label>
                             <Input 
-                                placeholder="urn:air:sdxl:..." 
-                                value={customModelUrn} 
-                                onChange={e => setCustomModelUrn(e.target.value)}
+                                placeholder="https://civitai.com/models/..." 
+                                value={customResource.url} 
+                                onChange={e => setCustomResource({...customResource, url: e.target.value})}
                             />
                         </div>
-                        <div className="space-y-3">
-                            <Label>Custom LoRA URN</Label>
-                            <Input 
-                                placeholder="urn:air:sd1:lora:..." 
-                                value={customLora.urn} 
-                                onChange={e => setCustomLora({...customLora, urn: e.target.value})}
-                            />
+                         <div className="grid grid-cols-2 gap-4">
+                             <div className="space-y-2">
+                                <Label>Resource Type</Label>
+                                <Select value={customResource.type} onValueChange={(v: 'checkpoint' | 'lora') => setCustomResource({...customResource, type: v})}>
+                                    <SelectTrigger><SelectValue/></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="checkpoint">Model</SelectItem>
+                                        <SelectItem value="lora">LoRA</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Base Model</Label>
+                                <Select value={customResource.baseModel} onValueChange={(v: 'SDXL' | 'SD 1.5') => setCustomResource({...customResource, baseModel: v})}>
+                                    <SelectTrigger><SelectValue/></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="SDXL">SDXL</SelectItem>
+                                        <SelectItem value="SD 1.5">SD 1.5</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
                         </div>
-                        <div className="space-y-3">
+                        <div className="space-y-3" hidden={customResource.type !== 'lora'}>
                             <div className="flex justify-between items-center">
                                 <Label>Custom LoRA Weight</Label>
                                 <Input 
                                     className="w-20 h-8" 
                                     type="number" 
-                                    value={customLora.weight} 
-                                    onChange={e => setCustomLora({...customLora, weight: parseFloat(e.target.value)})}
+                                    value={customResource.weight} 
+                                    onChange={e => setCustomResource({...customResource, weight: parseFloat(e.target.value)})}
                                 />
                             </div>
                             <Slider 
-                                value={[customLora.weight]} 
-                                onValueChange={v => setCustomLora({...customLora, weight: v[0]})}
+                                value={[customResource.weight]} 
+                                onValueChange={v => setCustomResource({...customResource, weight: v[0]})}
                                 min={-1} max={2} step={0.05} 
-                                disabled={!customLora.urn.trim()}
+                                disabled={!customResource.url.trim()}
                             />
                         </div>
                     </AccordionContent>
@@ -343,7 +371,7 @@ export default function GenerateClient() {
             <Card>
                 <CardHeader>
                     <CardTitle>Model</CardTitle>
-                    <CardDescription>Select a base model for generation. This will be overridden by a custom model URN.</CardDescription>
+                    <CardDescription>Select a base model for generation. This will be overridden by a custom model URL.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Carousel opts={{ align: "start", slidesToScroll: "auto" }} className="w-full">

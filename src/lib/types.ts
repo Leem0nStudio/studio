@@ -30,8 +30,10 @@ export interface LoRA {
   coverImage: string;
 }
 
-export interface CustomLora {
-  urn: string;
+export interface CustomResource {
+  url: string;
+  type: 'checkpoint' | 'lora';
+  baseModel: 'SDXL' | 'SD 1.5';
   weight: number;
 }
 
