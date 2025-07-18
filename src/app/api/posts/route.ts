@@ -33,8 +33,20 @@ export async function GET(req: NextRequest) {
         
         const feedQuery = db.collection(FEED_COLLECTION).orderBy('createdAt', 'desc').limit(20);
         const snapshot = await feedQuery.get();
-        const posts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        
+        const posts: PublicPost[] = snapshot.docs.map(doc => {
+            const data = doc.data();
+            // Convert Firestore Timestamp to a serializable format (ISO string)
+            const post: PublicPost = { 
+                id: doc.id, 
+                ...data,
+                createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString()
+            } as PublicPost;
+            return post;
+        });
+
         return NextResponse.json(posts);
+
     } catch (error) {
         console.error('Error fetching public feed:', error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

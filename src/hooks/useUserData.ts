@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc, setDoc } from 'firebase/firestore';
 import { useAuth, firestore } from '@/lib/firebase';
@@ -25,27 +25,24 @@ export function useUserData() {
     const { user, loading: authLoading } = useAuth();
 
     const userDocRef = useMemo(() => {
-        if (!user || !firestore) return undefined;
+        if (!user || !firestore) return null;
         return doc(firestore, USERS_COLLECTION, user.uid);
     }, [user]);
 
-    const [value, docLoading, error] = useDocument(userDocRef, {
-        snapshotListenOptions: { includeMetadataChanges: true },
-    });
+    const [value, docLoading, error] = useDocument(userDocRef);
 
     const userData = useMemo(() => {
         if (!value) return null;
         return value.data() as UserData;
     }, [value]);
 
-    const updateUserData = async (data: Partial<Omit<UserData, 'uid' | 'createdAt'>>) => {
+    const updateUserData = useCallback(async (data: Partial<Omit<UserData, 'uid' | 'createdAt'>>) => {
         if (!userDocRef) throw new Error("User not authenticated or firestore not available.");
         // Use setDoc with merge to update or create the document
         return setDoc(userDocRef, data, { merge: true });
-    };
+    }, [userDocRef]);
 
-    // The system is considered "loading" if auth is loading, OR if we have a user but their document reference or data isn't ready yet.
-    const loading = authLoading || (!!user && (!userDocRef || docLoading));
+    const loading = authLoading || (!!user && docLoading);
 
     return {
         userData,

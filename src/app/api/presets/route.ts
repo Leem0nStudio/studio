@@ -59,7 +59,8 @@ export async function POST(req: NextRequest) {
             ...newPreset,
             userId: userId,
         });
-        return NextResponse.json({ id: docRef.id, ...newPreset });
+        const docSnap = await docRef.get();
+        return NextResponse.json({ id: docSnap.id, ...docSnap.data() }, { status: 201 });
     } catch (error) {
         console.error('Error adding preset:', error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
@@ -86,7 +87,6 @@ export async function PUT(req: NextRequest) {
         
         const docRef = db.collection(PRESETS_COLLECTION).doc(id);
 
-        // Security check: ensure the user owns the document they're trying to update
         const docSnap = await docRef.get();
         if (!docSnap.exists() || docSnap.data()?.userId !== userId) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -118,7 +118,6 @@ export async function DELETE(req: NextRequest) {
 
         const docRef = db.collection(PRESETS_COLLECTION).doc(id);
 
-        // Security check: ensure the user owns the document they're trying to delete
         const docSnap = await docRef.get();
         if (!docSnap.exists() || docSnap.data()?.userId !== userId) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });

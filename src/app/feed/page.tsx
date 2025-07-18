@@ -1,9 +1,8 @@
+
 import FeedClient from './FeedClient';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 
-// This is the new home for the community feed.
-// It simply renders the FeedClient which is responsible for its own data fetching.
 export default function FeedPage() {
 
   const LoadingSkeleton = () => (

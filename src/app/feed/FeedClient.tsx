@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { PublicPost } from '@/lib/types';

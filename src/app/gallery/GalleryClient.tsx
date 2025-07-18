@@ -287,6 +287,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
   const [selectedImageUrl, setSelectedImageUrl] = useState('');
   const [isNsfw, setIsNsfw] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const { getIdToken } = useAuth();
   
   const hasImages = preset.images && preset.images.length > 0 && !preset.images.some(img => img.url.includes('placehold.co'));
   
@@ -295,7 +296,6 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
     setDescription('');
     if (hasImages) {
       setSelectedImageUrl(preset.images[0].url);
-      // Automatically set NSFW if the selected image is marked as such
       setIsNsfw(preset.images[0].isNsfw || false);
     } else {
       setSelectedImageUrl('');
@@ -327,11 +327,11 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
         authorId: user.uid,
         authorName: user.displayName || 'Anonymous',
         characterData: preset,
-        tags: [], // Tags will be added later
+        tags: [], 
         isNsfw: isNsfw,
       };
 
-      const token = await (user as any).getIdToken();
+      const token = await getIdToken();
       const response = await fetch('/api/posts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -394,7 +394,7 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
                   )}
                   onClick={() => {
                     setSelectedImageUrl(image.url);
-                    setIsNsfw(image.isNsfw || false); // Update NSFW state when image is selected
+                    setIsNsfw(image.isNsfw || false); 
                   }}
                 >
                   <img src={image.url} alt={`Image ${index + 1}`} className="object-cover w-full h-full rounded-sm" />
