@@ -21,16 +21,16 @@ import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
 const firebaseConfig: FirebaseOptions = {
-  apiKey: "AIzaSyAI3L0s5nYjHBZOGBJEam1fNohftQdSedE",
-  authDomain: "trastero-62454.firebaseapp.com",
-  projectId: "trastero-62454",
-  storageBucket: "trastero-62454.appspot.com",
-  messagingSenderId: "639160643462",
-  appId: "1:639160643462:web:d71e66e1a96126fe828607",
-  measurementId: "G-9NNQMKYC35"
+    apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+    authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+    appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+    measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-export const isFirebaseConfigured = !!(firebaseConfig.apiKey && firebaseConfig.apiKey !== 'YOUR_API_KEY' && firebaseConfig.projectId);
+export const isFirebaseConfigured = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
 
 // Initialize Firebase App, which is safe on both server and client
 const app: FirebaseApp | undefined = isFirebaseConfigured ? (!getApps().length ? initializeApp(firebaseConfig) : getApp()) : undefined;
