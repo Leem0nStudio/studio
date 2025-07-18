@@ -36,6 +36,7 @@ const defaultGenerationParams = {
 const availableLoras: LoRA[] = [
   { name: 'Detail Tweaker XL', urn: 'urn:air:sdxl:lora:civitai:122359@131140' },
   { name: 'Ragnarok Online Sprites', urn: 'urn:air:sd1:lora:civitai:169164@202242' },
+  { name: 'Add More Details', urn: 'urn:air:sd1:lora:civitai:58390@62833' },
 ];
 
 export default function GenerateClient() {

@@ -30,24 +30,30 @@ export async function generateImage(input: GenerateImageInput): Promise<Generate
     const requestBody = {
         model: input.model,
         quantity: input.quantity,
+        // The `input` object contains all generation parameters.
+        // It should NOT be nested under a `params` key.
+        input: {
+            prompt: input.prompt,
+            negativePrompt: input.negativePrompt || '(deformed, mutated hands, bad quality, low quality, worst quality)',
+            scheduler: 'EulerA',
+            steps: input.steps,
+            cfgScale: input.cfgScale,
+            width: 512,
+            height: 768,
+            clipSkip: 2,
+            baseModel: "SDXL", // Explicitly state the base model type
+        },
+        // We pass state through to the webhook to identify the user and preset
         state: { 
             userId: input.userId,
             presetId: input.presetId
-        }, 
+        },
+        // The webhook to call when the job is done
         webhook: {
           url: webhookUrl,
           "send-on": ["started", "completed", "error"]
         },
-        params: {
-          prompt: input.prompt,
-          negativePrompt: input.negativePrompt || '(deformed, mutated hands, bad quality, low quality, worst quality)',
-          scheduler: 'EulerA',
-          steps: input.steps,
-          cfgScale: input.cfgScale,
-          width: 512,
-          height: 768,
-          clipSkip: 2,
-        },
+        // Additional resources like LoRAs
         additionalNetworks: input.additionalNetworks,
     };
 
