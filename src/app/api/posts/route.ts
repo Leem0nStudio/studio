@@ -6,35 +6,10 @@ import type { PublicPost } from '@/lib/types';
 
 const FEED_COLLECTION = 'public-feed';
 
-// GET: Fetch the public feed. This endpoint is public and does not require authentication.
+// This endpoint is not used for GET anymore. Data is fetched on the server page.
+// We keep it for POST requests to add new posts.
 export async function GET(req: NextRequest) {
-    try {
-        const db = admin.firestore();
-        if (!db) {
-            console.error('Firestore not initialized. Check firebase-admin.ts');
-            return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
-        }
-        
-        const feedQuery = db.collection(FEED_COLLECTION).orderBy('createdAt', 'desc').limit(20);
-        const snapshot = await feedQuery.get();
-        
-        const posts: PublicPost[] = snapshot.docs.map(doc => {
-            const data = doc.data();
-            // Convert Firestore Timestamp to a serializable format (ISO string)
-            const post: PublicPost = { 
-                id: doc.id, 
-                ...data,
-                createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString()
-            } as PublicPost;
-            return post;
-        });
-
-        return NextResponse.json(posts);
-
-    } catch (error) {
-        console.error('Error fetching public feed:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-    }
+    return NextResponse.json({ error: 'This endpoint is not used for fetching posts.' }, { status: 404 });
 }
 
 

@@ -28,13 +28,13 @@ function FeedSkeleton() {
 }
 
 // --- Sub-component for the Error State ---
-function FeedError({ error, t }: { error: Error; t: (key: string, options?: any) => string }) {
+function FeedError({ error, t }: { error: string; t: (key: string, options?: any) => string }) {
   return (
     <Alert variant="destructive" className="mt-4 border-3">
       <AlertTriangle className="h-4 w-4" />
       <AlertTitle>{t('errorLoading', { entity: t('characters') })}</AlertTitle>
       <AlertDescription>
-        {error.message}
+        {error}
         <p className="text-sm mt-4">{t('errorLoading', { entity: t('characters') })}</p>
       </AlertDescription>
     </Alert>
@@ -107,40 +107,13 @@ function FeedContent({ posts, t }: { posts: PublicPost[]; t: (key: string, optio
 }
 
 // --- Main FeedClient Component ---
-export default function FeedClient() {
+export default function FeedClient({ initialPosts, error }: { initialPosts: PublicPost[]; error: string | null }) {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { user, loading: authLoading } = useAuth();
-  const [posts, setPosts] = useState<PublicPost[]>([]);
-  const [postsLoading, setPostsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    const fetchPosts = async () => {
-      setPostsLoading(true);
-      setError(null);
-      try {
-        const response = await fetch('/api/posts');
-        if (!response.ok) {
-          // Try to get a more specific error message from the API response
-          const errorData = await response.json().catch(() => null); // Gracefully handle cases where body is not JSON
-          throw new Error(errorData?.error || 'Failed to fetch posts');
-        }
-        const data: PublicPost[] = await response.json();
-        setPosts(data);
-      } catch (err: any) {
-        setError(err);
-      } finally {
-        setPostsLoading(false);
-      }
-    };
-    fetchPosts();
-  }, []);
   
   const toggleLanguage = () => {
     setLanguage(currentLanguage === 'en' ? 'es' : 'en');
   };
-
-  const isLoading = authLoading || postsLoading;
 
   return (
     <div className="container mx-auto max-w-7xl p-4 font-body">
@@ -150,7 +123,7 @@ export default function FeedClient() {
           <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}>
             <Languages />
           </Button>
-          {isLoading ? (
+          {authLoading ? (
             <Skeleton className="h-10 w-24" />
           ) : user ? (
             <>
@@ -179,12 +152,10 @@ export default function FeedClient() {
       </header>
 
       <main>
-        {postsLoading ? (
-          <FeedSkeleton />
-        ) : error ? (
+        {error ? (
           <FeedError error={error} t={t} />
         ) : (
-          <FeedContent posts={posts || []} t={t} />
+          <FeedContent posts={initialPosts || []} t={t} />
         )}
       </main>
     </div>
