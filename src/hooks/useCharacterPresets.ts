@@ -7,12 +7,12 @@ import { useAuth } from '@/lib/firebase.tsx';
 
 /**
  * Manages character presets by fetching from and manipulating data via a dedicated API route.
- * This hook replaces the direct Firestore interaction on the client.
+ * This hook now manages local state which can be hydrated by server components.
  */
 export function useCharacterPresets() {
     const { user, loading: authLoading, getIdToken } = useAuth();
     const [presets, setPresets] = useState<Preset[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false); // Initial loading is handled by server component
     const [error, setError] = useState<Error | null>(null);
 
     const fetchPresets = useCallback(async () => {
@@ -40,64 +40,68 @@ export function useCharacterPresets() {
         }
     }, [user, getIdToken]);
 
-    useEffect(() => {
-        // Fetch presets only when auth state is resolved and user is present.
-        if (!authLoading && user) {
-            fetchPresets();
-        } else if (!authLoading && !user) {
-            // If auth is resolved and there's no user, stop loading.
-            setLoading(false);
-            setPresets([]);
-        }
-    }, [authLoading, user, fetchPresets]);
-
 
     const addPreset = async (newPreset: Omit<Preset, 'id' | 'userId'>) => {
         if (!user) throw new Error("User not authenticated");
-        const token = await getIdToken();
-        const response = await fetch('/api/presets', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify(newPreset)
-        });
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to add preset');
+        setLoading(true);
+        try {
+            const token = await getIdToken();
+            const response = await fetch('/api/presets', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(newPreset)
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to add preset');
+            }
+            await fetchPresets(); // Re-fetch to update the list
+            return await response.json();
+        } finally {
+            setLoading(false);
         }
-        await fetchPresets(); // Re-fetch to update the list
-        return await response.json();
     };
 
     const updatePreset = async (updatedPreset: Preset) => {
         if (!user) throw new Error("User not authenticated");
         if (!updatedPreset.id) throw new Error("Preset ID is missing");
-        const token = await getIdToken();
-        const response = await fetch('/api/presets', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify(updatedPreset)
-        });
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to update preset');
+        setLoading(true);
+        try {
+            const token = await getIdToken();
+            const response = await fetch('/api/presets', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(updatedPreset)
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to update preset');
+            }
+            await fetchPresets(); // Re-fetch to update the list
+        } finally {
+            setLoading(false);
         }
-        await fetchPresets(); // Re-fetch to update the list
     };
 
     const deletePreset = async (id: string) => {
         if (!user) throw new Error("User not authenticated");
-        const token = await getIdToken();
-        const response = await fetch('/api/presets', {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify({ id })
-        });
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to delete preset');
+        setLoading(true);
+        try {
+            const token = await getIdToken();
+            const response = await fetch('/api/presets', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ id })
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to delete preset');
+            }
+            await fetchPresets(); // Re-fetch to update the list
+        } finally {
+            setLoading(false);
         }
-        await fetchPresets(); // Re-fetch to update the list
     };
 
-    return { presets, loading: authLoading || loading, error, addPreset, updatePreset, deletePreset };
+    return { presets, setPresets, loading, error, addPreset, updatePreset, deletePreset };
 }

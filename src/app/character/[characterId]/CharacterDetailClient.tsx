@@ -2,14 +2,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useDocument } from 'react-firebase-hooks/firestore';
-import { doc } from 'firebase/firestore';
-import { firestore } from '@/lib/firebase';
 import type { Preset } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, Languages, ImageIcon, AlertTriangle } from 'lucide-react';
-import { useI18n } from '@/lib/i18n';
+import { useI18n } from '@/app/i18n';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
@@ -22,38 +19,9 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 
-export default function CharacterDetailClient({ characterId }: { characterId: string }) {
+export default function CharacterDetailClient({ character, error }: { character: Preset | null; error: string | null; }) {
   const { t, setLanguage, currentLanguage } = useI18n();
   const [revealedImages, setRevealedImages] = useState<Record<number, boolean>>({});
-
-  const [character, setCharacter] = useState<Preset | null | undefined>(undefined);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  useEffect(() => {
-      const fetchCharacter = async () => {
-          if (!firestore) {
-              setError(new Error("Firestore not initialized"));
-              setLoading(false);
-              return;
-          }
-          setLoading(true);
-          try {
-              const charDoc = doc(firestore, 'presets', characterId);
-              const docSnap = await getDoc(charDoc);
-              if (docSnap.exists()) {
-                  setCharacter({ id: docSnap.id, ...docSnap.data() } as Preset);
-              } else {
-                  setCharacter(null); // Not found
-              }
-          } catch (err: any) {
-              setError(err);
-          } finally {
-              setLoading(false);
-          }
-      };
-      fetchCharacter();
-  }, [characterId]);
 
 
   const toggleLanguage = () => {
@@ -64,27 +32,11 @@ export default function CharacterDetailClient({ characterId }: { characterId: st
     setRevealedImages(prev => ({ ...prev, [index]: true }));
   };
 
-  if (loading) {
-    return (
-      <div className="container mx-auto max-w-4xl p-4 space-y-4">
-        <Skeleton className="h-8 w-48" />
-        <div className="grid md:grid-cols-2 gap-8">
-            <Skeleton className="w-full aspect-square" />
-            <div className="space-y-4">
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-40 w-full" />
-                <Skeleton className="h-10 w-full" />
-            </div>
-        </div>
-      </div>
-    );
-  }
-
   if (error || !character) {
     return (
       <div className="text-center py-16">
-        <h2 className="text-xl uppercase">{t('characterNotFound')}</h2>
-        <p className="text-muted-foreground mt-2">{t('characterNotFoundDesc')}</p>
+        <h2 className="text-xl uppercase">{error ? t('error') : t('characterNotFound')}</h2>
+        <p className="text-muted-foreground mt-2">{error || t('characterNotFoundDesc')}</p>
         <Link href="/feed">
           <Button className="mt-4">{t('backToFeed')}</Button>
         </Link>

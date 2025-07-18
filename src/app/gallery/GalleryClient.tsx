@@ -544,13 +544,19 @@ function GalleryCharacterActions({
 }
 
 
-export default function GalleryClient() {
+export default function GalleryClient({ initialPresets, error: initialError }: { initialPresets: Preset[], error: string | null }) {
   const { toast } = useToast();
   const { t, setLanguage, currentLanguage } = useI18n();
-  const { presets, loading, error, deletePreset, updatePreset } = useCharacterPresets();
+  const { presets, loading, error, deletePreset, updatePreset, setPresets } = useCharacterPresets();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('all');
+
+  useEffect(() => {
+    if (initialPresets) {
+        setPresets(initialPresets);
+    }
+  }, [initialPresets, setPresets]);
   
   useEffect(() => {
     if (!authLoading && !user && isFirebaseConfigured) {
@@ -612,13 +618,13 @@ export default function GalleryClient() {
       );
     }
     
-    if (error) {
+    if (initialError || error) {
         return (
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
               <AlertTitle>{t('errorLoading', { entity: t('characters') })}</AlertTitle>
               <AlertDescription>
-                {error.message}
+                {initialError || error?.message}
                  <p className="text-sm mt-4">
                     Please check your internet connection and try again. If the problem persists, the service may be temporarily unavailable.
                 </p>

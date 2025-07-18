@@ -31,6 +31,8 @@ export async function GET(req: NextRequest) {
 
     try {
         const db = admin.firestore();
+        if (!db) return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
+        
         const presetsQuery = db.collection(PRESETS_COLLECTION).where('userId', '==', userId);
         const snapshot = await presetsQuery.get();
         const presets: Preset[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Preset));
@@ -51,6 +53,8 @@ export async function POST(req: NextRequest) {
     try {
         const newPreset: Omit<Preset, 'id' | 'userId'> = await req.json();
         const db = admin.firestore();
+        if (!db) return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
+
         const docRef = await db.collection(PRESETS_COLLECTION).add({
             ...newPreset,
             userId: userId,
@@ -78,6 +82,8 @@ export async function PUT(req: NextRequest) {
         }
 
         const db = admin.firestore();
+        if (!db) return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
+        
         const docRef = db.collection(PRESETS_COLLECTION).doc(id);
 
         // Security check: ensure the user owns the document they're trying to update
@@ -108,6 +114,8 @@ export async function DELETE(req: NextRequest) {
         }
 
         const db = admin.firestore();
+        if (!db) return NextResponse.json({ error: 'Server configuration error' }, { status: 503 });
+
         const docRef = db.collection(PRESETS_COLLECTION).doc(id);
 
         // Security check: ensure the user owns the document they're trying to delete
