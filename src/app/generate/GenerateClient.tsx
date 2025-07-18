@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { generateImage } from '@/ai/flows/generate-image-flow';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useUserData } from '@/hooks/useUserData';
+import { civitaiModels } from '@/lib/civitai-models';
 
 export default function GenerateClient() {
   const { t } = useI18n();
@@ -29,6 +30,7 @@ export default function GenerateClient() {
   const searchParams = useSearchParams();
 
   const [selectedPreset, setSelectedPreset] = useState<Preset | null>(null);
+  const [selectedModel, setSelectedModel] = useState<string>(civitaiModels[0].urn);
   const [prompt, setPrompt] = useState('');
   const [negativePrompt, setNegativePrompt] = useState('(deformed, mutated hands, bad quality, low quality, worst quality)');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -62,6 +64,15 @@ export default function GenerateClient() {
       });
       return;
     }
+    
+    if (!selectedModel) {
+      toast({
+        title: t('error'),
+        description: "Please select a generation model.",
+        variant: 'destructive',
+      });
+      return;
+    }
 
     const civitaiApiKey = userData?.civitaiApiKey;
     if (!civitaiApiKey) {
@@ -78,6 +89,7 @@ export default function GenerateClient() {
       await generateImage({
         prompt,
         negativePrompt,
+        model: selectedModel,
         userId: user.uid,
         presetId: selectedPreset.id!,
         apiKey: civitaiApiKey,
@@ -162,6 +174,24 @@ export default function GenerateClient() {
                   </SelectContent>
                 </Select>
               )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Generation Model</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <Select onValueChange={setSelectedModel} value={selectedModel}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a generation model" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {civitaiModels.map(model => (
+                      <SelectItem key={model.urn} value={model.urn}>{model.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
             </CardContent>
           </Card>
           

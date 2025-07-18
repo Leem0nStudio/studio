@@ -9,39 +9,26 @@
  * - GenerateImageOutput - The return type for the generateImage function.
  */
 import { z } from 'zod';
+import type { GenerateImageInput, GenerateImageOutput } from '@/lib/types';
 
-const GenerateImageInputSchema = z.object({
-  prompt: z.string().describe('The prompt for the image generation.'),
-  negativePrompt: z.string().optional().describe('The negative prompt for the image generation.'),
-  model: z.string().default('urn:air:sd1:checkpoint:civitai:4201@130072').describe('The model to use for generation.'),
-  userId: z.string().describe('The ID of the user requesting the generation.'),
-  presetId: z.string().describe('The ID of the character preset.'),
-  apiKey: z.string().optional().describe('Optional Civitai API key if provided by the user.'),
-});
-export type GenerateImageInput = z.infer<typeof GenerateImageInputSchema>;
-
-// The Civitai API returns a job token and a list of jobs.
-const GenerateImageOutputSchema = z.object({
-  token: z.string().describe('The token representing the generation job.'),
-  jobs: z.array(z.any()).describe('An array of jobs started.'),
-});
-export type GenerateImageOutput = z.infer<typeof GenerateImageOutputSchema>;
 
 // This is an async function, not a flow, as it calls an external API directly.
 export async function generateImage(input: GenerateImageInput): Promise<GenerateImageOutput> {
     
     const webhookUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/webhook/civitai`;
     
-    // The API key MUST come from the user input.
     const civitaiApiKey = input.apiKey;
 
     if (!civitaiApiKey) {
       throw new Error('Civitai API key is not configured.');
     }
+    
+    if (!input.model) {
+        throw new Error("A model must be selected for image generation.");
+    }
 
     const requestBody = {
         model: input.model,
-        // We pass the user and preset IDs in the state so the webhook can use them
         state: { 
             userId: input.userId,
             presetId: input.presetId
@@ -53,11 +40,11 @@ export async function generateImage(input: GenerateImageInput): Promise<Generate
         params: {
           prompt: input.prompt,
           negativePrompt: input.negativePrompt || '(deformed, mutated hands, bad quality, low quality, worst quality)',
-          scheduler: 'EulerA', // Using string value for schedulers now
+          scheduler: 'EulerA',
           steps: 20,
           cfgScale: 7,
           width: 512,
-          height: 768, // Defaulting to a more portrait-style aspect ratio
+          height: 768,
           clipSkip: 2,
         },
     };

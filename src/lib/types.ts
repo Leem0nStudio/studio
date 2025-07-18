@@ -17,6 +17,21 @@ export type CharacterConfiguration = {
   [category:string]: string | string[]; // Allow string or array of strings for multi-select
 };
 
+export interface GenerateImageInput {
+  prompt: string;
+  negativePrompt?: string;
+  model: string;
+  userId: string;
+  presetId: string;
+  apiKey?: string;
+}
+
+export interface GenerateImageOutput {
+  token: string;
+  jobs: any[];
+}
+
+
 export interface GenerationParameters {
   prompt: string;
   negativePrompt?: string;
