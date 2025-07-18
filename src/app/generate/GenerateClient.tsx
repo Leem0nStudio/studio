@@ -162,7 +162,7 @@ export default function GenerateClient() {
             return;
         }
 
-        const urn = `urn:air:${customResource.baseModel.toLowerCase()}:${customResource.type}:civitai:${ids.modelId}@${ids.modelVersionId}`;
+        const urn = `urn:air:${customResource.baseModel.toLowerCase()}:${customResource.type}:civitai:${ids.modelId}${ids.modelVersionId ? `@${ids.modelVersionId}`: ''}`;
         
         if (customResource.type === 'checkpoint') {
             finalModelUrn = urn;
@@ -209,10 +209,11 @@ export default function GenerateClient() {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to start image generation job.');
+        throw new Error(errorData.details || errorData.error || 'Failed to start image generation job.');
       }
 
       toast({ title: t('toastGenerationStarted'), description: t('toastGenerationStartedDesc') });
+      router.push('/gallery');
     } catch (error) {
       console.error("Image generation failed:", error);
       toast({ title: t('error'), description: (error as Error).message, variant: 'destructive' });
@@ -479,3 +480,5 @@ export default function GenerateClient() {
     </div>
   );
 }
+
+    

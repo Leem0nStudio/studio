@@ -26,3 +26,5 @@ export function extractIdsFromCivitaiUrl(url: string): { modelId: string; modelV
     return null;
   }
 }
+
+    
