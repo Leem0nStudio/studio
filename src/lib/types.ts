@@ -21,6 +21,7 @@ export interface CivitaiModel {
     name: string;
     urn: string;
     coverImage: string;
+    baseModel?: 'SD 1.5' | 'SDXL';
 }
 
 export interface LoRA {
@@ -42,6 +43,8 @@ export interface GenerateImageInput {
   userId: string;
   presetId: string;
   apiKey?: string;
+  width: number;
+  height: number;
   cfgScale: number;
   steps: number;
   quantity: number;

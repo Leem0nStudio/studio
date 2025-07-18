@@ -35,8 +35,8 @@ export async function generateImage(input: GenerateImageInput): Promise<Generate
             scheduler: 'EulerA',
             steps: input.steps,
             cfgScale: input.cfgScale,
-            width: 512,
-            height: 768,
+            width: input.width,
+            height: input.height,
             clipSkip: 2,
         },
         state: { 

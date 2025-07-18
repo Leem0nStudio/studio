@@ -10,7 +10,7 @@ import { useI18n } from '@/lib/i18n';
 import { useCharacterPresets } from '@/hooks/useCharacterPresets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Preset, LoRA, Network } from '@/lib/types';
+import type { Preset, LoRA, Network, CivitaiModel } from '@/lib/types';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/firebase';
@@ -45,10 +45,12 @@ export default function GenerateClient() {
   const searchParams = useSearchParams();
 
   const [selectedPreset, setSelectedPreset] = useState<Preset | null>(null);
-  const [selectedModelUrn, setSelectedModelUrn] = useState<string>(civitaiModels[0].urn);
+  const [selectedModel, setSelectedModel] = useState<CivitaiModel>(civitaiModels[0]);
   const [prompt, setPrompt] = useState('');
   const [negativePrompt, setNegativePrompt] = useState('(deformed, mutated hands, bad quality, low quality, worst quality)');
   
+  const [width, setWidth] = useState(1024);
+  const [height, setHeight] = useState(1024);
   const [cfgScale, setCfgScale] = useState(defaultGenerationParams.cfgScale);
   const [steps, setSteps] = useState(defaultGenerationParams.steps);
   const [quantity, setQuantity] = useState(defaultGenerationParams.quantity);
@@ -66,6 +68,19 @@ export default function GenerateClient() {
       }
     }
   }, [searchParams, presets]);
+  
+  useEffect(() => {
+    // Set initial dimensions based on the default selected model
+    if (selectedModel) {
+        if (selectedModel.baseModel === 'SDXL') {
+            setWidth(1024);
+            setHeight(1024);
+        } else {
+            setWidth(512);
+            setHeight(768);
+        }
+    }
+  }, [selectedModel]);
 
   const handleResetParams = () => {
     setCfgScale(defaultGenerationParams.cfgScale);
@@ -83,6 +98,17 @@ export default function GenerateClient() {
       setSelectedPreset(preset);
       setPrompt(resolvePrompt(preset.baseConfig));
       router.replace(`/generate?preset=${presetId}`, { scroll: false });
+    }
+  };
+
+  const handleModelSelect = (model: CivitaiModel) => {
+    setSelectedModel(model);
+    if (model.baseModel === 'SDXL') {
+      setWidth(1024);
+      setHeight(1024);
+    } else { // Default to SD 1.5 dimensions
+      setWidth(512);
+      setHeight(768);
     }
   };
 
@@ -111,7 +137,7 @@ export default function GenerateClient() {
       return;
     }
     
-    if (!selectedModelUrn) {
+    if (!selectedModel) {
       toast({ title: t('error'), description: "Please select a generation model.", variant: 'destructive'});
       return;
     }
@@ -133,10 +159,12 @@ export default function GenerateClient() {
       await generateImage({
         prompt,
         negativePrompt,
-        model: selectedModelUrn,
+        model: selectedModel.urn,
         userId: user.uid,
         presetId: selectedPreset.id!,
         apiKey: civitaiApiKey,
+        width,
+        height,
         cfgScale,
         steps,
         quantity,
@@ -210,6 +238,16 @@ export default function GenerateClient() {
                         <CardTitle className="text-base">Generation Parameters</CardTitle>
                     </AccordionTrigger>
                     <AccordionContent className="px-6 pb-6 space-y-6">
+                        <div className="grid grid-cols-2 gap-4">
+                             <div className="space-y-3">
+                                <Label>Width</Label>
+                                <Input type="number" value={width} onChange={e => setWidth(parseInt(e.target.value, 10))} />
+                            </div>
+                             <div className="space-y-3">
+                                <Label>Height</Label>
+                                <Input type="number" value={height} onChange={e => setHeight(parseInt(e.target.value, 10))} />
+                            </div>
+                        </div>
                         <div className="space-y-3">
                             <div className="flex justify-between items-center">
                                 <Label>CFG Scale</Label>
@@ -255,10 +293,13 @@ export default function GenerateClient() {
                         <CarouselContent className="-ml-2">
                         {civitaiModels.map((model) => (
                             <CarouselItem key={model.urn} className="pl-2 basis-1/3 md:basis-1/4 lg:basis-1/5">
-                                <div className="relative cursor-pointer group" onClick={() => setSelectedModelUrn(model.urn)}>
-                                    <img src={model.coverImage} alt={model.name} className={cn("aspect-[3/4] w-full object-cover rounded-md transition-all", selectedModelUrn === model.urn && "ring-2 ring-primary ring-offset-2 ring-offset-background")} data-ai-hint="art style" />
-                                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                        {selectedModelUrn === model.urn && <CheckCircle className="h-8 w-8 text-primary-foreground" />}
+                                <div className="relative cursor-pointer group" onClick={() => handleModelSelect(model)}>
+                                    <img src={model.coverImage} alt={model.name} className={cn("aspect-[3/4] w-full object-cover rounded-md transition-all", selectedModel?.urn === model.urn && "ring-2 ring-primary ring-offset-2 ring-offset-background")} data-ai-hint="art style" />
+                                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-1 text-center">
+                                        {selectedModel?.urn === model.urn && <CheckCircle className="h-8 w-8 text-primary-foreground" />}
+                                    </div>
+                                    <div className="absolute top-1 right-1">
+                                        {model.baseModel && <Badge>{model.baseModel}</Badge>}
                                     </div>
                                     <p className="text-xs mt-1 truncate">{model.name}</p>
                                 </div>
