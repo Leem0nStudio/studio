@@ -1,15 +1,15 @@
+
 import { Suspense } from 'react';
 import CharacterDetailClient from './CharacterDetailClient';
 import { Skeleton } from '@/components/ui/skeleton';
 import { admin } from '@/lib/firebase-admin';
 import type { Preset } from '@/lib/types';
-import { doc, getDoc } from 'firebase/firestore';
 
 
-// Este es el componente de página (Server Component).
-// Su única responsabilidad es recibir los parámetros de la ruta,
-// obtener los datos del personaje desde el servidor y pasarlos
-// al componente de cliente para su renderización.
+// This is the page component (Server Component).
+// Its sole responsibility is to receive the route parameters,
+// fetch the character data from the server, and pass it
+// to the client component for rendering.
 export default async function CharacterDetailPage({ params }: { params: { characterId: string } }) {
     const { characterId } = params;
 
@@ -21,7 +21,12 @@ export default async function CharacterDetailPage({ params }: { params: { charac
         if (db) {
             const charDoc = await db.collection('presets').doc(characterId).get();
             if (charDoc.exists) {
-                character = { id: charDoc.id, ...charDoc.data() } as Preset;
+                const data = charDoc.data();
+                // Ensure server timestamps are converted to serializable format
+                if (data?.createdAt?.toDate) {
+                    data.createdAt = data.createdAt.toDate().toISOString();
+                }
+                character = { id: charDoc.id, ...data } as Preset;
             } else {
                 character = null;
             }
@@ -33,7 +38,7 @@ export default async function CharacterDetailPage({ params }: { params: { charac
         error = e.message;
     }
 
-    // Un esqueleto de carga para usar con Suspense.
+    // A loading skeleton to use with Suspense.
     const LoadingSkeleton = () => (
       <div className="container mx-auto max-w-4xl p-4 space-y-4">
         <Skeleton className="h-8 w-48" />
