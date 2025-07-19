@@ -1,3 +1,4 @@
+
 # Character Engine - Firebase Studio
 
 This is a Next.js starter project for building a character generation application using AI.
