@@ -6,7 +6,7 @@ import type { Preset, PublicPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Globe, User, AlertTriangle, Store, ImageIcon, Shield, Link2 } from 'lucide-react';
+import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Globe, User, AlertTriangle, Store, ImageIcon, Shield, Link2, MoreHorizontal } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { useApiKey } from '@/hooks/useApiKey';
 import { resolvePrompt } from '@/lib/prompt-resolver';
@@ -17,7 +17,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { CharacterCard } from '@/components/character/CharacterCard';
 import { useRouter } from 'next/navigation';
-import { FloatingActionMenu } from '@/components/character/FloatingActionMenu';
 import { XIcon } from '@/components/ui/social-icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -26,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
 
 async function performAiAction(action: string, payload: any, token: string) {
@@ -45,93 +45,6 @@ async function performAiAction(action: string, payload: any, token: string) {
     return result;
 }
 
-
-function PromptDialog({ preset, t }: { preset: Preset, t: (key: string) => string }) {
-    const { toast } = useToast();
-    const { getIdToken } = useAuth();
-    const [isImproving, setIsImproving] = useState(false);
-    const [improvedPrompt, setImprovedPrompt] = useState('');
-    const originalPrompt = resolvePrompt(preset.baseConfig);
-    const { isPro, loading: proLoading } = useProStatus();
-
-    const handleImprovePrompt = async () => {
-        if (!isPro) {
-            toast({ title: t('proFeature'), description: t('proFeatureDesc'), variant: 'destructive'});
-            return;
-        }
-        
-        setIsImproving(true);
-        setImprovedPrompt('');
-        try {
-            const token = await getIdToken();
-            const { refinedPrompt } = await performAiAction('improvePrompt', { prompt: originalPrompt }, token);
-            if (refinedPrompt?.trim()) {
-                setImprovedPrompt(refinedPrompt);
-            } else {
-                 toast({ title: t('error'), description: t('toastPromptImproveError'), variant: 'destructive'});
-            }
-        } catch (error: any) {
-            console.error('Failed to improve prompt:', error);
-            toast({ title: t('error'), description: error.message || t('toastPromptImproveError'), variant: 'destructive'});
-        } finally {
-            setIsImproving(false);
-        }
-    };
-    
-    const handleCopy = (text: string) => {
-        if(!text) return;
-        navigator.clipboard.writeText(text);
-        toast({ title: t('toastCopied') });
-    };
-
-    return (
-        <DialogContent className="font-body w-[95vw] max-w-2xl h-[90vh] flex flex-col">
-            <DialogHeader>
-                <DialogTitle>{t('characterPrompt')}</DialogTitle>
-                <DialogDescription>{t('characterPromptDesc')}</DialogDescription>
-            </DialogHeader>
-            <div className="flex-1 space-y-4 py-4 overflow-y-auto">
-                <div>
-                    <h3 className="text-sm uppercase mb-2 text-muted-foreground">{t('originalPrompt')}</h3>
-                    <div className="relative p-3 border border-input rounded bg-muted/30">
-                        <p className="text-xs whitespace-pre-wrap">{originalPrompt}</p>
-                        <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(originalPrompt)}>
-                            <Copy className="h-4 w-4" />
-                        </Button>
-                    </div>
-                </div>
-
-                <Button onClick={handleImprovePrompt} disabled={isImproving || proLoading || !isPro} className="w-full">
-                    {isImproving ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                    {isImproving ? t('improving') : t('improveWithAi')}
-                </Button>
-
-                {(isImproving || improvedPrompt) && (
-                    <div>
-                        <h3 className="text-sm uppercase mb-2 text-muted-foreground">{t('improvedPrompt')}</h3>
-                        <div className="relative p-3 border border-input rounded bg-muted/30">
-                            {isImproving && !improvedPrompt ? (
-                                <p className="text-xs text-center animate-pulse">{t('generating')}</p>
-                            ) : (
-                                <p className="text-xs whitespace-pre-wrap">{improvedPrompt}</p>
-                            )}
-                            {improvedPrompt && (
-                                <Button size="icon" variant="ghost" className="absolute top-1 right-1 h-7 w-7" onClick={() => handleCopy(improvedPrompt)}>
-                                    <Copy className="h-4 w-4" />
-                                </Button>
-                            )}
-                        </div>
-                    </div>
-                )}
-            </div>
-            <DialogFooter className="pt-4 border-t border-border">
-                <DialogClose asChild>
-                    <Button variant="outline" className="w-full">{t('close')}</Button>
-                </DialogClose>
-            </DialogFooter>
-        </DialogContent>
-    )
-}
 
 function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpdate: (presetId: string, newStory: string) => void, t: (key: string) => string }) {
   const [story, setStory] = useState(preset.story || '');
@@ -433,7 +346,6 @@ function PublishDialog({ preset, user, t }: { preset: Preset; user: any; t: (key
 
 function GalleryCharacterActions({
     preset,
-    user,
     onDelete,
     onEdit,
     onGenerate,
@@ -441,72 +353,87 @@ function GalleryCharacterActions({
     t
   }: {
     preset: Preset;
-    user: any;
-    onDelete: (id: string) => void;
-    onEdit: (id: string) => void;
-    onGenerate: (id: string) => void;
+    onDelete: () => void;
+    onEdit: () => void;
+    onGenerate: () => void;
     onStoryUpdate: (id: string, story: string) => void;
     t: (key: string, options?: any) => string;
   }) {
+    const { user } = useAuth();
     
     return (
-        <div className="grid grid-cols-3 gap-2">
-            <Button size="sm" variant="outline" className="text-xs" onClick={() => onGenerate(preset.id!)}>
-                <Wand2 className="mr-1 h-3 w-3" /> {t('generate')}
-            </Button>
-            
-            <Button size="sm" variant="outline" className="text-xs" onClick={() => onEdit(preset.id!)}>
-                <Pencil className="mr-1 h-3 w-3" /> {t('edit')}
-            </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className="h-8 w-8">
+            <MoreHorizontal className="h-4 w-4" />
+            <span className="sr-only">Actions</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={onGenerate}>
+              <Wand2 className="mr-2 h-4 w-4" />
+              <span>{t('generate')}</span>
+          </DropdownMenuItem>
+           <DropdownMenuItem onSelect={onEdit}>
+              <Pencil className="mr-2 h-4 w-4" />
+              <span>{t('edit')}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+             <Link href={`/character/${preset.id}`}>
+                <ImageIcon className="mr-2 h-4 w-4" />
+                <span>{t('details')}</span>
+              </Link>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          
+           <Dialog>
+            <DialogTrigger asChild>
+              <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                <Bot className="mr-2 h-4 w-4" />
+                <span>{t('story')}</span>
+              </DropdownMenuItem>
+            </DialogTrigger>
+            <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />
+          </Dialog>
 
-            <Dialog>
-                <DialogTrigger asChild>
-                   <Button size="sm" variant="outline" className="text-xs">
-                        <Bot className="mr-1 h-3 w-3" /> {t('story')}
-                    </Button>
-                </DialogTrigger>
-                <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />
+          <Dialog>
+            <DialogTrigger asChild>
+              <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                <Globe className="mr-2 h-4 w-4" />
+                <span>{t('publish')}</span>
+              </DropdownMenuItem>
+            </DialogTrigger>
+            <PublishDialog preset={preset} user={user} t={t} />
+          </Dialog>
+
+          <DropdownMenuSeparator />
+           <Dialog>
+              <DialogTrigger asChild>
+                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:text-destructive">
+                   <Trash2 className="mr-2 h-4 w-4" />
+                   <span>{t('delete')}</span>
+                </DropdownMenuItem>
+              </DialogTrigger>
+              <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>{t('areYouSure')}</DialogTitle>
+                    <DialogDescription>
+                      {t('areYouSureDesc', {name: preset.name})}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <DialogClose asChild>
+                      <Button variant="outline">{t('cancel')}</Button>
+                    </DialogClose>
+                    <DialogClose asChild>
+                      <Button variant="destructive" onClick={onDelete}>{t('delete')}</Button>
+                    </DialogClose>
+                  </DialogFooter>
+              </DialogContent>
             </Dialog>
 
-            <Dialog>
-                <DialogTrigger asChild>
-                     <Button size="sm" variant="outline" className="text-xs">
-                        <Globe className="mr-1 h-3 w-3" /> {t('publish')}
-                    </Button>
-                </DialogTrigger>
-                <PublishDialog preset={preset} user={user} t={t} />
-            </Dialog>
-
-            <Button asChild size="sm" variant="outline" className="text-xs w-full">
-                <Link href={`/character/${preset.id}`} passHref>
-                    <ImageIcon className="mr-1 h-3 w-3" /> {t('details')}
-                </Link>
-            </Button>
-
-            <Dialog>
-                <DialogTrigger asChild>
-                    <Button size="sm" variant="destructive" className="text-xs">
-                        <Trash2 className="mr-1 h-3 w-3" /> {t('delete')}
-                    </Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>{t('areYouSure')}</DialogTitle>
-                      <DialogDescription>
-                        {t('areYouSureDesc', {name: preset.name})}
-                      </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                      <DialogClose asChild>
-                        <Button variant="outline">{t('cancel')}</Button>
-                      </DialogClose>
-                      <DialogClose asChild>
-                        <Button variant="destructive" onClick={() => onDelete(preset.id!)}>{t('delete')}</Button>
-                      </DialogClose>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
     );
 }
 
@@ -610,20 +537,21 @@ export default function GalleryClient() {
       return (
         <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
           {filteredPresets.map(preset => (
-            <CharacterCard
-              key={preset.id}
-              preset={preset}
-            >
-                <GalleryCharacterActions
-                    preset={preset}
-                    user={user}
-                    onDelete={handleDeletePreset}
-                    onEdit={handleEditCharacter}
-                    onGenerate={handleGenerateImage}
-                    onStoryUpdate={handleStoryUpdate}
-                    t={t}
+            <div key={preset.id} className="inline-block w-full break-inside-avoid-column relative group">
+                <CharacterCard
+                  preset={preset}
                 />
-            </CharacterCard>
+                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <GalleryCharacterActions
+                        preset={preset}
+                        onDelete={() => handleDeletePreset(preset.id!)}
+                        onEdit={() => handleEditCharacter(preset.id!)}
+                        onGenerate={() => handleGenerateImage(preset.id!)}
+                        onStoryUpdate={handleStoryUpdate}
+                        t={t}
+                    />
+                </div>
+            </div>
           ))}
         </div>
       );
