@@ -34,14 +34,15 @@ export default function LoginClient() {
     setIsSubmitting(true);
     try {
       await signInWithGoogle();
-      // With redirect, the page will navigate away. No need for further action here.
+      // On success, the onAuthStateChanged listener in AuthProvider will handle the redirect.
     } catch (e: any) {
+        // If the user closes the popup, the error is caught here.
         toast({
           title: t('error'),
           description: e.message,
           variant: 'destructive',
         });
-        setIsSubmitting(false);
+        setIsSubmitting(false); // Reset the button state
     }
   };
   

@@ -111,8 +111,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!auth) throw new Error("Firebase not configured.");
       const provider = new GoogleAuthProvider();
       setLoading(true);
-      await signInWithPopup(auth, provider);
-      // onAuthStateChanged will handle the rest.
+      try {
+        await signInWithPopup(auth, provider);
+        // onAuthStateChanged will handle the successful sign-in and set loading to false.
+      } catch (e) {
+        // If the popup is closed or there's another error, catch it here.
+        setLoading(false); // IMPORTANT: Reset loading state on error.
+        throw e; // Re-throw the error so the calling component can handle it.
+      }
     };
     
     const signInWithEmail = async (email: string, pass: string) => {
