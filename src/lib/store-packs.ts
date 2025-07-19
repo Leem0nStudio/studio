@@ -46,6 +46,6 @@ export const officialStorePacks: Omit<DataPack, 'id' | 'userId'>[] = [
     name: 'CyberpunkMaidensSet',
     yamlContent: cyberpunkMaidensYaml.trim(),
     type: 'premium',
-    coverImage: 'https://images.unsplash.com/photo-1678099335293-a83a4aa4a9e8?q=80&w=1887&auto=format&fit=crop',
+    coverImage: 'https://placehold.co/400x500.png',
   }
 ];
