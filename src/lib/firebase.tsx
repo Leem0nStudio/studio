@@ -11,7 +11,6 @@ import {
     signOut as firebaseSignOut, 
     Auth, 
     initializeAuth, 
-    browserPopupRedirectResolver,
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword
 } from 'firebase/auth';
@@ -43,9 +42,8 @@ let firestore: ReturnType<typeof getFirestore> | undefined;
 if (isFirebaseConfigured) {
     try {
         app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-        auth = initializeAuth(app, {
-            popupRedirectResolver: browserPopupRedirectResolver,
-        });
+        // By not specifying a resolver, Firebase uses the default which is more robust.
+        auth = getAuth(app); 
         firestore = getFirestore(app);
     } catch (e) {
         console.error("Firebase initialization failed. Make sure to provide Firebase config variables in your .env file.", e)
