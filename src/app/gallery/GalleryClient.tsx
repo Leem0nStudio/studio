@@ -477,11 +477,11 @@ function GalleryCharacterActions({
                 <PublishDialog preset={preset} user={user} t={t} />
             </Dialog>
 
-            <Link href={`/character/${preset.id}`} passHref>
-                <Button size="sm" variant="outline" className="text-xs w-full">
+            <Button asChild size="sm" variant="outline" className="text-xs w-full">
+                <Link href={`/character/${preset.id}`} passHref>
                     <ImageIcon className="mr-1 h-3 w-3" /> {t('details')}
-                </Button>
-            </Link>
+                </Link>
+            </Button>
 
             <Dialog>
                 <DialogTrigger asChild>
@@ -523,7 +523,7 @@ export default function GalleryClient() {
     if (!authLoading && !user && isFirebaseConfigured) {
       router.replace('/login');
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, isFirebaseConfigured]);
 
   const collections = useMemo(() => {
     const colls = new Set(presets.map(p => p.collection).filter(Boolean));
@@ -681,5 +681,3 @@ export default function GalleryClient() {
     </div>
   );
 }
-
-    
