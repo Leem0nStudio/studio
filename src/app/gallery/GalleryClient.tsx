@@ -502,7 +502,7 @@ function GalleryCharacterActions({
             title: t('publish'),
             dialog: true,
             content: <PublishDialog preset={preset} user={user} t={t} />,
-            disabled: !isFirebaseConfigured,
+            disabled: !user,
         },
         {
             id: 'share-link',
@@ -719,3 +719,5 @@ export default function GalleryClient() {
     </div>
   );
 }
+
+    
