@@ -46,6 +46,6 @@ export const officialStorePacks: Omit<DataPack, 'id' | 'userId'>[] = [
     name: 'CyberpunkMaidensSet',
     yamlContent: cyberpunkMaidensYaml.trim(),
     type: 'premium',
-    coverImage: 'https://storage.googleapis.com/project-osprey-428717-assets/1c0cd9dc-98ba-464a-a169-813c01ac1701.png',
+    coverImage: 'https://images.unsplash.com/photo-1678099335293-a83a4aa4a9e8?q=80&w=1887&auto=format&fit=crop',
   }
 ];
