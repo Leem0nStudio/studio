@@ -7,7 +7,7 @@ import {
     onAuthStateChanged, 
     User, 
     GoogleAuthProvider, 
-    signInWithPopup, // <--- Cambiado de signInWithRedirect a signInWithPopup
+    signInWithPopup,
     signOut as firebaseSignOut, 
     Auth, 
     createUserWithEmailAndPassword,
@@ -111,11 +111,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!auth) throw new Error("Firebase not configured.");
       const provider = new GoogleAuthProvider();
       setLoading(true);
-      // El signInWithPopup abre una ventana emergente y devuelve un resultado cuando se cierra.
-      // Esto evita la redirección de página completa y los problemas asociados.
       await signInWithPopup(auth, provider);
-      // El onAuthStateChanged se encargará del resto cuando el usuario se haya autenticado.
-      // Ya no necesitamos manejar la promesa de redirección.
+      // onAuthStateChanged will handle the rest.
     };
     
     const signInWithEmail = async (email: string, pass: string) => {
