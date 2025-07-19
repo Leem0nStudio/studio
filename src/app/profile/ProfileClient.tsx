@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, Trash2, Save, Languages, Eye, EyeOff, LogOut, Award, UserCheck, PlusCircle } from 'lucide-react';
 import type { DataPack, Preset } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -118,11 +119,12 @@ export default function ProfileClient() {
   const { t, setLanguage, currentLanguage } = useI18n();
   const { toast } = useToast();
   const { dataPacks, loading: dataPacksLoading, error, deleteDataPack } = useDataPacks();
-  const { user, signOut } = useAuth();
+  const { user, signOut, loading: authLoading } = useAuth();
   const { userData, updateUserData, loading: userDataLoading } = useUserData();
   const { apiKey, setApiKey, deleteApiKey, isLoaded: isApiKeyLoaded } = useApiKey();
   const { isPro, loading: proStatusLoading } = useProStatus();
   const { presets, updatePreset, loading: presetsLoading } = useCharacterPresets();
+  const router = useRouter();
   
   const [showGoogleApiKey, setShowGoogleApiKey] = useState(false);
   const [tempGoogleApiKey, setTempGoogleApiKey] = useState('');
@@ -130,6 +132,11 @@ export default function ProfileClient() {
   const [showCivitaiApiKey, setShowCivitaiApiKey] = useState(false);
   const [tempCivitaiApiKey, setTempCivitaiApiKey] = useState('');
 
+  useEffect(() => {
+    if (!authLoading && !user && isFirebaseConfigured) {
+      router.replace('/login');
+    }
+  }, [user, authLoading, router]);
   
   useEffect(() => {
     if (apiKey) {
