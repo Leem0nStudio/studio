@@ -41,7 +41,14 @@ These keys allow the backend (API Routes, Server Actions) to perform privileged 
 6.  Open the JSON file and copy the following values into your `.env` file:
     *   `project_id` -> `FIREBASE_PROJECT_ID`
     *   `client_email` -> `FIREBASE_CLIENT_EMAIL`
-    *   `private_key` -> `FIREBASE_PRIVATE_KEY` (Important: Copy the entire key, including the `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE KEY-----` lines. Make sure to wrap the entire key in double quotes `"` in your `.env` file to handle the newline characters correctly).
+    *   `private_key` -> `FIREBASE_PRIVATE_KEY` 
+    
+    **Important:** For the `FIREBASE_PRIVATE_KEY`, you must copy the entire key, including the `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE KEY-----` lines. You also **must** wrap the entire key in double quotes (`"`) in your `.env` file to handle the newline characters correctly.
+
+    It should look like this in your `.env` file:
+    ```
+    FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxx\n-----END PRIVATE KEY-----\n"
+    ```
 
 ### 2. Running the Application
 
