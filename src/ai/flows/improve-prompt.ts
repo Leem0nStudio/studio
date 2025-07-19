@@ -10,7 +10,7 @@
 
 import {z} from 'zod';
 import {ai} from '@/ai/genkit';
-import { FlowContext } from 'genkit/flow';
+import { FlowContext, Flow } from 'genkit/flow';
 
 const ImprovePromptInputSchema = z.object({
   prompt: z
@@ -26,14 +26,14 @@ const ImprovePromptOutputSchema = z.object({
 });
 export type ImprovePromptOutput = z.infer<typeof ImprovePromptOutputSchema>;
 
-const improvePromptFlow = ai.defineFlow(
+const improvePromptFlow: Flow<typeof ImprovePromptInputSchema, typeof ImprovePromptOutputSchema> = ai.defineFlow(
     {
         name: 'improvePromptFlow',
         inputSchema: ImprovePromptInputSchema,
         outputSchema: ImprovePromptOutputSchema,
     },
     async (input, context) => {
-        const activeAI = context.ai || ai;
+        const activeAI = context?.ai || ai;
         if (!input.prompt?.trim()) {
             return { refinedPrompt: '' };
         }

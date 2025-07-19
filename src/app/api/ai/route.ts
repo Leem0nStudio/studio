@@ -4,7 +4,7 @@ import { generateStory, GenerateStoryInput } from '@/ai/flows/generate-story-flo
 import { improvePrompt, ImprovePromptInput } from '@/ai/flows/improve-prompt';
 import { translateText, TranslateTextInput } from '@/ai/flows/translate-text-flow';
 import { getAuth } from 'firebase-admin/auth';
-import { genkit, googleAI } from 'genkit';
+import { getGenkit } from '@/ai/genkit';
 import { admin } from '@/lib/server/firebase-admin';
 
 // Helper to get user's API key securely
@@ -51,12 +51,7 @@ export async function POST(req: NextRequest) {
     }
     
     // Configure a temporary Genkit instance with the user's key for this request
-    const userAI = genkit({
-      plugins: [googleAI({ apiKey })],
-      logSinks: [],
-      traceSinks: [],
-      defaultModel: 'googleai/gemini-1.5-flash-latest',
-    });
+    const userAI = getGenkit({ apiKey });
 
     const { action, payload } = await req.json();
 

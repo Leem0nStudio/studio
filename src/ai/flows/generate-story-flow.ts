@@ -9,7 +9,7 @@
  */
 import {z} from 'zod';
 import {ai} from '@/ai/genkit';
-import { FlowContext } from 'genkit/flow';
+import { FlowContext, Flow } from 'genkit/flow';
 
 const GenerateStoryInputSchema = z.object({
   prompt: z.string().describe('The character prompt to generate a story from.'),
@@ -27,14 +27,18 @@ const GenerateStoryOutputSchema = z.object({
 export type GenerateStoryOutput = z.infer<typeof GenerateStoryOutputSchema>;
 
 // This flow is defined once and uses the globally configured AI instance.
-const generateStoryFlow = ai.defineFlow(
+const generateStoryFlow: Flow<typeof GenerateStoryInputSchema, typeof GenerateStoryOutputSchema> = ai.defineFlow(
   {
     name: 'generateStoryFlow',
     inputSchema: GenerateStoryInputSchema,
     outputSchema: GenerateStoryOutputSchema,
   },
   async (input, context) => {
-    const activeAI = context.ai || ai; // Use context-provided AI instance if available
+    // When a flow is executed from our API, it will receive a `userAI` instance
+    // in its context. We prioritize using that instance, which is configured
+    // with the user's specific API key. If it's not present, we fall back
+    // to the globally configured `ai` instance.
+    const activeAI = context?.ai || ai;
     
     const result = await activeAI.generate({
       prompt: `You are a creative writer and storyteller. Based on the following character description, write a compelling and imaginative biography for them.
@@ -61,5 +65,7 @@ export async function generateStory(
   input: GenerateStoryInput,
   context?: FlowContext // Allow optional context to be passed
 ): Promise<GenerateStoryOutput> {
+  // Execute the flow with the provided input and optional context.
+  // The flow itself will handle which AI instance to use.
   return generateStoryFlow(input, context);
 }

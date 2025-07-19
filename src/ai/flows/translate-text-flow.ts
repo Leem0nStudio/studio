@@ -9,7 +9,7 @@
  */
 import {z} from 'zod';
 import {ai} from '@/ai/genkit';
-import { FlowContext } from 'genkit/flow';
+import { FlowContext, Flow } from 'genkit/flow';
 
 
 const TranslateTextInputSchema = z.object({
@@ -26,14 +26,14 @@ const TranslateTextOutputSchema = z.object({
 export type TranslateTextOutput = z.infer<typeof TranslateTextOutputSchema>;
 
 
-const translateTextFlow = ai.defineFlow(
+const translateTextFlow: Flow<typeof TranslateTextInputSchema, typeof TranslateTextOutputSchema> = ai.defineFlow(
     {
         name: 'translateTextFlow',
         inputSchema: TranslateTextInputSchema,
         outputSchema: TranslateTextOutputSchema,
     },
     async (input, context) => {
-        const activeAI = context.ai || ai;
+        const activeAI = context?.ai || ai;
         const result = await activeAI.generate({
             model: 'googleai/gemini-1.5-flash-latest',
             prompt: `Translate the following text into ${input.targetLanguage}.
