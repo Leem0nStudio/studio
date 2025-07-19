@@ -6,7 +6,7 @@ import type { Preset, PublicPost } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Globe, User, AlertTriangle, Store, ImageIcon, Shield } from 'lucide-react';
+import { ArrowLeft, Trash2, Bot, FileText, Wand2, Copy, Loader, Languages, PlusCircle, Pencil, Share2, Globe, User, AlertTriangle, Store, ImageIcon, Shield, Link2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { useApiKey } from '@/hooks/useApiKey';
 import { resolvePrompt } from '@/lib/prompt-resolver';
@@ -18,7 +18,7 @@ import { useAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { CharacterCard } from '@/components/character/CharacterCard';
 import { useRouter } from 'next/navigation';
 import { FloatingActionMenu } from '@/components/character/FloatingActionMenu';
-import { TikTokIcon, InstagramIcon, XIcon } from '@/components/ui/social-icons';
+import { XIcon } from '@/components/ui/social-icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useProStatus } from '@/hooks/useProStatus';
@@ -452,25 +452,19 @@ function GalleryCharacterActions({
     const { toast } = useToast();
     const characterUrl = typeof window !== 'undefined' ? `${window.location.origin}/character/${preset.id}` : '';
 
-    const handleShare = (platform: 'tiktok' | 'instagram' | 'x' | 'link') => {
+    const handleShare = (platform: 'x' | 'link') => {
         const text = encodeURIComponent(`Check out this character I made: ${preset.name}! #CharacterEngine`);
         let url = '';
         switch(platform) {
-            case 'tiktok':
-                 toast({title: "Sharing to TikTok", description: "TikTok sharing is not directly supported via web links. Please share the link manually!", variant: "default"});
-                 return;
-            case 'instagram':
-                toast({title: "Sharing to Instagram", description: "Please share the link manually on Instagram!", variant: "default"});
-                return;
             case 'x':
                 url = `https://twitter.com/intent/tweet?url=${encodeURIComponent(characterUrl)}&text=${text}`;
+                window.open(url, '_blank');
                 break;
             case 'link':
                 navigator.clipboard.writeText(characterUrl);
                 toast({ title: t('toastCopied'), description: "Character link copied!"});
                 return;
         }
-        window.open(url, '_blank');
     };
 
     const actionButtons = [
@@ -511,11 +505,25 @@ function GalleryCharacterActions({
             disabled: !isFirebaseConfigured,
         },
         {
+            id: 'share-link',
+            icon: Link2,
+            title: 'Copy Link',
+            dialog: false,
+            action: () => handleShare('link'),
+        },
+        {
+            id: 'share-x',
+            icon: XIcon,
+            title: 'Share on X',
+            dialog: false,
+            action: () => handleShare('x'),
+        },
+        {
             id: 'delete',
             icon: Trash2,
             title: t('delete'),
             dialog: true,
-destructive: true,
+            destructive: true,
             content: (
                 <DialogContent>
                     <DialogHeader>
@@ -536,15 +544,8 @@ destructive: true,
             ),
         }
     ];
-
-    const shareButtons = [
-        { id: 'tiktok', icon: TikTokIcon, action: () => handleShare('tiktok') },
-        { id: 'instagram', icon: InstagramIcon, action: () => handleShare('instagram') },
-        { id: 'x', icon: XIcon, action: () => handleShare('x') },
-        { id: 'link', icon: Share2, action: () => handleShare('link') },
-    ];
     
-    return <FloatingActionMenu actionButtons={actionButtons} shareButtons={shareButtons} />;
+    return <FloatingActionMenu actionButtons={actionButtons} />;
 }
 
 
