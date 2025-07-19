@@ -74,8 +74,12 @@ export async function POST(req: NextRequest) {
                 quantity: input.quantity,
             },
             additionalNetworks: input.additionalNetworks,
-            // Include metadata to be sent back to our webhook
-            callbackUrl: `${webhookUrl}?userId=${input.userId}&presetId=${input.presetId}`
+            // Pass metadata in properties, which is more reliable than query params in webhooks
+            properties: {
+                userId: input.userId,
+                presetId: input.presetId,
+            },
+            callbackUrl: webhookUrl
         };
 
         const response = await fetch('https://civitai.com/api/v1/jobs', {

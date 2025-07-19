@@ -9,15 +9,17 @@ import type { Preset, CharacterImage } from '@/lib/types';
  */
 export async function POST(req: NextRequest) {
     try {
-        // Extract query parameters from the webhook URL
-        const userId = req.nextUrl.searchParams.get('userId');
-        const presetId = req.nextUrl.searchParams.get('presetId');
+        const body = await req.json();
+
+        // Extract metadata from the 'properties' field in the webhook payload
+        const userId = body.jobs?.[0]?.properties?.userId;
+        const presetId = body.jobs?.[0]?.properties?.presetId;
 
         if (!userId || !presetId) {
-            return NextResponse.json({ error: 'Missing userId or presetId in webhook URL' }, { status: 400 });
+            console.warn('Webhook received but missing userId or presetId in job properties:', body);
+            // Still acknowledge receipt to prevent retries
+            return NextResponse.json({ message: 'Webhook received, but missing properties.' });
         }
-
-        const body = await req.json();
 
         // Check for job result and image URL
         const result = body.jobs?.[0]?.result;
