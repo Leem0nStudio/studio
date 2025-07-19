@@ -449,82 +449,41 @@ function GalleryCharacterActions({
     t: (key: string, options?: any) => string;
   }) {
     
-    const { toast } = useToast();
-    const characterUrl = typeof window !== 'undefined' ? `${window.location.origin}/character/${preset.id}` : '';
-
-    const handleShare = (platform: 'x' | 'link') => {
-        const text = encodeURIComponent(`Check out this character I made: ${preset.name}! #CharacterEngine`);
-        let url = '';
-        switch(platform) {
-            case 'x':
-                url = `https://twitter.com/intent/tweet?url=${encodeURIComponent(characterUrl)}&text=${text}`;
-                window.open(url, '_blank');
-                break;
-            case 'link':
-                navigator.clipboard.writeText(characterUrl);
-                toast({ title: t('toastCopied'), description: "Character link copied!"});
-                return;
-        }
-    };
-
-    const actionButtons = [
-        {
-            id: 'generate',
-            icon: Wand2,
-            title: t('generate'),
-            dialog: false,
-            action: () => onGenerate(preset.id!),
-        },
-        {
-            id: 'edit',
-            icon: Pencil,
-            title: t('editCharacter'),
-            dialog: false,
-            action: () => onEdit(preset.id!),
-        },
-        {
-            id: 'story',
-            icon: Bot,
-            title: t('story'),
-            dialog: true,
-            content: <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />,
-        },
-        {
-            id: 'prompt',
-            icon: FileText,
-            title: t('prompt'),
-            dialog: true,
-            content: <PromptDialog preset={preset} t={t} />,
-        },
-        {
-            id: 'publish',
-            icon: Globe,
-            title: t('publish'),
-            dialog: true,
-            content: <PublishDialog preset={preset} user={user} t={t} />,
-            disabled: !user,
-        },
-        {
-            id: 'share-link',
-            icon: Link2,
-            title: 'Copy Link',
-            dialog: false,
-            action: () => handleShare('link'),
-        },
-        {
-            id: 'share-x',
-            icon: XIcon,
-            title: 'Share on X',
-            dialog: false,
-            action: () => handleShare('x'),
-        },
-        {
-            id: 'delete',
-            icon: Trash2,
-            title: t('delete'),
-            dialog: true,
-            destructive: true,
-            content: (
+    return (
+        <div className="grid grid-cols-3 gap-2">
+            <Button size="sm" variant="outline" className="text-xs" onClick={() => onGenerate(preset.id!)}>
+                <Wand2 className="mr-1 h-3 w-3" /> {t('generate')}
+            </Button>
+            <Button size="sm" variant="outline" className="text-xs" onClick={() => onEdit(preset.id!)}>
+                <Pencil className="mr-1 h-3 w-3" /> {t('edit')}
+            </Button>
+             <Dialog>
+                <DialogTrigger asChild>
+                   <Button size="sm" variant="outline" className="text-xs">
+                        <Bot className="mr-1 h-3 w-3" /> {t('story')}
+                    </Button>
+                </DialogTrigger>
+                <StoryDialog preset={preset} onStoryUpdate={onStoryUpdate} t={t} />
+            </Dialog>
+            <Dialog>
+                <DialogTrigger asChild>
+                     <Button size="sm" variant="outline" className="text-xs">
+                        <Globe className="mr-1 h-3 w-3" /> {t('publish')}
+                    </Button>
+                </DialogTrigger>
+                <PublishDialog preset={preset} user={user} t={t} />
+            </Dialog>
+            <Link href={`/character/${preset.id}`} className="col-span-1">
+                <Button size="sm" variant="outline" className="text-xs w-full">
+                    <ImageIcon className="mr-1 h-3 w-3" /> {t('details')}
+                </Button>
+            </Link>
+             <Dialog>
+                <DialogTrigger asChild>
+                    <Button size="sm" variant="destructive" className="text-xs">
+                        <Trash2 className="mr-1 h-3 w-3" /> {t('delete')}
+                    </Button>
+                </DialogTrigger>
                 <DialogContent>
                     <DialogHeader>
                       <DialogTitle>{t('areYouSure')}</DialogTitle>
@@ -541,11 +500,9 @@ function GalleryCharacterActions({
                       </DialogClose>
                     </DialogFooter>
                 </DialogContent>
-            ),
-        }
-    ];
-    
-    return <FloatingActionMenu actionButtons={actionButtons} />;
+            </Dialog>
+        </div>
+    );
 }
 
 
@@ -719,5 +676,3 @@ export default function GalleryClient() {
     </div>
   );
 }
-
-    
