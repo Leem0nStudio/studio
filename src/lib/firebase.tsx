@@ -15,7 +15,7 @@ import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword
 } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { getFirestore, doc, getDoc } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { createUserProfile } from '@/lib/server/actions';
 
@@ -83,12 +83,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         // If firebase is not configured, don't attempt to listen for auth state
-        if (!auth) {
+        if (!auth || !firestore) {
             setLoading(false);
             return;
         }
-        const unsubscribe = onAuthStateChanged(auth, user => {
-            setUser(user);
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                // User is signed in. Check if they have a profile document.
+                const userDocRef = doc(firestore!, 'users', user.uid);
+                const userDoc = await getDoc(userDocRef);
+                if (!userDoc.exists()) {
+                    // This is a new user (likely via Google Sign-In), create their profile.
+                    const { uid, email, displayName, photoURL } = user;
+                    try {
+                        await createUserProfile({ uid, email, displayName, photoURL });
+                    } catch (profileError) {
+                        console.error("Failed to create user profile for new Google user:", profileError);
+                        setError(profileError as Error);
+                    }
+                }
+                setUser(user);
+            } else {
+                // User is signed out
+                setUser(null);
+            }
             setLoading(false);
         }, err => {
             setError(err);
