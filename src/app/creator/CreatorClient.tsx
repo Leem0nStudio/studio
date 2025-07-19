@@ -212,15 +212,10 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
   }
 
   return (
-    <main className="bg-background text-foreground min-h-screen font-body">
-      <div className="container mx-auto h-screen flex flex-col p-4">
-        <header className="flex flex-wrap items-center justify-between gap-2 py-2 border-b shrink-0">
-          <div className="flex items-center gap-2">
-             <Link href="/gallery">
-              <Button variant="outline"><Library className="mr-2 h-4 w-4" /> {t('characterGallery')}</Button>
-            </Link>
-          </div>
-          <h1 className="text-lg uppercase font-headline hidden md:block">{t('characterCreator')}</h1>
+    <div className="flex flex-col h-screen">
+        {/* Header */}
+        <header className="flex items-center justify-between gap-2 py-2 px-4 border-b shrink-0">
+          <h1 className="text-lg font-semibold">{t('characterCreator')}</h1>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={toggleLanguage} title={t('toggleLanguage')}><Languages /></Button>
             <Button 
@@ -232,41 +227,13 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                 {contentMode === 'sfw' ? <ShieldCheck /> : <ShieldAlert />}
             </Button>
             <Button variant="ghost" size="icon" onClick={() => handleRandomize(allCategories)}><Dices /></Button>
-            <Link href="/feed">
-              <Button variant="ghost" size="icon" title={t('communityFeed')}><Users /></Button>
-            </Link>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" title={t('loadCharacter')}><Save /></Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>{t('loadCharacter')}</DialogTitle>
-                  <DialogDescription>{t('loadCharacterDesc')}</DialogDescription>
-                </DialogHeader>
-                 <ScrollArea className="max-h-60 pr-4 -mr-4">
-                  <div className="space-y-2">
-                    {presets.length > 0 ? presets.map((preset) => (
-                      <div key={preset.name} className="flex items-center justify-between p-2 border-input border rounded bg-card">
-                        <span className="text-sm truncate pr-2">{preset.name}</span>
-                        <div className="flex gap-2">
-                          <DialogClose asChild>
-                            <Button size="sm" onClick={() => handleLoad(preset.name)}>{t('load')}</Button>
-                          </DialogClose>
-                        </div>
-                      </div>
-                    )) : (
-                      <p className="text-sm text-muted-foreground text-center py-4">{t('noCharactersSaved')}</p>
-                    )}
-                  </div>
-                </ScrollArea>
-              </DialogContent>
-            </Dialog>
           </div>
         </header>
 
-        <div className="flex-1 grid md:grid-cols-2 gap-4 py-4 overflow-hidden">
-            <div className="h-full flex flex-col gap-4">
+        {/* Main Content */}
+        <main className="flex-1 grid md:grid-cols-2 gap-4 p-4 overflow-y-auto">
+            {/* Left Column */}
+            <div className="flex flex-col gap-4">
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">{t('characterDetails')}</CardTitle>
@@ -303,31 +270,10 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                       </Button>
                     </CardContent>
                 </Card>
-                 <Dialog>
-                    <DialogTrigger asChild>
-                        <Button className="w-full" disabled={authLoading}>
-                          <Save className="h-4 w-4 mr-2"/>
-                          {t('saveCharacter')}
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>{t('confirmSave')}</DialogTitle>
-                            <DialogDescription>{t('confirmSaveDesc', { name: presetName })}</DialogDescription>
-                        </DialogHeader>
-                        <DialogFooter>
-                            <DialogClose asChild>
-                                <Button variant="outline">{t('cancel')}</Button>
-                            </DialogClose>
-                            <DialogClose asChild>
-                                <Button onClick={handleSaveAndExit} disabled={authLoading}>{t('saveAndExit')}</Button>
-                            </DialogClose>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
             </div>
 
-            <ScrollArea className="h-full pr-3 -mr-3">
+            {/* Right Column */}
+            <div className="h-full">
                  <Accordion 
                     type="multiple" 
                     className="w-full space-y-2"
@@ -364,9 +310,34 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                         </AccordionItem>
                     )})}
                 </Accordion>
-            </ScrollArea>
-        </div>
-      </div>
-    </main>
+            </div>
+        </main>
+
+        {/* Footer */}
+        <footer className="p-4 border-t bg-background shrink-0">
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button className="w-full" disabled={authLoading}>
+                      <Save className="h-4 w-4 mr-2"/>
+                      {t('saveCharacter')}
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{t('confirmSave')}</DialogTitle>
+                        <DialogDescription>{t('confirmSaveDesc', { name: presetName })}</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button variant="outline">{t('cancel')}</Button>
+                        </DialogClose>
+                        <DialogClose asChild>
+                            <Button onClick={handleSaveAndExit} disabled={authLoading}>{t('saveAndExit')}</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </footer>
+    </div>
   );
 }
