@@ -7,10 +7,9 @@ import {
     onAuthStateChanged, 
     User, 
     GoogleAuthProvider, 
-    signInWithRedirect, 
+    signInWithPopup, // <--- Cambiado de signInWithRedirect a signInWithPopup
     signOut as firebaseSignOut, 
     Auth, 
-    initializeAuth, 
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword
 } from 'firebase/auth';
@@ -42,7 +41,6 @@ let firestore: ReturnType<typeof getFirestore> | undefined;
 if (isFirebaseConfigured) {
     try {
         app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-        // By not specifying a resolver, Firebase uses the default which is more robust.
         auth = getAuth(app); 
         firestore = getFirestore(app);
     } catch (e) {
@@ -80,29 +78,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [error, setError] = useState<Error | undefined>(undefined);
 
     useEffect(() => {
-        // If firebase is not configured, don't attempt to listen for auth state
         if (!auth || !firestore) {
             setLoading(false);
             return;
         }
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
-                // User is signed in. Check if they have a profile document.
                 const userDocRef = doc(firestore!, 'users', user.uid);
                 const userDoc = await getDoc(userDocRef);
                 if (!userDoc.exists()) {
-                    // This is a new user (likely via Google Sign-In), create their profile.
                     const { uid, email, displayName, photoURL } = user;
                     try {
                         await createUserProfile({ uid, email, displayName, photoURL });
                     } catch (profileError) {
-                        console.error("Failed to create user profile for new Google user:", profileError);
+                        console.error("Failed to create user profile for new user:", profileError);
                         setError(profileError as Error);
                     }
                 }
                 setUser(user);
             } else {
-                // User is signed out
                 setUser(null);
             }
             setLoading(false);
@@ -117,7 +111,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!auth) throw new Error("Firebase not configured.");
       const provider = new GoogleAuthProvider();
       setLoading(true);
-      await signInWithRedirect(auth, provider);
+      // El signInWithPopup abre una ventana emergente y devuelve un resultado cuando se cierra.
+      // Esto evita la redirección de página completa y los problemas asociados.
+      await signInWithPopup(auth, provider);
+      // El onAuthStateChanged se encargará del resto cuando el usuario se haya autenticado.
+      // Ya no necesitamos manejar la promesa de redirección.
     };
     
     const signInWithEmail = async (email: string, pass: string) => {
@@ -131,8 +129,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading(true);
         const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
         
-        // After successful creation in Auth, call the Server Action
-        // to create the Firestore user document.
         if (userCredential.user) {
             const { uid, displayName, photoURL } = userCredential.user;
             await createUserProfile({ uid, email, displayName, photoURL });
