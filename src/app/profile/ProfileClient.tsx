@@ -102,7 +102,7 @@ const DataPackItem = ({ pack, onDelete, t }: {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('areYouSure', { _default: 'Are you sure?' })}</DialogTitle>
-            <DialogDescription>This will permanently delete the data pack "{pack.name}". This action cannot be undone.</DialogDescription>
+            <DialogDescription>This will permanently delete the data pack &quot;{pack.name}&quot;. This action cannot be undone.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild><Button variant="outline">{t('cancel', { _default: 'Cancel' })}</Button></DialogClose>

@@ -26,14 +26,14 @@ const ImprovePromptOutputSchema = z.object({
 });
 export type ImprovePromptOutput = z.infer<typeof ImprovePromptOutputSchema>;
 
-const improvePromptFlow: Flow<typeof ImprovePromptInputSchema, typeof ImprovePromptOutputSchema> = ai.defineFlow(
+const improvePromptFlow: any = ai.defineFlow(
     {
         name: 'improvePromptFlow',
         inputSchema: ImprovePromptInputSchema,
         outputSchema: ImprovePromptOutputSchema,
     },
     async (input, context) => {
-        const activeAI = context?.ai || ai;
+        const activeAI = (context as any)?.ai || ai;
         if (!input.prompt?.trim()) {
             return { refinedPrompt: '' };
         }

@@ -4,7 +4,7 @@
  * by dynamically providing API keys.
  */
 import { genkit, GenkitOptions } from 'genkit';
-import { googleAI, GoogleAIPluginOptions } from '@genkit-ai/googleai';
+import { googleAI } from '@genkit-ai/googleai';
 
 // Define the shape of our configuration options
 interface GenkitConfigOptions {
@@ -19,7 +19,7 @@ interface GenkitConfigOptions {
  * @returns A configured Genkit instance.
  */
 export function getGenkit(options?: GenkitConfigOptions) {
-  const googleAiPluginOptions: GoogleAIPluginOptions = {};
+  const googleAiPluginOptions: any = {};
   if (options?.apiKey) {
     googleAiPluginOptions.apiKey = options.apiKey;
   }
@@ -28,9 +28,6 @@ export function getGenkit(options?: GenkitConfigOptions) {
     plugins: [
       googleAI(googleAiPluginOptions),
     ],
-    logSinks: [],
-    traceSinks: [],
-    defaultModel: 'googleai/gemini-1.5-flash-latest',
   };
 
   return genkit(genkitConfig);

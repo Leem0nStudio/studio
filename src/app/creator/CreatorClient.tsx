@@ -287,7 +287,7 @@ export default function CreatorClient({ sfwOptions, nsfwOptions }: { sfwOptions:
                             value={category} 
                             key={category} 
                             className="border-b-0 rounded-md bg-card"
-                            ref={(el) => (accordionRefs.current[category] = el)}
+                            ref={(el) => { accordionRefs.current[category] = el; }}
                         >
                             <AccordionTrigger>
                                 <CardHeader className="p-3 w-full text-left flex flex-row items-center gap-2">

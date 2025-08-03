@@ -26,14 +26,14 @@ const TranslateTextOutputSchema = z.object({
 export type TranslateTextOutput = z.infer<typeof TranslateTextOutputSchema>;
 
 
-const translateTextFlow: Flow<typeof TranslateTextInputSchema, typeof TranslateTextOutputSchema> = ai.defineFlow(
+const translateTextFlow: any = ai.defineFlow(
     {
         name: 'translateTextFlow',
         inputSchema: TranslateTextInputSchema,
         outputSchema: TranslateTextOutputSchema,
     },
     async (input, context) => {
-        const activeAI = context?.ai || ai;
+        const activeAI = (context as any)?.ai || ai;
         const result = await activeAI.generate({
             model: 'googleai/gemini-1.5-flash-latest',
             prompt: `Translate the following text into ${input.targetLanguage}.
