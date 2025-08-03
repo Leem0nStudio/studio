@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import type { CharacterConfiguration, Preset, CharacterOptions, GenderCharacterOptions, CharacterImage, DataPack } from '@/lib/types';
+import type { CharacterConfiguration, Preset, CharacterOptions, GenderCharacterOptions, CharacterImage, DataPack, CategoryOptions } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { resolvePrompt } from '@/lib/prompt-resolver';
 import yaml from 'js-yaml';
@@ -291,7 +291,7 @@ export function useCharacterCreator({ sfwOptions, nsfwOptions, t, presets, addPr
 
       if (flattenedOptions.length > 0) {
         const randomIndex = Math.floor(Math.random() * (flattenedOptions.length + 1));
-        randomConfig[category] = randomIndex === flattenedOptions.length ? ' ' : flattenedOptions[randomIndex];
+        randomConfig[category] = randomIndex === flattenedOptions.length ? ' ' : flattenedOptions[randomIndex] as string;
       }
     });
 

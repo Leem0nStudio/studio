@@ -21,7 +21,7 @@ export function usePngMetadata() {
           const arrayBuffer = event.target?.result;
           if (arrayBuffer instanceof ArrayBuffer) {
             const buffer = new Uint8Array(arrayBuffer);
-            const chunks = getchunks(buffer);
+            const chunks = getchunks(Buffer.from(buffer));
             
             const paramsChunk = chunks.find(chunk =>
               chunk.name === 'tEXt' && chunk.keyword === 'parameters'

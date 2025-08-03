@@ -55,7 +55,7 @@ function PostCard({ post, t }: { post: PublicPost; t: (key: string, options?: an
     return (
         <div className="space-y-2 inline-block w-full break-inside-avoid-column">
              <CharacterCard
-                preset={{ name: post.title, images: [{ url: post.imageUrl }] }}
+                preset={{ name: post.title, images: [{ url: post.imageUrl, config: {}, seed: '' }], baseConfig: {} }}
                 authorName={post.authorName}
                 postDescription={post.description}
                 className={cn(post.isNsfw && !isRevealed && "blur-lg")}

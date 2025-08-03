@@ -79,7 +79,7 @@ export async function PUT(req: NextRequest) {
         const docRef = db.collection(PRESETS_COLLECTION).doc(id);
         const docSnap = await docRef.get();
 
-        if (!docSnap.exists() || docSnap.data()?.userId !== userId) {
+        if (!docSnap.exists || docSnap.data()?.userId !== userId) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
@@ -111,7 +111,7 @@ export async function DELETE(req: NextRequest) {
 
         const docRef = db.collection(PRESETS_COLLECTION).doc(id);
         const docSnap = await docRef.get();
-        if (!docSnap.exists() || docSnap.data()?.userId !== userId) {
+        if (!docSnap.exists || docSnap.data()?.userId !== userId) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 

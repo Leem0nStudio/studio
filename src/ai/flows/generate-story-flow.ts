@@ -27,7 +27,7 @@ const GenerateStoryOutputSchema = z.object({
 export type GenerateStoryOutput = z.infer<typeof GenerateStoryOutputSchema>;
 
 // This flow is defined once and uses the globally configured AI instance.
-const generateStoryFlow: Flow<typeof GenerateStoryInputSchema, typeof GenerateStoryOutputSchema> = ai.defineFlow(
+const generateStoryFlow: any = ai.defineFlow(
   {
     name: 'generateStoryFlow',
     inputSchema: GenerateStoryInputSchema,
@@ -38,7 +38,7 @@ const generateStoryFlow: Flow<typeof GenerateStoryInputSchema, typeof GenerateSt
     // in its context. We prioritize using that instance, which is configured
     // with the user's specific API key. If it's not present, we fall back
     // to the globally configured `ai` instance.
-    const activeAI = context?.ai || ai;
+    const activeAI = (context as any)?.ai || ai;
     
     const result = await activeAI.generate({
       prompt: `You are a creative writer and storyteller. Based on the following character description, write a compelling and imaginative biography for them.

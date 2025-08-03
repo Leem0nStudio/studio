@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { I18nProvider } from '@/app/i18n';
-import { AuthProvider } from '@/lib/firebase.tsx';
+import { AuthProvider } from '@/lib/firebase';
 import Navbar from '@/components/layout/Navbar';
 import { Orbitron, Roboto } from 'next/font/google';
 

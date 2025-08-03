@@ -123,7 +123,7 @@ function StoryDialog({ preset, onStoryUpdate, t }: { preset: Preset, onStoryUpda
   return (
     <DialogContent className="font-body w-[95vw] max-w-2xl h-[90vh] flex flex-col">
       <DialogHeader>
-        <DialogTitle>{t('storyFor', { name: preset.name })}</DialogTitle>
+        <DialogTitle>{t('storyFor').replace('{name}', preset.name)}</DialogTitle>
         <DialogDescription>{t('storyDesc')}</DialogDescription>
       </DialogHeader>
       
